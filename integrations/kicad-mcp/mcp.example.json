@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "kicad": {
+      "command": "node",
+      "args": ["/ABSOLUTE/PATH/TO/Blueprint/thirdparty/KiCAD-MCP-Server/dist/index.js"],
+      "env": {
+        "NODE_ENV": "production",
+        "KICAD_MCP_TOOLBOXES": "core",
+        "KICAD_MCP_OPERATING_MODE": "write"
+      }
+    }
+  }
+}

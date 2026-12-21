@@ -1,0 +1,165 @@
+# Blueprint workflow options.
+#
+# Intake (stage 1) records the user's choices in design_spec.json -> meta.workflow.
+# The orchestrator reads this file to give each stage its rule packs, upstream
+# references, tools and gates. Change a workflow here, not in the prompts.
+#
+# Gate commands that exist today are text-to-cad `cad` commands and
+# KiCAD-MCP-Server tools. Entries under `script:` are Blueprint gate scripts in
+# gates/ that are still to be written (roadmap phase 1).
+
+version: 1
+
+choices:
+  mechanical_process:
+    default: fdm
+    options: [fdm, cnc]
+    per_part_override: true   # spec.mechanical.parts[].process may differ from the default
+  electronics_mode:
+    default: modules
+    options: [custom_pcb, modules]
+
+# ---------------------------------------------------------------------------
+# Mechanical process: stage 4b (Mechanical CAD), and its effect on 6, 7 and 8
+# ---------------------------------------------------------------------------
+mechanical_process:
+
+  fdm:
+    label: 3D printed (FDM)
+    engine: text-to-cad `cad` (build123d models as Python)
+    rules:
+      - rules/mechanical/common.md
+      - rules/mechanical/fdm.md
+    upstream:
+      - thirdparty/text-to-cad/skills/cad/SKILL.md
+      - thirdparty/text-to-cad/skills/cad/references/manufacturing-printing.md
+      - thirdparty/text-to-cad/skills/print3d/SKILL.md
+      - thirdparty/text-to-cad/skills/fea/SKILL.md          # load-bearing parts only (MECH-13)
+    gates:
+      4b:
+        - id: fdm_dfm
+          run: cad model dfm "$ID" --process printing --technology fdm --material "$MATERIAL"
+          pass: exit code 0 and last line OK
+        - id: fdm_slice
+          run: OrcaSlicer CLI with the builder's presets (print3d skill)
+          pass: G-code written, no unplanned supports; skipped and logged when no presets exist
+      6:
+        - id: interference
+          run: cad model interference "$ASSEMBLY_ID"
+          pass: no interfering pairs
+    outputs: [mechanical/stl/, mechanical/3mf/, mechanical/step/, mechanical/print_settings.md]
+    sourcing: [filament grams from slicer, heat-set inserts, screws]
+    guide_hazards: [hot soldering iron for heat-set inserts]
+
+  cnc:
+    label: CNC machined
+    engine: text-to-cad `cad` (build123d models as Python)
+    rules:
+      - rules/mechanical/common.md
+      - rules/mechanical/cnc.md
+    upstream:
+      - thirdparty/text-to-cad/skills/cad/SKILL.md
+      - thirdparty/text-to-cad/skills/cad/references/manufacturing-cnc.md
+      - thirdparty/text-to-cad/skills/engineering-drawing/SKILL.md
+      - thirdparty/text-to-cad/skills/fea/SKILL.md
+    gates:
+      4b:
+        - id: cnc_dfm
+          run: cad model dfm "$ID" --process cnc --material "$MATERIAL" --axes 3 --tools "$SHOP_TOOLS"
+          pass: exit code 0 and last line OK; warnings fixed or explained
+        - id: cnc_drawing
+          script: gates/cnc_drawings.py
+          pass: a PDF drawing per CNC part with material, finish, tolerance and thread callouts
+      6:
+        - id: interference
+          run: cad model interference "$ASSEMBLY_ID"
+          pass: no interfering pairs
+    outputs: [mechanical/step/, mechanical/drawings/, mechanical/cnc_notes.md]
+    sourcing: [machining quote per part (STEP + PDF), screws]
+    guide_hazards: [sharp edges and burrs]
+
+# ---------------------------------------------------------------------------
+# Electronics mode: stages 4a and 5, and their effect on 4c, 6, 7 and 8
+# ---------------------------------------------------------------------------
+electronics_mode:
+
+  custom_pcb:
+    label: Custom PCB (KiCad)
+    backend: KiCAD-MCP-Server (thirdparty/KiCAD-MCP-Server)
+    rules:
+      - rules/electronics/common.md
+      - rules/electronics/custom_pcb.md
+    stages:
+      4a:
+        name: Schematic
+        kicad_mcp:
+          toolboxes: schematic,schematic_batch,schematic_layout,schematic_hierarchy,library,symbol_library,symbol_pins,footprint,jlcpcb,validation
+          operating_mode: write
+        gates:
+          - id: erc
+            tool: run_erc
+            pass: zero errors, warnings explained
+          - id: parts_real
+            tool: get_jlcpcb_part / search_jlcpcb_parts
+            pass: every part found, stock >= qty, footprint + 3D model
+          - id: pin_map
+            script: gates/pin_map_match.py
+            pass: schematic nets match spec.interfaces.pin_map
+      5:
+        name: PCB layout
+        kicad_mcp:
+          toolboxes: board,component,routing,autoroute,drc,footprint,export
+          operating_mode: write
+        gates:
+          - id: drc
+            tool: run_drc
+            pass: zero DRC errors against fab rules
+          - id: routed
+            tool: get_ratsnest
+            pass: zero unrouted connections
+          - id: interfaces
+            script: gates/board_interfaces.py
+            pass: outline, holes, connectors within 0.1 mm of spec.interfaces
+    outputs: [pcb/gerbers.zip, pcb/bom_fab.csv, pcb/cpl.csv, pcb/kicad/, pcb/schematic.pdf, pcb/board.step]
+
+  modules:
+    label: Off-the-shelf modules
+    backend: none required; KiCAD-MCP-Server optional for the wiring diagram
+    rules:
+      - rules/electronics/common.md
+      - rules/electronics/modules.md
+    stages:
+      4a:
+        name: Module selection
+        gates:
+          - id: modules_real
+            script: gates/module_listings.py
+            pass: every module has a live listing, stock and a pinout source
+          - id: pins_and_levels
+            script: gates/wiring_pins.py
+            pass: no pin used twice, no strapping pin misuse, logic levels compatible
+          - id: power
+            script: gates/power_budget.py
+            pass: every rail has >= 30% margin at peak
+      5:
+        name: Wiring plan
+        kicad_mcp:            # optional: draw the wiring diagram in KiCad
+          toolboxes: schematic,schematic_batch,library,symbol_library,export
+          operating_mode: write
+        gates:
+          - id: wiring_complete
+            script: gates/wiring_complete.py
+            pass: every pin_map signal wired once; wire current within gauge
+          - id: wiring_erc
+            tool: run_erc
+            optional: true
+            pass: zero ERC errors when the diagram is drawn in KiCad
+    outputs: [electronics/wiring_diagram.pdf, electronics/harness.csv, electronics/modules.md]
+
+# ---------------------------------------------------------------------------
+# Stages that run the same way in every workflow, with tool limits
+# ---------------------------------------------------------------------------
+shared:
+  9:
+    kicad_mcp:
+      operating_mode: readonly   # the reviewer can inspect the board but not change it
