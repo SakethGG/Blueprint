@@ -85,6 +85,19 @@ a(f'<text x="500" y="80" text-anchor="middle" font-size="14" fill="{MUTED}">'
 BW, BH = 300, 80
 # Define phase
 pill(500, 110, 320, 60, "Your idea + constraints", "#F9FAFB", "#9CA3AF", INK)
+# Workflow choices made at intake
+def choice(cx, title, a_opt, b_opt):
+    x = cx - 135
+    a(f'<rect x="{x}" y="104" width="270" height="72" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="5 4"/>')
+    a(f'<text x="{cx}" y="126" text-anchor="middle" font-size="11" font-weight="700" fill="{MUTED}" letter-spacing="1.2">{escape(title)}</text>')
+    for i, (label, fill, stroke, color) in enumerate([a_opt, b_opt]):
+        px = x + 12 + i * 126
+        a(f'<rect x="{px}" y="138" width="120" height="26" rx="13" fill="{fill}" stroke="{stroke}"/>')
+        a(f'<text x="{px + 60}" y="155.5" text-anchor="middle" font-size="12" font-weight="600" fill="{color}">{escape(label)}</text>')
+choice(175, "MECHANICAL PROCESS", ("3D printed", "#ECFDF5", "#6EE7B7", "#047857"), ("CNC machined", "#ECFDF5", "#6EE7B7", "#047857"))
+choice(825, "ELECTRONICS MODE", ("Custom PCB", "#ECFDF5", "#6EE7B7", "#047857"), ("Modules", "#ECFDF5", "#6EE7B7", "#047857"))
+a(f'<text x="175" y="196" text-anchor="middle" font-size="11" fill="{MUTED}">chosen at intake</text>')
+a(f'<text x="825" y="196" text-anchor="middle" font-size="11" fill="{MUTED}">chosen at intake</text>')
 path("M500,170 V218")
 box(500, 220, BW, BH, "1", "Intake & requirements", "Testable requirements, PRD.md", "define")
 path("M500,300 V368")
@@ -108,22 +121,22 @@ a(f'<rect x="623" y="628" width="66" height="24" rx="12" fill="#FEF3C7" stroke="
 a(f'<text x="656" y="644" text-anchor="middle" font-size="12" font-weight="600" fill="#92400E">approve</text>')
 
 PW = 270
-box(190, 700, PW, BH, "4a", "Electronics", "Schematic as code, ERC", "design")
-box(500, 700, PW, BH, "4b", "Mechanical CAD", "build123d enclosure, STEP", "design")
+box(190, 700, PW, BH, "4a", "Electronics", "Schematic or module pick", "design")
+box(500, 700, PW, BH, "4b", "Mechanical CAD", "build123d, FDM or CNC rules", "design")
 box(810, 700, PW, BH, "4c", "Firmware", "PlatformIO + self-test", "design")
 
 # 4a -> 5
 path("M190,780 V868")
-gate(190, 825, "ERC clean, parts real")
-box(190, 870, PW, BH, "5", "PCB layout", "Gerbers, pick-and-place", "design")
+gate(190, 825, "ERC / pins + levels OK")
+box(190, 870, PW, BH, "5", "PCB or wiring", "KiCad board, or harness", "design")
 
 # 4b -> 6
 path("M500,780 V1018")
-gate(500, 900, "slices clean")
+gate(500, 900, "DFM check OK")
 # 5 -> 6
 path("M190,950 V1060 H348")
-gate(190, 1012, "DRC clean, interfaces match")
-box(500, 1020, BW, BH, "6", "Fit check", "Board inside case, interference", "integrate")
+gate(190, 1012, "DRC clean / wiring complete")
+box(500, 1020, BW, BH, "6", "Fit check", "Board or modules inside case", "integrate")
 # 6 -> 5 change request
 path("M400,1020 V978 H300 V954", dashed=True, color=FAIL, marker="fail")
 fail_label(372, 970, "change request")

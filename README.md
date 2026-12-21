@@ -1,6 +1,6 @@
 # Blueprint
 
-**Blueprint turns a plain-language product idea into a kit someone can order and build.** You describe a device. Blueprint produces the mechanical CAD, electronics, PCB fabrication files, firmware, a sourced bill of materials and an IKEA-style assembly guide.
+**Blueprint turns a plain-language product idea into a kit someone can order and build.** You describe a device. Blueprint produces the mechanical CAD, the electronics (a custom PCB or off-the-shelf modules), firmware, a sourced bill of materials and an IKEA-style assembly guide.
 
 It is an agentic system: an orchestrator runs a team of specialist agents, each working like a senior mechatronics engineer. Every design is written as code and every stage is proven by a tool (ERC, DRC, slicing, compiling, interference checks), never by the model's own opinion.
 
@@ -18,18 +18,42 @@ By default Blueprint assumes the builder has a home FDM 3D printer, a basic sold
 
 | Output | Contents |
 |---|---|
-| Mechanical CAD | Printable and cuttable parts (STL, DXF) and the full assembly as STEP |
-| Electronics | Schematic, PCB layout, Gerbers, pick-and-place files |
+| Mechanical CAD | 3D printed parts (STL/3MF) or CNC machined parts (STEP + drawings), and the full assembly as STEP |
+| Electronics | A custom PCB (schematic, layout, Gerbers, pick-and-place), or off-the-shelf modules with a wiring diagram and harness list |
 | Firmware | A PlatformIO project for the chosen microcontroller, with a self-test mode |
 | BOM | Every line has a live, orderable source and an alternative |
 | Assembly guide | Illustrated, one action per step, ending with flashing and the self-test |
 
 ---
 
+## Workflows: choose how it gets built
+
+Every project makes two choices at intake. Each option has its own rule pack, gates and outputs, so a machined part is designed with machining thinking and a module build with module thinking.
+
+| Choice | Option | Design thinking | Best for |
+|---|---|---|---|
+| **Mechanical process** | **3D printed (FDM)** | Orientation first, no supports, heat-set inserts, snap fits | Low cost, same-day parts, home printer |
+| | **CNC machined** | Few setups, round inside corners, tapped holes, drawings with tolerances | Strength, precision, metal parts |
+| **Electronics mode** | **Custom PCB** | Datasheet reference designs, JLCPCB parts, factory assembly | Ten or more units, small products, kits |
+| | **Off-the-shelf modules** | Fewest modules and wires, keyed connectors, mount by module holes | One-offs, beginners, lowest cost |
+
+All four combinations work, and a project can mix processes per part (a CNC base with a printed lid). The details are in [`workflows/`](workflows/README.md). Your own design rules go in each pack's **Your rules** section in [`rules/`](rules/README.md).
+
+### Engines
+
+| Work | Engine | How Blueprint uses it |
+|---|---|---|
+| Mechanical CAD | **[text-to-cad](https://github.com/earthtojake/text-to-cad)** (`cad` + build123d) | Each part is a Python build123d script the agent writes, runs, inspects and checks with `cad model dfm`. [Integration guide](integrations/text-to-cad/README.md) |
+| PCB design | **[KiCAD-MCP-Server](https://github.com/mixelpixx/KiCAD-MCP-Server)** | Each stage gets only the KiCad toolboxes it needs; ERC, DRC, routing and fab exports are its tools. [Integration guide](integrations/kicad-mcp/README.md) |
+
+Both are pinned upstream code, cloned into `thirdparty/` (gitignored) by [`scripts/setup_thirdparty.sh`](scripts/setup_thirdparty.sh) and never edited. Blueprint's own layer is the rules, workflows, prompts and gates in this repo.
+
+---
+
 ## Pipeline
 
 <p align="center">
-  <img src="docs/pipeline.png" alt="Blueprint pipeline: idea, intake, architect, human concept approval, parallel electronics / mechanical / firmware, PCB layout, fit check, sourcing and BOM, assembly guide, package and review, design package. Every arrow is a gate; dashed red arrows are failures and change requests." width="720">
+  <img src="docs/pipeline.png" alt="Blueprint pipeline: workflow choices (3D printed or CNC; custom PCB or modules), idea, intake, architect, human concept approval, parallel electronics / mechanical / firmware, PCB layout or wiring plan, fit check, sourcing and BOM, assembly guide, package and review, design package. Every arrow is a gate; dashed red arrows are failures and change requests." width="720">
 </p>
 
 <details>
@@ -48,15 +72,15 @@ flowchart TD
     S3 -->|"approve"| S4c
 
     subgraph PAR ["Parallel design work"]
-        S4a["4a Electronics<br/>schematic"]
-        S4b["4b Mechanical CAD"]
+        S4a["4a Electronics<br/>schematic or module pick"]
+        S4b["4b Mechanical CAD<br/>FDM or CNC rules"]
         S4c["4c Firmware"]
     end
 
-    S4a -->|"gate: ERC clean, parts real"| S5
-    S5["5 PCB layout"] -->|"gate: DRC clean, interfaces match"| S6
-    S4b -->|"gate: slices clean"| S6
-    S6["6 Fit check<br/>ECAD + MCAD"] -->|"gate: zero interference"| S7
+    S4a -->|"gate: ERC / pins + levels OK"| S5
+    S5["5 PCB layout<br/>or wiring plan"] -->|"gate: DRC clean / wiring complete"| S6
+    S4b -->|"gate: DFM check OK"| S6
+    S6["6 Fit check<br/>board or modules in case"] -->|"gate: zero interference"| S7
     S4c -->|"gate: builds, self-test passes"| S7
     S7["7 Sourcing and BOM"] -->|"gate: every line orderable"| S8
     S8["8 Assembly guide"] -->|"gate: BOM and steps match"| S9
@@ -87,10 +111,10 @@ The image is generated by [`docs/make_pipeline.py`](docs/make_pipeline.py) (`pyt
 | 1 | Intake and requirements | Requirements engineer | Numbered requirements, assumptions, `PRD.md` |
 | 2 | System architect | Systems architect | Blocks, power budget, fixed interfaces, block diagram, cost band |
 | 3 | Concept approval | Presenter (human gate) | Recorded approve / change decision |
-| 4a | Electronics | Electronics design engineer | Schematic as code, KiCad netlist, draft BOM |
-| 4b | Mechanical CAD | Mechanical design engineer | build123d parts, STEP/STL, assembly tree |
+| 4a | Electronics | Electronics design engineer | **PCB:** KiCad schematic, draft BOM · **Modules:** chosen modules with pinouts, draft BOM |
+| 4b | Mechanical CAD | Mechanical design engineer | build123d parts and assembly tree · **FDM:** STL/3MF, print settings · **CNC:** STEP, drawings |
 | 4c | Firmware | Embedded firmware engineer | PlatformIO project, self-test, `FLASHING.md` |
-| 5 | PCB layout | PCB layout engineer | Gerbers, drill, pick-and-place, board STEP |
+| 5 | PCB layout or wiring plan | PCB layout / wiring engineer | **PCB:** Gerbers, drill, pick-and-place, board STEP · **Modules:** wiring diagram, harness list |
 | 6 | Fit check | Integration engineer | Interference and clearance report |
 | 7 | Sourcing and BOM | Procurement engineer | `BOM.csv`, shopping list grouped by order |
 | 8 | Assembly guide | Technical illustrator | `assembly_guide.pdf` |
@@ -109,14 +133,17 @@ Every gate is a script that returns pass or fail with a log. **The LLM never gra
 | 1 Intake | Requirements testable | Schema validation + reviewer agent | Every requirement has `verify_by` |
 | 2 Architect | Coverage and power | Script over spec | Every requirement maps to a block; every rail has ≥ 30% margin |
 | 3 Approval | User decision | Chat | Explicit approve recorded |
-| 4a Electronics | Electrical rules | `kicad-cli sch erc`, ngspice | Zero ERC errors; sims meet targets |
-| 4a Electronics | Parts real | Distributor API | MPN found, stock > qty, footprint + 3D model exist |
-| 4b Mechanical | Printability | OrcaSlicer / PrusaSlicer CLI | Slices clean, no unplanned supports |
-| 4b Mechanical | Strength | CalculiX | Safety factor ≥ DOMAIN RULES value (load-bearing parts only) |
+| 4a Electronics (PCB) | Electrical rules | KiCAD-MCP `run_erc`, ngspice | Zero ERC errors; sims meet targets |
+| 4a Electronics (PCB) | Parts real | KiCAD-MCP `get_jlcpcb_part` / distributor APIs | MPN found, stock > qty, footprint + 3D model exist |
+| 4a Electronics (modules) | Modules, pins, levels, power | Gate scripts over the spec | Live listings; no pin used twice; levels compatible; 30% power margin |
+| 4b Mechanical (FDM) | Printability | `cad model dfm --process printing`, OrcaSlicer CLI | `OK`; slices with no unplanned supports |
+| 4b Mechanical (CNC) | Machinability | `cad model dfm --process cnc`, drawing check | `OK`; a drawing per part |
+| 4b Mechanical | Strength | text-to-cad fea skill (CalculiX) | Safety factor ≥ 2 by default (load-bearing parts only) |
 | 4c Firmware | Builds and runs | `pio run`, Wokwi | Zero errors and warnings; self-test passes |
-| 5 PCB | Design rules | `kicad-cli pcb drc` with fab rules | Zero DRC errors, zero unrouted nets |
+| 5 PCB | Design rules | KiCAD-MCP `run_drc`, `get_ratsnest` | Zero DRC errors, zero unrouted nets |
 | 5 PCB | Interface match | Script: outline, holes, connectors vs spec | Within 0.1 mm |
-| 6 Fit check | Interference | build123d / OCC boolean intersection | Zero overlap volume; clearances ≥ minimum |
+| 5 Wiring (modules) | Wiring complete | Gate script over the harness | Every signal wired once; current within wire gauge |
+| 6 Fit check | Interference | `cad model interference` | No interfering pairs; clearances ≥ the process minimum |
 | 7 BOM | Orderable | Distributor APIs + link check | Every line in stock, link returns 200, total within budget |
 | 8 Guide | Completeness | Script: BOM refs vs step parts | Every BOM line used; every step has a render |
 | 9 Review | Traceability | Reviewer agent + gate log | Every requirement traced to passed evidence |
@@ -133,8 +160,9 @@ Two rules keep the repair loop from thrashing:
 Every agent follows these. The full text is in [`prompts/master_prompt.md`](prompts/master_prompt.md).
 
 - **Source of truth:** `design_spec.json` is the only shared state. Each agent writes only its own section and records every assumption with a reason.
-- **Parts:** never invent a part number. Every part comes from a live distributor lookup. Prefer parts with stock > 500 and a second source. No SMD boards for users who can't solder SMD.
-- **Design:** everything as code (build123d, SKiDL/atopile, PlatformIO). Standard metric hardware, a minimum of fastener types, support-free prints.
+- **Parts:** never invent a part number. Every part comes from a live distributor lookup. Prefer parts with stock > 500 and a second source. Match the build to the builder: modules, through-hole or factory assembly for anyone who can't solder SMD.
+- **Design:** everything as code or tool-edited files (build123d via `cad`, KiCad via KiCAD-MCP-Server, PlatformIO). Standard metric hardware, a minimum of fastener types. Every part follows its process's rule pack.
+- **Workflow:** each stage reads the rule packs its workflow selects and cites rule IDs. Precedence: hard rules, then rule packs (your rules first), then upstream references. `thirdparty/` is never edited.
 - **Safety:** no mains-voltage designs. Lithium cells need a charger IC and protection. Hazards are flagged in the guide on the step where they happen.
 - **Process:** a stage is done only when its gate passes. One round of clarifying questions at intake, never more. Never claim a check passed unless the tool output says so.
 
@@ -151,17 +179,23 @@ The user downloads one zip. A builder needs only `README.md`, `bom/` and `assemb
   bom/
     BOM.csv                 ref, MPN, qty, supplier, link, unit price, alt part
     shopping_list.pdf       grouped by order (PCB fab, components, hardware)
-  pcb/
+  pcb/                      custom PCB workflow only
     gerbers.zip             upload straight to the fab
     bom_fab.csv, cpl.csv    for factory assembly (if chosen)
     kicad/                  editable KiCad project
     schematic.pdf
+    board.step              board with components, for the fit check
+  electronics/              modules workflow only
+    wiring_diagram.pdf      every module and wire, colour-coded
+    harness.csv             from, to, signal, colour, gauge, length, connector
+    modules.md              each module, why, pinout link
   mechanical/
-    stl/                    one file per printed part, in print orientation
+    stl/, 3mf/              FDM: one file per printed part, in print orientation
+    print_settings.md       FDM: material, layer height, infill, supports
+    drawings/               CNC: one dimensioned PDF per machined part
+    cnc_notes.md            CNC: material, stock, finish, tolerances
     step/                   parts + full assembly
-    dxf/                    laser-cut parts (if any)
-    print_settings.md       material, layer height, infill, supports
-    src/                    build123d source
+    src/                    build123d source, one script per part
   firmware/
     platformio.ini, src/
     FLASHING.md
@@ -175,24 +209,24 @@ The user downloads one zip. A builder needs only `README.md`, `bom/` and `assemb
 
 ## Tech stack
 
-Every tool runs from a command line, so agents can drive it as code. The plan is to start from a fork of **text-to-cad**, which already wires build123d and KiCad into Claude Code and Codex, and build stages 6 to 9 on top of it.
+Every tool runs from a command line or MCP, so agents can drive it as code. The two engines are text-to-cad (mechanical) and KiCAD-MCP-Server (PCB); Blueprint builds the orchestration, rules and gates on top.
 
 | Layer | Choice | Why |
 |---|---|---|
 | Orchestration | Claude Agent SDK or LangGraph | Stages, parallel branches, retries, state |
 | Models | Strongest model for architect and review; a faster one for stage work | Spend goes to the decisions that matter |
-| Mechanical CAD | build123d (OpenCASCADE) | Parametric Python, STEP/STL export, assembly trees |
-| Schematic | SKiDL or atopile, compiled to KiCad | Circuits as code you can diff and check |
-| PCB | KiCad + kicad-cli + Freerouting | ERC, DRC, Gerbers, STEP export, autorouting |
-| Simulation | ngspice, CalculiX | Circuit values and part strength |
-| Printability | OrcaSlicer or PrusaSlicer CLI | Real slicing, not guesses |
+| Mechanical CAD | text-to-cad `cad` + build123d (OpenCASCADE) | Parametric Python, DFM checks for printing and CNC, interference, STEP/STL export |
+| Schematic and PCB | KiCAD-MCP-Server on KiCad 9/10 + Freerouting | ~260 tools: schematic, layout, autorouting, ERC, DRC, JLCPCB parts, fab exports |
+| Simulation | ngspice, CalculiX (text-to-cad fea skill) | Circuit values and part strength |
+| Printability | OrcaSlicer CLI (text-to-cad print3d skill) | Real slicing, not guesses |
+| Drawings | text-to-cad engineering-drawing skill | Dimensioned PDFs for CNC parts |
 | Firmware | PlatformIO, Wokwi | One build command; simulation for common MCUs |
 | Sourcing | LCSC/JLCPCB, DigiKey, Mouser, Nexar (Octopart) APIs | Live stock and price; a curated local catalogue for Indian shops without an API |
 | Assembly renders | Blender (bpy) driven from the STEP tree | Exploded views with the part highlighted per step |
 | Guide PDF | HTML templates to PDF | IKEA-style layout, easy to restyle |
 | Domain knowledge | Rules files + retrieval over datasheets and notes | Works on day one; fine-tune later on logged runs |
 
-**On tuning:** expertise goes into DOMAIN RULES, gate scripts and a library of reviewed reference designs first. Fine-tuning becomes worth it once there are a few hundred logged runs with gate results to train on.
+**On tuning:** expertise goes into the rule packs' **Your rules** sections, gate scripts and a library of reviewed reference designs first. Fine-tuning becomes worth it once there are a few hundred logged runs with gate results to train on.
 
 ---
 
@@ -200,8 +234,9 @@ Every tool runs from a command line, so agents can drive it as code. The plan is
 
 Start with one narrow device class (an **ESP32 sensor node in a printed case**) and hard-code the architecture for it. Open-ended ideas come last, once every downstream stage is proven. **Each phase ends only when a real build passes its gate.**
 
-- [ ] **Phase 1: Spine.** `design_spec.json` schema, orchestrator, gate runner and gate log
-- [ ] **Phase 2: Fixed device.** Hard-coded ESP32 sensor-node architecture; stages 4a, 4b, 4c and 5 with their gates
+- [ ] **Phase 1: Spine.** `design_spec.json` schema, orchestrator reading `workflows.yaml`, gate runner and gate log, and the gate scripts it lists under `gates/`
+- [ ] **Phase 2: Fixed device.** Hard-coded ESP32 sensor-node architecture in the simplest workflow (FDM + modules); stages 4a, 4b, 4c and 5 with their gates
+- [ ] **Phase 2b: Other workflows.** The same device as custom PCB, then with CNC parts
 - [ ] **Phase 3: Integration.** Fit check (6), sourcing and BOM (7)
 - [ ] **Phase 4: Builder output.** Assembly guide with renders (8), packaging and review (9)
 - [ ] **Phase 5: Open ideas.** Intake (1) and architect (2) for arbitrary ideas, with the concept-approval step (3)
@@ -212,6 +247,18 @@ Start with one narrow device class (an **ESP32 sensor node in a printed case**) 
 
 ```
 README.md                          this file
+workflows/
+  workflows.yaml                   workflow options -> rule packs, tools, gates per stage
+  README.md                        what changes per option
+rules/
+  mechanical/                      common.md, fdm.md, cnc.md   (add yours under "Your rules")
+  electronics/                     common.md, custom_pcb.md, modules.md
+integrations/
+  text-to-cad/                     how the mechanical stages use cad + build123d
+  kicad-mcp/                       how the PCB stages use KiCAD-MCP-Server
+scripts/
+  setup_thirdparty.sh              clones the pinned engines into thirdparty/
+thirdparty/                        upstream engines (gitignored, not committed)
 docs/
   pipeline.png, pipeline.svg       pipeline diagram
   make_pipeline.py                 script that draws the diagram
@@ -224,6 +271,6 @@ spec/
 
 ### Using the prompts
 
-The **master prompt** is the project description plus the hard rules. Paste both into the orchestrator's system prompt (or a `CLAUDE.md`). Every stage agent gets the master prompt, its own stage prompt from `prompts/agents.md`, and the current `design_spec.json`.
+The **master prompt** is the project description plus the hard rules. Paste both into the orchestrator's system prompt (or a `CLAUDE.md`). Every stage agent gets the master prompt, its own stage prompt from `prompts/agents.md`, the rule packs `workflows/workflows.yaml` selects for its stage, and the current `design_spec.json`.
 
 The prompts set roles and rules; the verification gates make the output trustworthy. **Build the checks before tuning the prompts.**

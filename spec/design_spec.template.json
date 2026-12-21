@@ -1,10 +1,13 @@
 {
-  "meta": { "name": "", "version": 1, "region": "IN", "budget_inr": 0 },
+  "meta": {
+    "name": "", "version": 1, "region": "IN", "budget_inr": 0,
+    "workflow": { "mechanical_process": "fdm", "electronics_mode": "modules" }
+  },
   "requirements": {
     "summary": "",
     "functional": [ { "id": "F1", "text": "", "verify_by": "" } ],
     "constraints": { "max_size_mm": [0, 0, 0], "power": "", "environment": "" },
-    "user_capabilities": { "fdm_printer": true, "smd_soldering": false, "laser_cutter": false }
+    "user_capabilities": { "fdm_printer": true, "soldering": true, "smd_soldering": false, "cnc_service": false }
   },
   "assumptions": [ { "id": "A1", "text": "", "reason": "", "owner": "intake" } ],
   "architecture": {
@@ -19,8 +22,14 @@
     "pin_map": { "LED_DATA": "GPIO5" }
   },
   "electronics": { "source_files": [], "netlist": "", "status": "todo" },
-  "pcb": { "layers": 2, "fab": "JLCPCB", "assembly": "none", "files": [], "status": "todo" },
-  "mechanical": { "parts": [ { "id": "case_top", "process": "FDM", "material": "PLA" } ], "assembly_step": "", "status": "todo" },
+  "pcb": { "used_when": "custom_pcb", "layers": 2, "fab": "JLCPCB", "assembly": "none", "files": [], "status": "todo" },
+  "wiring": {
+    "used_when": "modules",
+    "modules": [ { "id": "mcu", "name": "", "url": "", "pinout_url": "", "outline_mm": [0, 0], "holes": [ { "x": 0, "y": 0, "d": 0 } ], "logic_v": 3.3, "supply_v": [0, 0], "current_mA": 0, "step_model": "" } ],
+    "harness": [ { "from": "mcu:GPIO5", "to": "", "signal": "LED_DATA", "colour": "", "awg": 26, "connector": "JST-XH", "length_mm": 0 } ],
+    "status": "todo"
+  },
+  "mechanical": { "parts": [ { "id": "case_top", "process": "fdm", "material": "PLA", "script": "mechanical/src/case_top.py", "model_id": "" } ], "assembly_step": "", "drawings": [], "status": "todo" },
   "firmware": { "platform": "", "framework": "", "files": [], "status": "todo" },
   "bom": [ { "ref": "", "mpn": "", "qty": 0, "supplier": "", "url": "", "unit_price_inr": 0, "stock": 0, "alt_mpn": "" } ],
   "assembly": { "steps": [], "tools": [], "est_time_min": 0 },
