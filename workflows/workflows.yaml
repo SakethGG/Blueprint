@@ -161,6 +161,11 @@ electronics_mode:
 # Stages that run the same way in every workflow, with tool limits
 # ---------------------------------------------------------------------------
 shared:
+  every_stage:            # run first at every stage that has gates
+    gates:
+      - id: spec_schema
+        script: gates/spec_schema.py
+        pass: design_spec.json matches spec/design_spec.schema.json
   1:
     gates:
       - id: requirements_testable
@@ -174,6 +179,31 @@ shared:
       - id: power_budget
         script: gates/power_budget.py
         pass: every rail has >= 30% margin at peak
+  # The gates below are run by the stage agent until Phases 3-4 replace them
+  # with Blueprint scripts. The agent hands in the exit code and the output.
+  4c:
+    gates:
+      - id: firmware_build
+        run: pio run (in firmware/)
+        pass: exit code 0, zero errors and zero warnings
+      - id: firmware_sim
+        run: Wokwi simulation of the self-test
+        optional: true
+        pass: self-test passes where Wokwi supports the MCU
+  7:
+    gates:
+      - id: bom_live
+        run: re-check every BOM line live (stock, price, link)
+        pass: every line has stock >= qty, a working link and a price; total within budget or the overrun flagged
+  8:
+    gates:
+      - id: guide_complete
+        run: cross-check assembly.steps against the BOM and the renders
+        pass: every BOM line used in a step, every step's parts in the BOM, a render for every step
   9:
     kicad_mcp:
       operating_mode: readonly   # the reviewer can inspect the board but not change it
+    gates:
+      - id: traceability
+        run: trace every requirement to design evidence and a passed gate in design/gate_log.json
+        pass: every requirement traced, every gate passed with a log, package complete

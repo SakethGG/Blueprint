@@ -51,7 +51,19 @@ def _stage_gates(section: dict | None, stage: str) -> list[dict]:
 
 
 def gates_for(wf_file: dict, spec: dict, stage: str) -> list[tuple[str, dict]]:
-    """(source, gate) pairs for the stage, in pipeline order: shared, mechanical, electronics."""
+    """(source, gate) pairs for the stage, in pipeline order: every-stage, shared, mechanical, electronics.
+
+    The every-stage gates (the schema check) are added only to a stage that has
+    gates of its own: a valid spec alone never makes a stage pass.
+    """
+    out = _own_gates(wf_file, spec, stage)
+    if not out:
+        return []
+    every = ((wf_file.get("shared") or {}).get("every_stage") or {}).get("gates") or []
+    return [("shared", g) for g in every] + out
+
+
+def _own_gates(wf_file: dict, spec: dict, stage: str) -> list[tuple[str, dict]]:
     out: list[tuple[str, dict]] = []
     for key, sec in (wf_file.get("shared") or {}).items():
         if str(key) == stage:

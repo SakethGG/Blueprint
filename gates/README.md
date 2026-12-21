@@ -2,7 +2,7 @@
 
 A gate is a script that judges a stage's output and returns pass or fail with a log. **The model never grades its own work** (R14): a stage is done when its gates pass, not when its agent says so.
 
-The gates need only Python 3.10 or later, with no packages. The runner also needs PyYAML to read `workflows.yaml`.
+The gates need only Python 3.10 or later, with no packages. The schema check uses a small built-in validator ([`schema.py`](schema.py)); the tests compare it with the `jsonschema` package when that is installed. The runner also needs PyYAML to read `workflows.yaml`.
 
 ## Run them
 
@@ -36,6 +36,7 @@ Each finding is an `error`, `warning`, `unverified` or `info` and names the rule
 
 | Gate | Stage | Workflow | Reads | Pass when |
 |---|---|---|---|---|
+| `spec_schema` | every stage | all | spec | The spec matches [`design_spec.schema.json`](../spec/design_spec.schema.json): field names, types, enums, id and pin formats. Runs first at every stage that has gates |
 | `requirements_testable` | 1 | all | spec | Workflow valid; every requirement has an id, text and `verify_by`; every assumption has a reason |
 | `coverage` | 2 | all | spec | Every requirement is in some block's `covers` |
 | `power_budget` | 2, 4a | all | spec | Every rail's `capacity_mA` ≥ peak load × 1.3 (`--min-margin`) |

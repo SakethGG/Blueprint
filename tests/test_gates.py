@@ -20,7 +20,8 @@ from argparse import Namespace
 from pathlib import Path
 
 from gates import (board_interfaces, cnc_drawings, coverage, module_listings, pin_map_match, power_budget,
-                   requirements_testable, wiring_complete, wiring_pins)
+                   requirements_testable, spec_schema, wiring_complete, wiring_pins)
+from gates.schema import SchemaError, validate
 from gates.common import FAIL, PASS, UNDECIDED, load_spec
 from gates.kicad import parse_sexpr
 
@@ -52,6 +53,93 @@ def module(spec, mid):
 def pin(spec, ref):
     mid, name = ref.split(":")
     return next(p for p in module(spec, mid)["pins"] if p["name"] == name)
+
+
+class TestSpecSchema(unittest.TestCase):
+    SCHEMA = json.loads((REPO / "spec" / "design_spec.schema.json").read_text())
+    VALID = [REPO / "spec" / "design_spec.template.json", EXAMPLE / "design" / "design_spec.json",
+             PCB / "design" / "design_spec.json"]
+
+    def faults(self, spec):
+        return [w for w, _ in validate(spec, self.SCHEMA)]
+
+    def test_template_example_and_fixture_pass(self):
+        for f in self.VALID:
+            self.assertEqual(validate(json.loads(f.read_text()), self.SCHEMA), [], f.name)
+        self.assertEqual(run(spec_schema, example_spec()).status, PASS)
+
+    def test_unknown_workflow_fails(self):
+        spec = example_spec()
+        spec["meta"]["workflow"]["mechanical_process"] = "sla"
+        self.assertEqual(self.faults(spec), ["meta.workflow.mechanical_process"])
+
+    def test_typo_in_a_closed_section_fails(self):
+        spec = example_spec()
+        spec["interfaces"]["pinmap"] = spec["interfaces"].pop("pin_map")
+        self.assertEqual(self.faults(spec), ["interfaces.pinmap"])
+
+    def test_unknown_top_level_section_fails(self):
+        spec = example_spec()
+        spec["wirring"] = {}
+        self.assertEqual(self.faults(spec), ["wirring"])
+
+    def test_bad_pin_kind_fails_and_says_where(self):
+        spec = example_spec()
+        module(spec, "bme")["pins"][2]["kind"] = "gpio"
+        self.assertEqual(self.faults(spec), ["wiring.modules[1].pins[2].kind"])
+
+    def test_string_where_a_number_belongs_fails(self):
+        spec = example_spec()
+        spec["architecture"]["power_budget"][0]["capacity_mA"] = "500"
+        self.assertEqual(self.faults(spec), ["architecture.power_budget[0].capacity_mA"])
+
+    def test_bad_pin_reference_fails(self):
+        spec = example_spec()
+        spec["wiring"]["connections"][0]["pins"][1] = "bme SDA"
+        self.assertEqual(self.faults(spec), ["wiring.connections[0].pins[1]"])
+
+    def test_pin_map_accepts_both_forms(self):
+        spec = example_spec()
+        spec["interfaces"]["pin_map"]["LED"] = "GPIO5"
+        spec["interfaces"]["pin_map"]["BTN"] = {"pin": "GPIO4", "dir": "in"}
+        self.assertEqual(self.faults(spec), [])
+        spec["interfaces"]["pin_map"]["BTN"]["dir"] = "input"
+        self.assertEqual(self.faults(spec), ["interfaces.pin_map.BTN"])
+
+    def test_bool_is_not_a_number(self):
+        spec = example_spec()
+        spec["wiring"]["modules"][0]["qty"] = True
+        self.assertEqual(self.faults(spec), ["wiring.modules[0].qty"])
+
+    def test_gate_reports_errors_with_rule(self):
+        spec = example_spec()
+        spec["meta"]["workflow"]["electronics_mode"] = "breadboard"
+        result = run(spec_schema, spec)
+        self.assertEqual(result.status, FAIL)
+        self.assertEqual(rules(result), ["SPEC"])
+
+    def test_unsupported_keyword_raises(self):
+        with self.assertRaises(SchemaError):
+            validate("x", {"format": "uri"})
+
+    def test_matches_jsonschema(self):
+        try:
+            import jsonschema
+        except ImportError:
+            self.skipTest("jsonschema not installed")
+        jsonschema.Draft202012Validator.check_schema(self.SCHEMA)
+        checker = jsonschema.Draft202012Validator(self.SCHEMA)
+        bad = example_spec()
+        bad["meta"]["workflow"]["mechanical_process"] = "sla"
+        bad["wiring"]["modules"][1]["pins"][0]["kind"] = "gpio"
+        bad["wiring"]["harness"][0]["awg"] = 5
+        bad["interfaces"]["pin_map"]["X"] = {"pin": "GPIO1", "dir": "sideways"}
+        bad["requirements"]["functional"][0]["id"] = "req-1"
+        for spec in [json.loads(f.read_text()) for f in self.VALID] + [bad]:
+            ours = sorted({w for w, _ in validate(spec, self.SCHEMA)})
+            theirs = sorted({".".join(str(p) for p in e.absolute_path) or "(root)" for e in checker.iter_errors(spec)})
+            theirs = sorted({re.sub(r"\.(\d+)", r"[\1]", t) for t in theirs})
+            self.assertEqual(ours, theirs)
 
 
 class TestRequirements(unittest.TestCase):
@@ -455,7 +543,8 @@ class TestRunner(unittest.TestCase):
             self.assertEqual(main(["--spec", str(spec), "--stage", "2"]), PASS)
             self.assertEqual(main(["--spec", str(spec), "--stage", "5"]), PASS)
             log = json.loads((tmp / "proj" / "design" / "gate_log.json").read_text())
-            self.assertEqual([e["gate"] for e in log], ["coverage", "power_budget", "wiring_complete", "wiring_erc"])
+            self.assertEqual([e["gate"] for e in log],
+                             ["spec_schema", "coverage", "power_budget", "spec_schema", "wiring_complete", "wiring_erc"])
             self.assertEqual(log[-1]["verdict"], "PENDING")  # optional, so stage 5 still passes
             # 4b's gates are all external: pending means NOT CHECKED, never PASSED
             self.assertEqual(main(["--spec", str(spec), "--stage", "4b", "--no-log"]), UNDECIDED)

@@ -1,0 +1,402 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/SakethGG/Blueprint/spec/design_spec.schema.json",
+  "title": "Blueprint design_spec.json",
+  "description": "The one shared state of a Blueprint project. This schema checks shape and types: field names, enums, id and pin formats. Whether a section is complete enough for its stage is the gates' job, so the blank template is valid.",
+  "type": "object",
+  "required": ["meta"],
+  "additionalProperties": false,
+  "properties": {
+    "meta": {
+      "type": "object",
+      "required": ["name", "workflow"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string" },
+        "version": { "type": "integer", "minimum": 1 },
+        "region": { "type": "string", "description": "ISO country code the parts are sourced for, e.g. IN" },
+        "budget_inr": { "type": "number", "minimum": 0 },
+        "workflow": { "$ref": "#/$defs/workflow" }
+      }
+    },
+
+    "requirements": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "summary": { "type": "string" },
+        "functional": { "type": "array", "items": { "$ref": "#/$defs/requirement" } },
+        "constraints": {
+          "type": "object",
+          "properties": {
+            "max_size_mm": { "type": "array", "items": { "type": "number", "minimum": 0 }, "minItems": 3, "maxItems": 3 },
+            "power": { "type": "string" },
+            "environment": { "type": "string" }
+          }
+        },
+        "user_capabilities": {
+          "type": "object",
+          "additionalProperties": { "type": "boolean" }
+        }
+      }
+    },
+
+    "assumptions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "text"],
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "text": { "type": "string" },
+          "reason": { "type": "string" },
+          "owner": { "type": "string", "description": "the stage or role that made the assumption" }
+        }
+      }
+    },
+
+    "architecture": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "blocks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id"],
+            "properties": {
+              "id": { "type": "string" },
+              "function": { "type": "string" },
+              "choice": { "type": "string" },
+              "covers": { "type": "array", "items": { "$ref": "#/$defs/id" } }
+            }
+          }
+        },
+        "power_budget": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["rail"],
+            "properties": {
+              "rail": { "type": "string" },
+              "source": { "type": "string" },
+              "capacity_mA": { "type": "number", "minimum": 0 },
+              "loads_mA": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "object",
+                  "required": ["peak"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "peak": { "type": "number", "minimum": 0 },
+                    "avg": { "type": "number", "minimum": 0 }
+                  }
+                }
+              },
+              "margin_pct": { "type": "number" }
+            }
+          }
+        }
+      }
+    },
+
+    "interfaces": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The contract between electronics, mechanical and firmware. Owned by stage 2; other stages change it only through a change request.",
+      "properties": {
+        "mcu": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "module": { "type": "string", "description": "modules mode: the module that holds the MCU" },
+            "ref": { "type": "string", "description": "custom PCB: the MCU's reference designator" }
+          }
+        },
+        "board_outline_mm": {
+          "type": "object",
+          "properties": {
+            "shape": { "enum": ["rect"] },
+            "w": { "type": "number", "minimum": 0 },
+            "h": { "type": "number", "minimum": 0 },
+            "thickness": { "type": "number", "minimum": 0 }
+          }
+        },
+        "mounting_holes": { "type": "array", "items": { "$ref": "#/$defs/hole" } },
+        "connectors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["ref", "edge"],
+            "properties": {
+              "ref": { "type": "string" },
+              "type": { "type": "string" },
+              "edge": { "enum": ["left", "right", "top", "bottom"] },
+              "pos_mm": { "type": "number", "minimum": 0, "description": "along the edge: from the bottom on left/right edges, from the left on top/bottom edges" }
+            }
+          }
+        },
+        "keepouts": { "type": "array", "items": { "type": "object" } },
+        "pin_map": {
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/signal" },
+          "additionalProperties": {
+            "anyOf": [
+              { "$ref": "#/$defs/pin_ref" },
+              {
+                "type": "object",
+                "required": ["pin"],
+                "additionalProperties": false,
+                "properties": {
+                  "pin": { "$ref": "#/$defs/pin_ref" },
+                  "dir": { "enum": ["in", "out", "io"] }
+                }
+              }
+            ]
+          }
+        },
+        "pin_notes": {
+          "type": "object",
+          "additionalProperties": { "type": "string" },
+          "description": "why a pin is used as it is, e.g. a strapping pin (ELEC-3)"
+        }
+      }
+    },
+
+    "electronics": {
+      "type": "object",
+      "properties": {
+        "source_files": { "type": "array", "items": { "type": "string" } },
+        "netlist": { "type": "string" },
+        "status": { "$ref": "#/$defs/status" }
+      }
+    },
+
+    "pcb": {
+      "type": "object",
+      "properties": {
+        "used_when": { "const": "custom_pcb" },
+        "layers": { "type": "integer", "minimum": 1 },
+        "fab": { "type": "string" },
+        "assembly": { "type": "string" },
+        "files": { "type": "array", "items": { "type": "string" } },
+        "status": { "$ref": "#/$defs/status" }
+      }
+    },
+
+    "wiring": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "used_when": { "const": "modules" },
+        "modules": { "type": "array", "items": { "$ref": "#/$defs/module" } },
+        "connections": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["signal", "pins"],
+            "additionalProperties": false,
+            "properties": {
+              "signal": { "$ref": "#/$defs/signal" },
+              "pins": { "type": "array", "items": { "$ref": "#/$defs/pin_ref" }, "minItems": 2 }
+            }
+          }
+        },
+        "harness": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["from", "to", "signal"],
+            "properties": {
+              "from": { "$ref": "#/$defs/pin_ref" },
+              "to": { "$ref": "#/$defs/pin_ref" },
+              "signal": { "$ref": "#/$defs/signal" },
+              "colour": { "type": "string" },
+              "awg": { "type": "integer", "minimum": 10, "maximum": 40 },
+              "current_mA": { "type": "number", "minimum": 0 },
+              "connector": { "type": "string" },
+              "length_mm": { "type": "number", "minimum": 0 }
+            }
+          }
+        },
+        "gauge_table_mA": {
+          "type": "object",
+          "propertyNames": { "pattern": "^[0-9]+$" },
+          "additionalProperties": { "type": "number", "minimum": 0 },
+          "description": "AWG -> maximum current in mA (MOD-6)"
+        },
+        "status": { "$ref": "#/$defs/status" }
+      }
+    },
+
+    "mechanical": {
+      "type": "object",
+      "properties": {
+        "parts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id"],
+            "properties": {
+              "id": { "type": "string", "description": "also the part's label in the assembly tree (MECH-11)" },
+              "process": { "enum": ["fdm", "cnc"], "description": "overrides meta.workflow.mechanical_process for this part" },
+              "material": { "type": "string" },
+              "finish": { "type": "string" },
+              "threads": { "type": "array", "items": { "type": "string" } },
+              "drawing": { "type": "string" },
+              "script": { "type": "string" },
+              "model_id": { "type": "string" }
+            }
+          }
+        },
+        "assembly_step": { "type": "string" },
+        "status": { "$ref": "#/$defs/status" }
+      }
+    },
+
+    "firmware": {
+      "type": "object",
+      "properties": {
+        "platform": { "type": "string" },
+        "framework": { "type": "string" },
+        "files": { "type": "array", "items": { "type": "string" } },
+        "status": { "$ref": "#/$defs/status" }
+      }
+    },
+
+    "bom": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "ref": { "type": "string" },
+          "mpn": { "type": "string" },
+          "qty": { "type": "number", "minimum": 0 },
+          "supplier": { "type": "string" },
+          "url": { "type": "string" },
+          "unit_price_inr": { "type": "number", "minimum": 0 },
+          "stock": { "type": "number", "minimum": 0 },
+          "alt_mpn": { "type": "string" }
+        }
+      }
+    },
+
+    "assembly": {
+      "type": "object",
+      "properties": {
+        "steps": { "type": "array" },
+        "tools": { "type": "array", "items": { "type": "string" } },
+        "est_time_min": { "type": "number", "minimum": 0 }
+      }
+    },
+
+    "gates": {
+      "type": "array",
+      "description": "Decisions recorded in the spec itself, such as concept approval. Tool results live in design/gate_log.json.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "stage": { "type": "string" },
+          "check": { "type": "string" },
+          "passed": { "type": "boolean" },
+          "log": { "type": "string" }
+        }
+      }
+    },
+
+    "change_requests": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["field", "status"],
+        "properties": {
+          "from": { "type": "string", "description": "the stage asking" },
+          "field": { "type": "string", "description": "dotted path, e.g. interfaces.pin_map.LED_DATA" },
+          "proposed": {},
+          "reason": { "type": "string" },
+          "status": { "enum": ["open", "accepted", "rejected", "done"] },
+          "resolution": { "type": "string" }
+        }
+      }
+    }
+  },
+
+  "$defs": {
+    "workflow": {
+      "type": "object",
+      "required": ["mechanical_process", "electronics_mode"],
+      "additionalProperties": false,
+      "properties": {
+        "mechanical_process": { "enum": ["fdm", "cnc"] },
+        "electronics_mode": { "enum": ["custom_pcb", "modules"] }
+      }
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Z]+[0-9]+[a-z]?$",
+      "description": "F1, NF2, A3, ..."
+    },
+    "requirement": {
+      "type": "object",
+      "required": ["id", "text"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "text": { "type": "string" },
+        "verify_by": { "type": "string" }
+      }
+    },
+    "signal": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_+./-]+$",
+      "description": "a net name: I2C_SDA, 3V3, GND"
+    },
+    "pin_ref": {
+      "type": "string",
+      "pattern": "^([A-Za-z0-9_.-]+:)?[A-Za-z0-9_+./-]+$",
+      "description": "module:pin, or a bare pin on the MCU module"
+    },
+    "hole": {
+      "type": "object",
+      "required": ["x", "y", "d"],
+      "properties": {
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "d": { "type": "number", "minimum": 0 }
+      }
+    },
+    "pin": {
+      "type": "object",
+      "required": ["name", "kind"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "pattern": "^[A-Za-z0-9_+./-]+$" },
+        "kind": { "enum": ["io", "input", "output", "analog_in", "power_in", "power_out", "gnd"] },
+        "v": { "type": "number", "minimum": 0, "description": "logic level, or supply voltage on a power pin" },
+        "max_v": { "type": "number", "minimum": 0, "description": "the most an input tolerates" },
+        "v_range": { "type": "array", "items": { "type": "number", "minimum": 0 }, "minItems": 2, "maxItems": 2 },
+        "strapping": { "type": "boolean" }
+      }
+    },
+    "module": {
+      "type": "object",
+      "required": ["id"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[A-Za-z0-9_.-]+$" },
+        "role": { "type": "string" },
+        "name": { "type": "string" },
+        "qty": { "type": "integer", "minimum": 0 },
+        "stock": { "type": "number", "minimum": 0 },
+        "checked_at": { "type": "string" },
+        "url": { "type": "string" },
+        "pinout_url": { "type": "string" },
+        "outline_mm": { "type": "array", "items": { "type": "number", "minimum": 0 } },
+        "holes": { "type": "array", "items": { "$ref": "#/$defs/hole" } },
+        "supply_v": { "type": "array", "items": { "type": "number", "minimum": 0 }, "minItems": 2, "maxItems": 2 },
+        "current_mA": { "type": "number", "minimum": 0 },
+        "step_model": { "type": "string" },
+        "pins": { "type": "array", "items": { "$ref": "#/$defs/pin" } }
+      }
+    },
+    "status": { "enum": ["todo", "in_progress", "done", "blocked"] }
+  }
+}

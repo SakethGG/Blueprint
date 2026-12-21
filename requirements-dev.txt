@@ -1,3 +1,9 @@
-# The gates need only Python's standard library. The gate runner reads
-# workflows/workflows.yaml, which needs PyYAML.
+# The gates need only Python's standard library. The gate runner and the
+# orchestrator read workflows/workflows.yaml, which needs PyYAML.
 pyyaml>=6.0
+
+# Optional: the tests compare gates/schema.py with this reference validator.
+jsonschema>=4.0
+
+# Optional: `python -m orchestrator run` runs stage agents with the Claude Agent SDK.
+claude-agent-sdk
