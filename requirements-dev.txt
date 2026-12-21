@@ -1,0 +1,3 @@
+# The gates need only Python's standard library. The gate runner reads
+# workflows/workflows.yaml, which needs PyYAML.
+pyyaml>=6.0

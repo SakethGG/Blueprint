@@ -1,0 +1,83 @@
+# Gates
+
+A gate is a script that judges a stage's output and returns pass or fail with a log. **The model never grades its own work** (R14): a stage is done when its gates pass, not when its agent says so.
+
+The gates need only Python 3.10 or later, with no packages. The runner also needs PyYAML to read `workflows.yaml`.
+
+## Run them
+
+```bash
+# every gate of one stage, under the project's workflow, logged to design/gate_log.json
+python -m gates.run --spec <project>/design/design_spec.json --stage 4a
+
+# one gate on its own
+python -m gates.wiring_pins --spec <project>/design/design_spec.json [--json]
+
+# try it on the example project
+python -m gates.run --spec examples/esp32-sensor-node/design/design_spec.json --stage 2
+```
+
+Run from the repo root. For the runner: `pip install -r requirements-dev.txt`.
+
+## Exit codes
+
+Every gate uses the same codes as text-to-cad's `cad model dfm`:
+
+| Code | Verdict | Meaning |
+|---|---|---|
+| 0 | PASSED | Nothing failed and everything was judged |
+| 1 | FAILED | At least one error |
+| 2 | USAGE ERROR | Bad arguments, or an unreadable spec or file |
+| 3 | NOT CHECKED | Something could not be judged. **Never a pass.** A gate that had nothing to judge is NOT CHECKED too |
+
+Each finding is an `error`, `warning`, `unverified` or `info` and names the rule it comes from (`ELEC-3`, `MOD-6`, `PCB-6`…), so the repair agent knows which rule to read.
+
+## The gates
+
+| Gate | Stage | Workflow | Reads | Pass when |
+|---|---|---|---|---|
+| `requirements_testable` | 1 | all | spec | Workflow valid; every requirement has an id, text and `verify_by`; every assumption has a reason |
+| `coverage` | 2 | all | spec | Every requirement is in some block's `covers` |
+| `power_budget` | 2, 4a | all | spec | Every rail's `capacity_mA` ≥ peak load × 1.3 (`--min-margin`) |
+| `module_listings` | 4a | modules | spec + the web | Every module's listing and pinout link answer and its recorded stock covers its quantity (`--offline` checks the records only) |
+| `wiring_pins` | 4a | modules | spec | Pins exist, none carries two signals, strapping pins have a reason, logic levels and supply voltages match, every module is grounded |
+| `wiring_complete` | 5 | modules | spec | The harness makes every connection and nothing else; every wire's current is within its gauge |
+| `pin_map_match` | 4a | custom PCB | KiCad netlist | Every pin map signal's net reaches the MCU pin the spec names |
+| `board_interfaces` | 5 | custom PCB | `.kicad_pcb` | Outline, mounting holes and connectors within 0.1 mm of `spec.interfaces` (`--tol`) |
+| `cnc_drawings` | 4b | CNC parts | drawing PDFs | Each CNC part's drawing names its material, finish, a general tolerance and every thread |
+
+The KiCad readers in [`kicad.py`](kicad.py) parse KiCad's files directly, so these gates run without KiCad installed. `cnc_drawings` uses `pdftotext` (poppler) to read PDFs.
+
+## External gates
+
+Some gates are tools the stage agent runs: `cad model dfm` and `cad model interference` from text-to-cad, and `run_erc`, `run_drc` and `get_ratsnest` from KiCAD-MCP-Server. The agent hands each result to the runner with its exit code and the tool's own output, which goes into the log as evidence:
+
+```bash
+python -m gates.run --spec design/design_spec.json --stage 4b \
+  --external fdm_dfm=0:logs/dfm_case_bottom.txt --external fdm_slice=0:logs/slice.txt
+```
+
+A required external gate with no result is **PENDING**, and the stage stays NOT CHECKED.
+
+## What the spec needs
+
+The fields each gate reads are in [`spec/design_spec.template.json`](../spec/design_spec.template.json). [`examples/esp32-sensor-node`](../examples/esp32-sensor-node/design/design_spec.json) is a complete spec that passes every spec gate. The conventions:
+
+- **Pins** are `module:pin` (`bme:SDA`). A bare pin (`GPIO21`) is on the MCU module (`interfaces.mcu.module`, or the module with `"role": "mcu"`).
+- **Pin kinds:** `io`, `input`, `output`, `analog_in`, `power_in`, `power_out`, `gnd`. `v` is the logic level or supply voltage, `max_v` the most an input tolerates, and `strapping: true` marks a boot pin.
+- **Connections** (stage 4a) are the nets the design needs. **Harness** wires (stage 5) are how they're made.
+- **Board coordinates** are mm from the outline's bottom-left corner, +x right, +y up. A connector's `pos_mm` runs along its edge: from the bottom on the left and right edges, from the left on the top and bottom edges.
+
+## Tests
+
+```bash
+python -m unittest discover -s tests -t .
+```
+
+Each gate is run on a design that passes, then on copies with one fault planted (a 5 V signal into a 3.3 V pin, a missing wire, a moved mounting hole…) to prove it catches that fault.
+
+## Adding a gate
+
+1. Write `gates/<name>.py` with `run(spec, project, args) -> GateResult` and a `main(...)` call, like the others.
+2. Add it under its stage in [`workflows.yaml`](../workflows/workflows.yaml) as `script: gates/<name>.py`.
+3. Add a passing test and at least one planted-fault test.

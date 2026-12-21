@@ -1,0 +1,114 @@
+{
+  "meta": {
+    "name": "esp32-sensor-node",
+    "version": 1,
+    "region": "IN",
+    "budget_inr": 2000,
+    "workflow": { "mechanical_process": "fdm", "electronics_mode": "modules" }
+  },
+  "requirements": {
+    "summary": "A USB-powered desk sensor that shows temperature, humidity and pressure on a small screen.",
+    "functional": [
+      { "id": "F1", "text": "Measure temperature, humidity and pressure every 60 s", "verify_by": "Breathe on the sensor: humidity rises within 2 minutes" },
+      { "id": "F2", "text": "Show the latest reading on a built-in display", "verify_by": "The screen shows three values after power-on" },
+      { "id": "F3", "text": "Run from a USB phone charger", "verify_by": "Plug into a 5 V USB charger: the screen lights" },
+      { "id": "F4", "text": "Fit in a 90 x 60 x 40 mm case with the screen visible", "verify_by": "Measure the closed case; read the screen from the front" }
+    ],
+    "constraints": { "max_size_mm": [90, 60, 40], "power": "USB 5 V", "environment": "indoor desk" },
+    "user_capabilities": { "fdm_printer": true, "soldering": false, "smd_soldering": false, "cnc_service": false }
+  },
+  "assumptions": [
+    { "id": "A1", "text": "The DevKitC's 3.3 V regulator supplies 500 mA", "reason": "Example figure: confirm on the exact board's regulator datasheet", "owner": "architect" },
+    { "id": "A2", "text": "The BME280 and OLED breakouts accept 3.3-5 V", "reason": "Example figure: confirm on the exact listing", "owner": "electronics" }
+  ],
+  "architecture": {
+    "blocks": [
+      { "id": "mcu", "function": "compute + USB power entry", "choice": "ESP32-DevKitC", "covers": ["F1", "F2", "F3"] },
+      { "id": "sensor", "function": "temperature, humidity, pressure", "choice": "BME280 I2C breakout", "covers": ["F1"] },
+      { "id": "display", "function": "show readings", "choice": "0.96 in SSD1306 I2C OLED", "covers": ["F2"] },
+      { "id": "structure", "function": "enclosure", "choice": "two-part FDM case", "covers": ["F4"] }
+    ],
+    "power_budget": [
+      { "rail": "5V_USB", "source": "USB charger", "capacity_mA": 500,
+        "loads_mA": { "devkit": { "peak": 371, "avg": 90 } }, "margin_pct": 35 },
+      { "rail": "3V3", "source": "DevKitC regulator", "capacity_mA": 500,
+        "loads_mA": { "esp32": { "peak": 350, "avg": 80 }, "bme280": { "peak": 1, "avg": 0.1 }, "oled": { "peak": 20, "avg": 10 } },
+        "margin_pct": 35 }
+    ]
+  },
+  "interfaces": {
+    "mcu": { "module": "mcu" },
+    "pin_map": {
+      "I2C_SDA": { "pin": "GPIO21", "dir": "io" },
+      "I2C_SCL": { "pin": "GPIO22", "dir": "out" }
+    },
+    "pin_notes": {},
+    "keepouts": []
+  },
+  "wiring": {
+    "modules": [
+      { "id": "mcu", "role": "mcu", "name": "ESP32-DevKitC", "qty": 1, "stock": 25, "checked_at": "2026-12-21",
+        "url": "https://example.com/listing/esp32-devkitc",
+        "pinout_url": "https://docs.espressif.com/projects/esp-idf/en/stable/esp32/hw-reference/esp32/get-started-devkitc.html",
+        "supply_v": [4.75, 5.25],
+        "pins": [
+          { "name": "3V3", "kind": "power_out", "v": 3.3 },
+          { "name": "GND", "kind": "gnd" },
+          { "name": "5V", "kind": "power_in", "v_range": [4.75, 5.25] },
+          { "name": "GPIO21", "kind": "io", "v": 3.3, "max_v": 3.6 },
+          { "name": "GPIO22", "kind": "io", "v": 3.3, "max_v": 3.6 },
+          { "name": "GPIO0", "kind": "io", "v": 3.3, "max_v": 3.6, "strapping": true },
+          { "name": "GPIO34", "kind": "input", "v": 3.3, "max_v": 3.6 }
+        ] },
+      { "id": "bme", "name": "BME280 I2C breakout", "qty": 1, "stock": 40, "checked_at": "2026-12-21",
+        "url": "https://example.com/listing/bme280-breakout",
+        "pinout_url": "https://example.com/listing/bme280-breakout#pinout",
+        "supply_v": [3.3, 5.0],
+        "pins": [
+          { "name": "VIN", "kind": "power_in" },
+          { "name": "GND", "kind": "gnd" },
+          { "name": "SCL", "kind": "io", "v": 3.3, "max_v": 3.6 },
+          { "name": "SDA", "kind": "io", "v": 3.3, "max_v": 3.6 }
+        ] },
+      { "id": "oled", "name": "SSD1306 0.96 in I2C OLED", "qty": 1, "stock": 60, "checked_at": "2026-12-21",
+        "url": "https://example.com/listing/ssd1306-oled",
+        "pinout_url": "https://example.com/listing/ssd1306-oled#pinout",
+        "supply_v": [3.3, 5.0],
+        "pins": [
+          { "name": "VCC", "kind": "power_in" },
+          { "name": "GND", "kind": "gnd" },
+          { "name": "SCL", "kind": "io", "v": 3.3, "max_v": 3.6 },
+          { "name": "SDA", "kind": "io", "v": 3.3, "max_v": 3.6 }
+        ] }
+    ],
+    "connections": [
+      { "signal": "I2C_SDA", "pins": ["mcu:GPIO21", "bme:SDA", "oled:SDA"] },
+      { "signal": "I2C_SCL", "pins": ["mcu:GPIO22", "bme:SCL", "oled:SCL"] },
+      { "signal": "3V3", "pins": ["mcu:3V3", "bme:VIN", "oled:VCC"] },
+      { "signal": "GND", "pins": ["mcu:GND", "bme:GND", "oled:GND"] }
+    ],
+    "harness": [
+      { "from": "mcu:GPIO21", "to": "bme:SDA", "signal": "I2C_SDA", "colour": "blue", "awg": 26, "current_mA": 1, "connector": "Dupont (clipped)", "length_mm": 80 },
+      { "from": "bme:SDA", "to": "oled:SDA", "signal": "I2C_SDA", "colour": "blue", "awg": 26, "current_mA": 1, "connector": "Dupont (clipped)", "length_mm": 60 },
+      { "from": "mcu:GPIO22", "to": "bme:SCL", "signal": "I2C_SCL", "colour": "yellow", "awg": 26, "current_mA": 1, "connector": "Dupont (clipped)", "length_mm": 80 },
+      { "from": "bme:SCL", "to": "oled:SCL", "signal": "I2C_SCL", "colour": "yellow", "awg": 26, "current_mA": 1, "connector": "Dupont (clipped)", "length_mm": 60 },
+      { "from": "mcu:3V3", "to": "bme:VIN", "signal": "3V3", "colour": "red", "awg": 26, "current_mA": 21, "connector": "Dupont (clipped)", "length_mm": 80 },
+      { "from": "bme:VIN", "to": "oled:VCC", "signal": "3V3", "colour": "red", "awg": 26, "current_mA": 20, "connector": "Dupont (clipped)", "length_mm": 60 },
+      { "from": "mcu:GND", "to": "bme:GND", "signal": "GND", "colour": "black", "awg": 26, "current_mA": 21, "connector": "Dupont (clipped)", "length_mm": 80 },
+      { "from": "bme:GND", "to": "oled:GND", "signal": "GND", "colour": "black", "awg": 26, "current_mA": 20, "connector": "Dupont (clipped)", "length_mm": 60 }
+    ],
+    "status": "done"
+  },
+  "mechanical": {
+    "parts": [
+      { "id": "case_bottom", "process": "fdm", "material": "PLA", "script": "mechanical/src/case_bottom.py" },
+      { "id": "case_top", "process": "fdm", "material": "PLA", "script": "mechanical/src/case_top.py" }
+    ],
+    "status": "todo"
+  },
+  "firmware": { "platform": "espressif32", "framework": "arduino", "files": [], "status": "todo" },
+  "bom": [],
+  "assembly": { "steps": [], "tools": [], "est_time_min": 0 },
+  "gates": [],
+  "change_requests": []
+}

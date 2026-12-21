@@ -1,0 +1,19 @@
+{
+  "meta": { "name": "pcb-fixture", "version": 1, "workflow": { "mechanical_process": "cnc", "electronics_mode": "custom_pcb" } },
+  "interfaces": {
+    "mcu": { "ref": "U1" },
+    "board_outline_mm": { "shape": "rect", "w": 50, "h": 30, "thickness": 1.6 },
+    "mounting_holes": [ { "x": 3.5, "y": 26.5, "d": 3.2 }, { "x": 46.5, "y": 3.5, "d": 3.2 } ],
+    "connectors": [
+      { "ref": "J1", "type": "USB-C", "edge": "left", "pos_mm": 15 },
+      { "ref": "J2", "type": "JST-XH", "edge": "bottom", "pos_mm": 30 }
+    ],
+    "pin_map": { "I2C_SDA": "GPIO21", "I2C_SCL": "GPIO22" }
+  },
+  "mechanical": {
+    "parts": [
+      { "id": "base", "process": "cnc", "material": "Aluminium 6061-T6", "finish": "Bead blast", "threads": ["M3x0.5"] },
+      { "id": "lid", "process": "fdm", "material": "PLA" }
+    ]
+  }
+}

@@ -4,9 +4,10 @@
 # The orchestrator reads this file to give each stage its rule packs, upstream
 # references, tools and gates. Change a workflow here, not in the prompts.
 #
-# Gate commands that exist today are text-to-cad `cad` commands and
-# KiCAD-MCP-Server tools. Entries under `script:` are Blueprint gate scripts in
-# gates/ that are still to be written (roadmap phase 1).
+# `script:` gates are Blueprint's own, in gates/, and run by
+#   python -m gates.run --spec <project>/design/design_spec.json --stage <id>
+# `run:` gates are text-to-cad `cad` commands and `tool:` gates are
+# KiCAD-MCP-Server tools: the stage agent runs those and attaches the output.
 
 version: 1
 
@@ -160,6 +161,19 @@ electronics_mode:
 # Stages that run the same way in every workflow, with tool limits
 # ---------------------------------------------------------------------------
 shared:
+  1:
+    gates:
+      - id: requirements_testable
+        script: gates/requirements_testable.py
+        pass: workflow valid; every requirement has an id, text and verify_by; every assumption has a reason
+  2:
+    gates:
+      - id: coverage
+        script: gates/coverage.py
+        pass: every functional requirement maps to at least one block
+      - id: power_budget
+        script: gates/power_budget.py
+        pass: every rail has >= 30% margin at peak
   9:
     kicad_mcp:
       operating_mode: readonly   # the reviewer can inspect the board but not change it

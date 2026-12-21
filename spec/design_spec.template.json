@@ -11,25 +11,47 @@
   },
   "assumptions": [ { "id": "A1", "text": "", "reason": "", "owner": "intake" } ],
   "architecture": {
-    "blocks": [ { "id": "mcu", "function": "", "choice": "" } ],
-    "power_budget": [ { "rail": "3V3", "source": "", "loads_mA": {}, "margin_pct": 0 } ]
+    "blocks": [ { "id": "mcu", "function": "", "choice": "", "covers": ["F1"] } ],
+    "power_budget": [
+      { "rail": "3V3", "source": "", "capacity_mA": 0, "loads_mA": { "mcu": { "peak": 0, "avg": 0 } }, "margin_pct": 0 }
+    ]
   },
   "interfaces": {
+    "mcu": { "module": "mcu", "ref": "U1" },
     "board_outline_mm": { "shape": "rect", "w": 0, "h": 0, "thickness": 1.6 },
     "mounting_holes": [ { "x": 0, "y": 0, "d": 3.2 } ],
     "connectors": [ { "ref": "J1", "type": "USB-C", "edge": "left", "pos_mm": 0 } ],
     "keepouts": [],
-    "pin_map": { "LED_DATA": "GPIO5" }
+    "pin_map": { "LED_DATA": { "pin": "GPIO5", "dir": "out" } },
+    "pin_notes": {}
   },
   "electronics": { "source_files": [], "netlist": "", "status": "todo" },
   "pcb": { "used_when": "custom_pcb", "layers": 2, "fab": "JLCPCB", "assembly": "none", "files": [], "status": "todo" },
   "wiring": {
     "used_when": "modules",
-    "modules": [ { "id": "mcu", "name": "", "url": "", "pinout_url": "", "outline_mm": [0, 0], "holes": [ { "x": 0, "y": 0, "d": 0 } ], "logic_v": 3.3, "supply_v": [0, 0], "current_mA": 0, "step_model": "" } ],
-    "harness": [ { "from": "mcu:GPIO5", "to": "", "signal": "LED_DATA", "colour": "", "awg": 26, "connector": "JST-XH", "length_mm": 0 } ],
+    "modules": [
+      { "id": "mcu", "role": "mcu", "name": "", "qty": 1, "stock": 0, "checked_at": "",
+        "url": "", "pinout_url": "", "outline_mm": [0, 0], "holes": [ { "x": 0, "y": 0, "d": 0 } ],
+        "supply_v": [0, 0], "current_mA": 0, "step_model": "",
+        "pins": [
+          { "name": "3V3", "kind": "power_out", "v": 3.3 },
+          { "name": "GND", "kind": "gnd" },
+          { "name": "GPIO5", "kind": "io", "v": 3.3, "max_v": 3.6, "strapping": true }
+        ] }
+    ],
+    "connections": [ { "signal": "LED_DATA", "pins": ["mcu:GPIO5", "led:DIN"] } ],
+    "harness": [ { "from": "mcu:GPIO5", "to": "led:DIN", "signal": "LED_DATA", "colour": "", "awg": 26, "current_mA": 0, "connector": "JST-XH", "length_mm": 0 } ],
+    "gauge_table_mA": { "22": 2000, "24": 1000, "26": 500, "28": 250 },
     "status": "todo"
   },
-  "mechanical": { "parts": [ { "id": "case_top", "process": "fdm", "material": "PLA", "script": "mechanical/src/case_top.py", "model_id": "" } ], "assembly_step": "", "drawings": [], "status": "todo" },
+  "mechanical": {
+    "parts": [
+      { "id": "case_top", "process": "fdm", "material": "PLA", "script": "mechanical/src/case_top.py", "model_id": "" },
+      { "id": "base_plate", "process": "cnc", "material": "Aluminium 6061-T6", "finish": "Bead blast", "threads": ["M3x0.5"],
+        "drawing": "mechanical/drawings/base_plate.pdf", "script": "mechanical/src/base_plate.py", "model_id": "" }
+    ],
+    "assembly_step": "", "status": "todo"
+  },
   "firmware": { "platform": "", "framework": "", "files": [], "status": "todo" },
   "bom": [ { "ref": "", "mpn": "", "qty": 0, "supplier": "", "url": "", "unit_price_inr": 0, "stock": 0, "alt_mpn": "" } ],
   "assembly": { "steps": [], "tools": [], "est_time_min": 0 },
