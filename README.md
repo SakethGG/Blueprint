@@ -126,7 +126,7 @@ Full prompts for every stage are in [`prompts/agents.md`](prompts/agents.md).
 
 ## Verification gates
 
-Every gate is a script that returns pass or fail with a log. **The LLM never grades its own work.**
+Every gate is a script that returns pass or fail with a log. **The LLM never grades its own work.** Blueprint's own gates are in [`gates/`](gates/README.md); run a stage's gates with `python -m gates.run --spec <project>/design/design_spec.json --stage <id>`.
 
 | Stage | Check | Tool | Pass when |
 |---|---|---|---|
@@ -235,6 +235,9 @@ Every tool runs from a command line or MCP, so agents can drive it as code. The 
 Start with one narrow device class (an **ESP32 sensor node in a printed case**) and hard-code the architecture for it. Open-ended ideas come last, once every downstream stage is proven. **Each phase ends only when a real build passes its gate.**
 
 - [ ] **Phase 1: Spine.** `design_spec.json` schema, orchestrator reading `workflows.yaml`, gate runner and gate log, and the gate scripts it lists under `gates/`
+  - [x] Gate scripts, runner and gate log ([`gates/`](gates/README.md)), with tests
+  - [ ] JSON Schema for `design_spec.json`
+  - [ ] Orchestrator
 - [ ] **Phase 2: Fixed device.** Hard-coded ESP32 sensor-node architecture in the simplest workflow (FDM + modules); stages 4a, 4b, 4c and 5 with their gates
 - [ ] **Phase 2b: Other workflows.** The same device as custom PCB, then with CNC parts
 - [ ] **Phase 3: Integration.** Fit check (6), sourcing and BOM (7)
@@ -256,6 +259,10 @@ rules/
 integrations/
   text-to-cad/                     how the mechanical stages use cad + build123d
   kicad-mcp/                       how the PCB stages use KiCAD-MCP-Server
+gates/                             verification gates + runner (python -m gates.run)
+examples/
+  esp32-sensor-node/               a complete spec (FDM + modules) that passes every spec gate
+tests/                             gate tests: each gate on a passing design and on planted faults
 scripts/
   setup_thirdparty.sh              clones the pinned engines into thirdparty/
 thirdparty/                        upstream engines (gitignored, not committed)
