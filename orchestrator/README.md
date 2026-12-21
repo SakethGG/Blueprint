@@ -1,0 +1,85 @@
+# Orchestrator
+
+The orchestrator runs Blueprint's stages in order. For each stage it writes the agent's brief, checks the stage with its gates, routes failures back with the tool output, and stops when a person is needed. It doesn't design anything, and it never takes an agent's word that a stage is done (R14): a stage passes only when its gates pass.
+
+It reads [`workflows/workflows.yaml`](../workflows/workflows.yaml) for each stage's rule packs, references, KiCAD-MCP-Server setup and gates, and [`prompts/`](../prompts) for the master and stage prompts.
+
+## Two ways to run it
+
+**By hand, or with any agent** (needs PyYAML only):
+
+```bash
+python -m orchestrator init projects/weather-node --idea "A desk display for temperature, humidity and pressure"
+python -m orchestrator status --project projects/weather-node
+python -m orchestrator brief  --project projects/weather-node --stage 1     # writes design/briefs/1.md
+#   ... give the brief to an agent (Claude Code, a person) and let it work in the project folder ...
+python -m orchestrator check  --project projects/weather-node --stage 1     # runs the gates, records the result
+```
+
+**With the Claude Agent SDK** (`pip install claude-agent-sdk`; sign in with `ant auth login` or set `ANTHROPIC_API_KEY`):
+
+```bash
+python -m orchestrator run --project projects/weather-node            # runs agents until a person is needed
+python -m orchestrator run --project projects/weather-node --until 2  # stop once stage 2 passes
+python -m orchestrator run --project projects/weather-node --parallel # run 4a, 4b and 4c at the same time
+```
+
+Run from the repo root. `run` briefs each stage, runs its agent, checks it, and repeats until a stage needs a person: concept approval, three failed checks, or an external result it can't prove. Every agent is billed to your account; `status` shows the running total.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `init <dir> --idea TEXT` | Creates `design/idea.md` and a blank `design_spec.json`. `--mechanical fdm\|cnc`, `--electronics modules\|custom_pcb` set the workflow |
+| `status` | Every stage's status and what can move next (`--json` for scripts) |
+| `brief --stage S` | Writes `design/briefs/S.md` and marks the stage running |
+| `check --stage S` | Runs the stage's gates through `gates.run`, checks the interfaces contract, records PASSED / FAILED / NOT CHECKED |
+| `approve --note TEXT` | The user approves the concept (stage 3), in their words. Logged in `gate_log.json` as the user's decision |
+| `change --note TEXT [--to 1\|2]` | The user wants changes at stage 3: reopens the architect (or intake) with the note |
+| `set-workflow --mechanical cnc` | Changes the workflow; every stage that depends on it runs again |
+| `cr list` / `cr accept N --note` / `cr reject N --note` | Resolves change requests. An accepted one reopens the stage that owns the field |
+| `reset --stage S` | Allows 3 more attempts after a person has looked at a stuck stage |
+| `run` | Runs stage agents with the Claude Agent SDK |
+
+Exit codes match the gates: 0 done, 1 failed, 2 usage error, 3 not proven yet.
+
+## What it keeps track of
+
+`design/run_state.json` holds each stage's state and an event log (briefed, passed, failed, reopened, agent cost). A stage's status is worked out from that record and the current spec:
+
+| Status | Meaning | Next |
+|---|---|---|
+| `waiting` | A stage it needs hasn't passed | — |
+| `ready` | Everything it needs has passed | `brief` |
+| `running` | Briefed, not yet checked | `check` |
+| `repair` | Its last check failed | `brief` again: the brief starts with what failed |
+| `unproven` | Its last check was NOT CHECKED: an external result is missing, or something couldn't be judged | hand in the result, `check` |
+| `needs_user` | Failed 3 checks | a person fixes it and runs `check`, or `reset` |
+| `awaiting_approval` | Stage 3 | `approve` or `change` |
+| `stale` | It passed, but something it depends on has changed since | `brief` again |
+| `passed` | It passed and nothing it depends on has changed | — |
+
+**Re-running after a change.** When a stage passes, the orchestrator stores a digest of the spec fields it depends on (`depends_on` in [`pipeline.py`](pipeline.py)). If any of them changes later (a new requirement, an accepted pin map change, a workflow switch), that stage becomes `stale` and every stage after it waits until it passes again. A stage whose inputs came out unchanged doesn't re-run. `status` keys, assumptions, gates and change requests aren't part of the digest.
+
+**The interfaces contract.** Each stage may write only its own fields (`writes` in `pipeline.py`; every stage may also add change requests). When a stage is checked, the orchestrator compares the spec with the copy it took at the brief. A change outside the fields of the stages still running fails the check and tells the agent to file a change request instead. This enforces R1.
+
+**External gates.** `cad` checks and KiCAD-MCP-Server tools run inside the agent. The agent saves each tool's output under `logs/` and records the exit code in `design/external/<stage>.json`, and `check` hands both to the gate runner as evidence. A missing result leaves the stage NOT CHECKED, never passed.
+
+## The agent runner
+
+[`agent_sdk.py`](agent_sdk.py) runs one stage with the Claude Agent SDK:
+
+- The system prompt is Claude Code's, with the stage brief appended.
+- The agent works in the project folder and may read the Blueprint repo (rules, gates, thirdparty references).
+- Permission mode is `dontAsk`: the agent gets file tools, single gate runs, and per stage `cad`, `pio` or web search. Anything else is refused, not prompted for.
+- No user or project settings are loaded, so runs repeat.
+- KiCAD-MCP-Server is started for stages that use it, with that stage's toolboxes and operating mode from `workflows.yaml`. A custom-PCB stage stops with a clear error if the server isn't built (see [integrations/kicad-mcp](../integrations/kicad-mcp/README.md)).
+- The default model is `claude-opus-5-5` (`--model` to change it).
+
+Stage 1 asks the user questions. In a headless run, the agent writes them, with its recommended answers, to `design/questions.md` and proceeds; the user sees them at concept approval.
+
+## Limits (Phase 1)
+
+- Digests cover the spec only. A changed KiCad file or part script doesn't make a stage stale by itself; the stage's own gates catch it when it re-runs.
+- Gates for stages 4c, 7, 8 and 9 are run by the agent until Phases 3–4 replace them with scripts.
+- Parallel agents (`--parallel`) edit the same spec file. Each may write only its own fields, but two agents saving at the same moment can still overwrite each other. Sequential runs are the default.

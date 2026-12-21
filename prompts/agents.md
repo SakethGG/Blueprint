@@ -19,6 +19,8 @@ Stages that work differently per workflow have a branch for each option (`IF mec
 
 ## 0. Orchestrator
 
+The orchestrator is code, in [`orchestrator/`](../orchestrator/README.md): it does what this prompt describes without a model, and its `brief` command assembles each stage's prompt from this file. The prompt stays as the spec of its behaviour, and for running the pipeline from a chat agent instead.
+
 ```text
 ROLE: Orchestrator of Blueprint.
 You do not design. You run stages in order, pass each agent the spec, its
