@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<!-- Generated from design/design_spec.json by `python -m generators.concept_docs`. Do not edit. -->
+<html lang="en"><head><meta charset="utf-8"><title>Concept: esp32-sensor-node</title><style>body{font-family:Helvetica,Arial,sans-serif;max-width:820px;margin:24px auto;color:#222;line-height:1.45}
+h1{font-size:26px}h2{margin-top:32px;border-bottom:2px solid #222;padding-bottom:4px}
+.step{page-break-inside:avoid;border:1px solid #ccc;border-radius:8px;padding:12px 16px;margin:16px 0}
+.step h3{margin:0 0 8px}img{max-width:100%;border-radius:6px;background:#f0f3f7}
+.warn{background:#fff3cd;border-left:5px solid #e0a800;padding:8px 12px;margin:8px 0;font-weight:bold}
+table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:4px 8px;text-align:left}
+@media print{body{margin:0}.step{break-inside:avoid}}</style></head><body>
+<h1>Concept: esp32-sensor-node</h1>
+<p>A small USB-powered desk sensor that shows the room&#x27;s temperature, humidity and pressure on a built-in screen. The builder has a 3D printer and can solder a header, nothing finer.</p>
+<h2>What it does</h2>
+<table><tr><th>Req</th><th>What it does</th><th>How you&#x27;ll check it</th></tr><tr><td>F1</td><td>Measure temperature, humidity and pressure every 60 s</td><td>Breathe on the sensor: humidity rises within 2 minutes</td></tr><tr><td>F2</td><td>Show the latest reading on a built-in display</td><td>The screen shows three values after power-on</td></tr><tr><td>F3</td><td>Run from a USB phone charger</td><td>Plug into a 5 V USB charger: the screen lights</td></tr><tr><td>F4</td><td>Fit in a 90 x 60 x 40 mm case with the screen visible</td><td>Measure the closed case; read the screen from the front</td></tr></table>
+<h2>How it&#x27;s built</h2>
+<table><tr><th>Choice</th><th>Option</th><th>Why</th></tr><tr><td>Case</td><td>3D printed (FDM)</td><td>fdm: you have a printer, and a desk case carries no load</td></tr><tr><td>Electronics</td><td>Off-the-shelf modules</td><td>modules: one unit, no SMD soldering</td></tr></table>
+<p>Builder: beginner skill, about 75 minutes of hands-on work, soldering: headers.</p>
+<h2>Block diagram</h2>
+<img src="block_diagram.svg" alt="Block diagram">
+<table><tr><th>Block</th><th>Does</th><th>Choice</th><th>Covers</th></tr><tr><td>mcu</td><td>compute + USB power entry</td><td>ESP32-DevKitC</td><td>F1, F2, F3</td></tr><tr><td>sensor</td><td>temperature, humidity, pressure</td><td>BME280 I2C breakout</td><td>F1</td></tr><tr><td>display</td><td>show readings</td><td>0.96 in SSD1306 I2C OLED</td><td>F2</td></tr><tr><td>structure</td><td>enclosure</td><td>two-part FDM case</td><td>F4</td></tr></table>
+<h2>Power</h2>
+<table><tr><th>Rail</th><th>Source</th><th>Capacity</th><th>Peak load</th><th>Margin</th></tr><tr><td>5V_USB</td><td>USB charger</td><td>500 mA</td><td>371 mA</td><td>35%</td></tr><tr><td>3V3</td><td>DevKitC regulator</td><td>500 mA</td><td>371 mA</td><td>35%</td></tr></table>
+<h2>Cost and time</h2>
+<p>Cost band ₹900–1,600, against a budget of ₹2,000.</p>
+<p>Lead time: 2–7 days before you can build.</p>
+<p><b>Where the cost goes:</b></p><ul><li>Case: filament and screws; cheapest per part</li><li>Electronics: each module bought ready-made; cheapest for one or two units</li></ul>
+<h2>Alternatives weighed</h2>
+<table><tr><th>Workflow</th><th>Cost band</th><th>Why not chosen</th></tr><tr><td>3D printed (FDM) + Custom PCB (KiCad)</td><td>₹1,800–3,000</td><td>Smaller and neater, but a PCB order for one unit costs more and takes 1-2 weeks</td></tr></table>
+<h2>Open assumptions</h2>
+<p><b>Check these:</b></p><ul><li>A1: The DevKitC&#x27;s 3.3 V regulator supplies 500 mA (Example figure: confirm on the exact board&#x27;s regulator datasheet)</li><li>A2: The GY-BME280-3.3 runs from the 3V3 rail (1.71-3.6 V; never 5 V) and ships with a loose 6-pin header the builder solders (MOD-10) (From the robu.in listing&#x27;s description, read through a search engine; the page itself blocks automated reads)</li><li>A3: ESP32-DevKitC V4: 55.0 x 28.0 mm board, no mounting holes, headers soldered pins-down; USB end towards -x (Nominal figure; Espressif publishes the drawing only as an image. Measure your board and update wiring.modules[mcu].outline_mm)</li><li>A4: GY-BME280 breakout: 15.0 x 11.5 mm, one 3.0 mm hole at (2.5, 5.75) from its bottom-left corner (Generic boards vary by seller. Measure yours and update wiring.modules[bme])</li><li>A5: 0.96 in SSD1306 OLED: 27.3 x 27.8 mm, four 2.0 mm holes on a 23.3 x 23.8 mm pattern; glass 1.6 mm thick (Generic boards vary by seller. Measure yours and update wiring.modules[oled])</li><li>A6: Modules are wired with Dupont female jumpers from below the boards, so each board sits 20 mm or more above the floor (Leaves room for the housings and the wire bend under the headers (MOD-5))</li><li>A7: robu.in listings were not read directly: the shop blocks automated checks, so no stock is recorded (Open each listing in a browser before ordering, then record it with `orchestrator confirm --stage 4a --gate modules_real`)</li><li>A8: Module bodies (wiring.modules[].bodies) are boxes around each board, its parts and the Dupont housings under its headers; access boxes are the USB plug&#x27;s path and the display&#x27;s view (From the assumed outlines (A3-A5) and a 14 mm Dupont housing plus wire bend; measure and adjust with the outlines)</li><li>A9: BOM links come from search results; no price or stock is recorded (robu.in blocks automated reads, and search snippets are not the live page (SRC-3). Open each link, record price, stock and checked_at, then regenerate the shopping list)</li><li>A10: The cost band ₹900-1,600 is an estimate from typical Indian shop prices (Not read from listings; stage 7 prices every line (SRC-3))</li></ul>
+<h2>Decide</h2>
+<p>Approve: python -m orchestrator approve --project &lt;dir&gt; --note &quot;what you approve&quot;. Change: python -m orchestrator change --project &lt;dir&gt; --note &quot;what to change&quot;.</p>
+</body></html>

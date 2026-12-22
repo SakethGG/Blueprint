@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<!-- Generated from design/design_spec.json by `python -m generators.concept_docs`. Do not edit. -->
+<html lang="en"><head><meta charset="utf-8"><title>Concept: desk-timer</title><style>body{font-family:Helvetica,Arial,sans-serif;max-width:820px;margin:24px auto;color:#222;line-height:1.45}
+h1{font-size:26px}h2{margin-top:32px;border-bottom:2px solid #222;padding-bottom:4px}
+.step{page-break-inside:avoid;border:1px solid #ccc;border-radius:8px;padding:12px 16px;margin:16px 0}
+.step h3{margin:0 0 8px}img{max-width:100%;border-radius:6px;background:#f0f3f7}
+.warn{background:#fff3cd;border-left:5px solid #e0a800;padding:8px 12px;margin:8px 0;font-weight:bold}
+table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:4px 8px;text-align:left}
+@media print{body{margin:0}.step{break-inside:avoid}}</style></head><body>
+<h1>Concept: desk-timer</h1>
+<p>A USB-powered Pomodoro timer for a desk: a knob sets the minutes and starts it, a ring of 12 lights shows the time left, and a buzzer beeps at the end. The builder has a 3D printer and has soldered a little.</p>
+<h2>What it does</h2>
+<table><tr><th>Req</th><th>What it does</th><th>How you&#x27;ll check it</th></tr><tr><td>F1</td><td>Set 1 to 60 minutes by turning a knob</td><td>Turn the knob: the ring lights one LED per 5 minutes set</td></tr><tr><td>F2</td><td>Show the time left on a ring of 12 lights</td><td>Start a 1-minute timer: the lit LEDs count down to none</td></tr><tr><td>F3</td><td>Beep when the time is up</td><td>Let a 1-minute timer run out: the buzzer beeps</td></tr><tr><td>F4</td><td>Press the knob to start and to pause</td><td>Press once: it starts; press again: it pauses</td></tr><tr><td>F5</td><td>Run from a USB phone charger</td><td>Plug into a 5 V USB charger: the ring lights</td></tr><tr><td>F6</td><td>Fit in an 80 x 80 x 45 mm case</td><td>Measure the closed case</td></tr></table>
+<h2>How it&#x27;s built</h2>
+<table><tr><th>Choice</th><th>Option</th><th>Why</th></tr><tr><td>Case</td><td>3D printed (FDM)</td><td>fdm: you have a printer, and a desk timer carries no load</td></tr><tr><td>Electronics</td><td>Off-the-shelf modules</td><td>modules: one unit, and the LED ring, knob and buzzer all come as modules</td></tr></table>
+<p>Builder: beginner skill, about 90 minutes of hands-on work, soldering: headers.</p>
+<h2>Block diagram</h2>
+<img src="block_diagram.svg" alt="Block diagram">
+<table><tr><th>Block</th><th>Does</th><th>Choice</th><th>Covers</th></tr><tr><td>mcu</td><td>compute + USB power entry</td><td>Seeed Studio XIAO ESP32C3</td><td>F1, F2, F3, F4, F5</td></tr><tr><td>leds</td><td>show the time left</td><td>12-LED WS2812B ring, 37 mm</td><td>F2</td></tr><tr><td>level</td><td>3.3 V to 5 V for the ring&#x27;s data line (ELEC-3)</td><td>1-channel level shifter breakout</td><td>F2</td></tr><tr><td>knob</td><td>set the minutes, start and pause</td><td>KY-040 rotary encoder module with push switch</td><td>F1, F4</td></tr><tr><td>buzzer</td><td>beep at the end</td><td>passive buzzer module</td><td>F3</td></tr><tr><td>structure</td><td>enclosure, knob through the top</td><td>two-part FDM case</td><td>F6</td></tr></table>
+<h2>Power</h2>
+<table><tr><th>Rail</th><th>Source</th><th>Capacity</th><th>Peak load</th><th>Margin</th></tr><tr><td>5V_USB</td><td>USB phone charger (A1)</td><td>500 mA</td><td>275 mA</td><td>82%</td></tr><tr><td>3V3</td><td>XIAO ESP32C3 regulator</td><td>500 mA</td><td>61 mA</td><td>720%</td></tr></table>
+<h2>Cost and time</h2>
+<p>Cost band ₹900–1,500, against a budget of ₹1,500.</p>
+<p>Lead time: 2–7 days before you can build.</p>
+<p><b>Where the cost goes:</b></p><ul><li>Case: filament and screws; cheapest per part</li><li>Electronics: each module bought ready-made; cheapest for one or two units</li></ul>
+<h2>Alternatives weighed</h2>
+<table><tr><th>Workflow</th><th>Cost band</th><th>Why not chosen</th></tr><tr><td>3D printed (FDM) + Custom PCB (KiCad)</td><td>₹1,800–3,200</td><td>One board with the LEDs on it: neater and smaller, but a PCB order and SMD parts for one unit</td></tr></table>
+<h2>Open assumptions</h2>
+<p><b>Check these:</b></p><ul><li>A1: The USB phone charger supplies 500 mA at 5 V (The lowest common rating; a bigger charger only adds margin)</li><li>A2: The LED ring runs at 25% brightness at most, set in firmware (Q3: 12 LEDs at full white draw about 720 mA, over the charger&#x27;s 500 mA)</li><li>A3: The builder solders three wires to the LED ring (Q4; every other module has pins)</li><li>A4: The ESP32-C3 draws at most 60 mA, Wi-Fi off (The timer needs no network; firmware keeps the radio off)</li><li>A5: The cost band ₹900-1,500 is an estimate from typical Indian shop prices (Not read from listings; stage 7 prices every line (SRC-3))</li><li>A6: A WS2812B at 5 V needs 3.5 V on its data input; the ESP32-C3 gives 3.3 V (ELEC-3: hence the level shifter block; stage 4a picks the module)</li></ul>
+<h2>Decide</h2>
+<p>Approve: python -m orchestrator approve --project &lt;dir&gt; --note &quot;what you approve&quot;. Change: python -m orchestrator change --project &lt;dir&gt; --note &quot;what to change&quot;.</p>
+</body></html>

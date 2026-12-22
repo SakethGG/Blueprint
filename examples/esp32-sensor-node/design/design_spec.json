@@ -103,6 +103,12 @@
       "text": "BOM links come from search results; no price or stock is recorded",
       "reason": "robu.in blocks automated reads, and search snippets are not the live page (SRC-3). Open each link, record price, stock and checked_at, then regenerate the shopping list",
       "owner": "sourcing"
+    },
+    {
+      "id": "A10",
+      "text": "The cost band ₹900-1,600 is an estimate from typical Indian shop prices",
+      "reason": "Not read from listings; stage 7 prices every line (SRC-3)",
+      "owner": "architect"
     }
   ],
   "architecture": {
@@ -115,6 +121,11 @@
           "F1",
           "F2",
           "F3"
+        ],
+        "size_mm": [
+          55,
+          28,
+          10
         ]
       },
       {
@@ -123,6 +134,11 @@
         "choice": "BME280 I2C breakout",
         "covers": [
           "F1"
+        ],
+        "size_mm": [
+          15,
+          11.5,
+          3
         ]
       },
       {
@@ -131,6 +147,11 @@
         "choice": "0.96 in SSD1306 I2C OLED",
         "covers": [
           "F2"
+        ],
+        "size_mm": [
+          27.3,
+          27.8,
+          4
         ]
       },
       {
@@ -174,6 +195,45 @@
           }
         },
         "margin_pct": 35
+      }
+    ],
+    "links": [
+      {
+        "from": "mcu",
+        "to": "sensor",
+        "signal": "I2C + 3.3 V"
+      },
+      {
+        "from": "mcu",
+        "to": "display",
+        "signal": "I2C + 3.3 V"
+      },
+      {
+        "from": "structure",
+        "to": "mcu",
+        "signal": "holds"
+      }
+    ],
+    "cost_inr": {
+      "low": 900,
+      "high": 1600
+    },
+    "build": {
+      "time_min": 75,
+      "skill": "beginner",
+      "soldering": "headers"
+    },
+    "alternatives": [
+      {
+        "workflow": {
+          "mechanical_process": "fdm",
+          "electronics_mode": "custom_pcb"
+        },
+        "cost_inr": {
+          "low": 1800,
+          "high": 3000
+        },
+        "why": "Smaller and neater, but a PCB order for one unit costs more and takes 1-2 weeks"
       }
     ]
   },
@@ -1171,6 +1231,47 @@
     "F4": [
       "gate:mech_envelope",
       "file:mechanical/step/assembly.step"
+    ]
+  },
+  "intake": {
+    "restated": "A small USB-powered desk sensor that shows the room's temperature, humidity and pressure on a built-in screen. The builder has a 3D printer and can solder a header, nothing finer.",
+    "questions": [
+      {
+        "id": "Q1",
+        "topic": "mechanical_process",
+        "question": "3D printed (FDM) or CNC machined case?",
+        "why": "Sets the case's rules, cost and lead time",
+        "recommended": "fdm: you have a printer, and a desk case carries no load",
+        "answer": "fdm",
+        "answered_by": "recommendation"
+      },
+      {
+        "id": "Q2",
+        "topic": "electronics_mode",
+        "question": "Custom PCB or off-the-shelf modules?",
+        "why": "One unit, and header soldering only: modules avoid a PCB order",
+        "recommended": "modules: one unit, no SMD soldering",
+        "answer": "modules",
+        "answered_by": "recommendation"
+      },
+      {
+        "id": "Q3",
+        "topic": "power",
+        "question": "How will it be powered?",
+        "why": "Battery needs a charger and protection (R10); USB needs none",
+        "recommended": "a USB phone charger",
+        "answer": "a USB phone charger",
+        "answered_by": "user"
+      },
+      {
+        "id": "Q4",
+        "topic": "size",
+        "question": "How big can it be?",
+        "why": "Sets the enclosure",
+        "recommended": "about a deck of cards: 90 x 60 x 40 mm",
+        "answer": "about the size of a deck of cards",
+        "answered_by": "user"
+      }
     ]
   }
 }

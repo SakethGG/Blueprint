@@ -1,0 +1,1 @@
+A Pomodoro desk timer: turn a knob to set the minutes, a ring of coloured lights shows the time left, and it beeps when time's up. It runs from a USB phone charger and sits on my desk. I have a 3D printer and a cheap soldering iron, but I've only soldered a few times.

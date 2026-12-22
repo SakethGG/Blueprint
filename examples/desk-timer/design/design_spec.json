@@ -1,0 +1,361 @@
+{
+  "meta": {
+    "name": "desk-timer",
+    "version": 1,
+    "region": "IN",
+    "budget_inr": 1500,
+    "workflow": {
+      "mechanical_process": "fdm",
+      "electronics_mode": "modules"
+    }
+  },
+  "requirements": {
+    "summary": "A USB-powered Pomodoro desk timer with a knob, a ring of 12 lights and a buzzer.",
+    "functional": [
+      {
+        "id": "F1",
+        "text": "Set 1 to 60 minutes by turning a knob",
+        "verify_by": "Turn the knob: the ring lights one LED per 5 minutes set"
+      },
+      {
+        "id": "F2",
+        "text": "Show the time left on a ring of 12 lights",
+        "verify_by": "Start a 1-minute timer: the lit LEDs count down to none"
+      },
+      {
+        "id": "F3",
+        "text": "Beep when the time is up",
+        "verify_by": "Let a 1-minute timer run out: the buzzer beeps"
+      },
+      {
+        "id": "F4",
+        "text": "Press the knob to start and to pause",
+        "verify_by": "Press once: it starts; press again: it pauses"
+      },
+      {
+        "id": "F5",
+        "text": "Run from a USB phone charger",
+        "verify_by": "Plug into a 5 V USB charger: the ring lights"
+      },
+      {
+        "id": "F6",
+        "text": "Fit in an 80 x 80 x 45 mm case",
+        "verify_by": "Measure the closed case"
+      }
+    ],
+    "constraints": {
+      "max_size_mm": [
+        80,
+        80,
+        45
+      ],
+      "power": "USB 5 V, phone charger",
+      "environment": "indoor desk"
+    },
+    "user_capabilities": {
+      "fdm_printer": true,
+      "soldering": true,
+      "smd_soldering": false,
+      "cnc_service": false
+    }
+  },
+  "assumptions": [
+    {
+      "id": "A1",
+      "text": "The USB phone charger supplies 500 mA at 5 V",
+      "reason": "The lowest common rating; a bigger charger only adds margin",
+      "owner": "intake"
+    },
+    {
+      "id": "A2",
+      "text": "The LED ring runs at 25% brightness at most, set in firmware",
+      "reason": "Q3: 12 LEDs at full white draw about 720 mA, over the charger's 500 mA",
+      "owner": "intake"
+    },
+    {
+      "id": "A3",
+      "text": "The builder solders three wires to the LED ring",
+      "reason": "Q4; every other module has pins",
+      "owner": "intake"
+    },
+    {
+      "id": "A4",
+      "text": "The ESP32-C3 draws at most 60 mA, Wi-Fi off",
+      "reason": "The timer needs no network; firmware keeps the radio off",
+      "owner": "architect"
+    },
+    {
+      "id": "A5",
+      "text": "The cost band ₹900-1,500 is an estimate from typical Indian shop prices",
+      "reason": "Not read from listings; stage 7 prices every line (SRC-3)",
+      "owner": "architect"
+    },
+    {
+      "id": "A6",
+      "text": "A WS2812B at 5 V needs 3.5 V on its data input; the ESP32-C3 gives 3.3 V",
+      "reason": "ELEC-3: hence the level shifter block; stage 4a picks the module",
+      "owner": "architect"
+    }
+  ],
+  "gates": [],
+  "change_requests": [],
+  "intake": {
+    "restated": "A USB-powered Pomodoro timer for a desk: a knob sets the minutes and starts it, a ring of 12 lights shows the time left, and a buzzer beeps at the end. The builder has a 3D printer and has soldered a little.",
+    "questions": [
+      {
+        "id": "Q1",
+        "topic": "mechanical_process",
+        "question": "3D printed (FDM) or CNC machined case?",
+        "why": "Sets the case's rules, cost and lead time",
+        "recommended": "fdm: you have a printer, and a desk timer carries no load",
+        "answer": "fdm: you have a printer, and a desk timer carries no load",
+        "answered_by": "recommendation"
+      },
+      {
+        "id": "Q2",
+        "topic": "electronics_mode",
+        "question": "Custom PCB or off-the-shelf modules?",
+        "why": "One unit and a little soldering: modules need no PCB order",
+        "recommended": "modules: one unit, and the LED ring, knob and buzzer all come as modules",
+        "answer": "modules: one unit, and the LED ring, knob and buzzer all come as modules",
+        "answered_by": "recommendation"
+      },
+      {
+        "id": "Q3",
+        "topic": "brightness",
+        "question": "Is it OK if the light ring runs at about a quarter of full brightness?",
+        "why": "12 LEDs at full white draw about 720 mA, more than a phone charger's 500 mA",
+        "recommended": "yes: a quarter is plenty on a desk",
+        "answer": "yes: a quarter is plenty on a desk",
+        "answered_by": "recommendation"
+      },
+      {
+        "id": "Q4",
+        "topic": "soldering",
+        "question": "Can you solder three wires to the LED ring's pads?",
+        "why": "Most rings come without wires; the other modules have pins",
+        "recommended": "yes: three large pads, a beginner's job with your iron",
+        "answer": "yes: three large pads, a beginner's job with your iron",
+        "answered_by": "recommendation"
+      },
+      {
+        "id": "Q5",
+        "topic": "size",
+        "question": "How big can it be?",
+        "why": "Sets the enclosure",
+        "recommended": "about 80 x 80 x 45 mm, the size of a large mug's base",
+        "answer": "about 80 x 80 x 45 mm, the size of a large mug's base",
+        "answered_by": "recommendation"
+      }
+    ]
+  },
+  "architecture": {
+    "blocks": [
+      {
+        "id": "mcu",
+        "function": "compute + USB power entry",
+        "choice": "Seeed Studio XIAO ESP32C3",
+        "covers": [
+          "F1",
+          "F2",
+          "F3",
+          "F4",
+          "F5"
+        ],
+        "size_mm": [
+          21,
+          17.8,
+          10
+        ]
+      },
+      {
+        "id": "leds",
+        "function": "show the time left",
+        "choice": "12-LED WS2812B ring, 37 mm",
+        "covers": [
+          "F2"
+        ],
+        "size_mm": [
+          37,
+          37,
+          4
+        ]
+      },
+      {
+        "id": "level",
+        "function": "3.3 V to 5 V for the ring's data line (ELEC-3)",
+        "choice": "1-channel level shifter breakout",
+        "covers": [
+          "F2"
+        ],
+        "size_mm": [
+          20,
+          15,
+          4
+        ]
+      },
+      {
+        "id": "knob",
+        "function": "set the minutes, start and pause",
+        "choice": "KY-040 rotary encoder module with push switch",
+        "covers": [
+          "F1",
+          "F4"
+        ],
+        "size_mm": [
+          32,
+          19,
+          30
+        ]
+      },
+      {
+        "id": "buzzer",
+        "function": "beep at the end",
+        "choice": "passive buzzer module",
+        "covers": [
+          "F3"
+        ],
+        "size_mm": [
+          25,
+          13,
+          12
+        ]
+      },
+      {
+        "id": "structure",
+        "function": "enclosure, knob through the top",
+        "choice": "two-part FDM case",
+        "covers": [
+          "F6"
+        ]
+      }
+    ],
+    "power_budget": [
+      {
+        "rail": "5V_USB",
+        "source": "USB phone charger (A1)",
+        "capacity_mA": 500,
+        "loads_mA": {
+          "leds": {
+            "peak": 180,
+            "avg": 60
+          },
+          "mcu": {
+            "peak": 60,
+            "avg": 25
+          },
+          "buzzer": {
+            "peak": 30,
+            "avg": 2
+          },
+          "level": {
+            "peak": 5,
+            "avg": 1
+          }
+        },
+        "margin_pct": 82
+      },
+      {
+        "rail": "3V3",
+        "source": "XIAO ESP32C3 regulator",
+        "capacity_mA": 500,
+        "loads_mA": {
+          "esp32c3": {
+            "peak": 60,
+            "avg": 25
+          },
+          "knob": {
+            "peak": 1,
+            "avg": 1
+          }
+        },
+        "margin_pct": 720
+      }
+    ],
+    "links": [
+      {
+        "from": "mcu",
+        "to": "level",
+        "signal": "LED data, 3.3 V"
+      },
+      {
+        "from": "level",
+        "to": "leds",
+        "signal": "LED data, 5 V"
+      },
+      {
+        "from": "mcu",
+        "to": "knob",
+        "signal": "A, B, switch"
+      },
+      {
+        "from": "mcu",
+        "to": "buzzer",
+        "signal": "PWM"
+      },
+      {
+        "from": "structure",
+        "to": "mcu",
+        "signal": "holds"
+      }
+    ],
+    "cost_inr": {
+      "low": 900,
+      "high": 1500
+    },
+    "build": {
+      "time_min": 90,
+      "skill": "beginner",
+      "soldering": "headers"
+    },
+    "alternatives": [
+      {
+        "workflow": {
+          "mechanical_process": "fdm",
+          "electronics_mode": "custom_pcb"
+        },
+        "cost_inr": {
+          "low": 1800,
+          "high": 3200
+        },
+        "why": "One board with the LEDs on it: neater and smaller, but a PCB order and SMD parts for one unit"
+      }
+    ]
+  },
+  "interfaces": {
+    "mcu": {
+      "module": "mcu"
+    },
+    "enclosure_mm": {
+      "x": 76,
+      "y": 76,
+      "z": 42
+    },
+    "pin_map": {
+      "LED_DATA": {
+        "pin": "GPIO10",
+        "dir": "out"
+      },
+      "ENC_A": {
+        "pin": "GPIO3",
+        "dir": "in"
+      },
+      "ENC_B": {
+        "pin": "GPIO4",
+        "dir": "in"
+      },
+      "ENC_SW": {
+        "pin": "GPIO5",
+        "dir": "in"
+      },
+      "BUZZER": {
+        "pin": "GPIO6",
+        "dir": "out"
+      }
+    },
+    "pin_notes": {
+      "GPIO2, GPIO8, GPIO9": "strapping pins on the ESP32-C3 (ELEC-6): left unused"
+    },
+    "keepouts": []
+  }
+}

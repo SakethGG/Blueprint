@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="332" viewBox="0 0 640 332" font-family="Helvetica, Arial, sans-serif" font-size="13">
+<rect width="100%" height="100%" fill="white"/>
+<text x="30" y="34" font-size="16" font-weight="bold">Blocks: esp32-sensor-node</text>
+<line x1="280" y1="175.0" x2="360" y2="91.0" stroke="#555" stroke-width="2"/>
+<text x="329.6" y="116.92" text-anchor="middle" font-size="11" fill="#444" paint-order="stroke" stroke="white" stroke-width="4">I2C + 3.3 V</text>
+<line x1="280" y1="175.0" x2="360" y2="175.0" stroke="#555" stroke-width="2"/>
+<text x="329.6" y="169.0" text-anchor="middle" font-size="11" fill="#444" paint-order="stroke" stroke="white" stroke-width="4">I2C + 3.3 V</text>
+<line x1="280" y1="175.0" x2="360" y2="259.0" stroke="#555" stroke-width="2"/>
+<text x="329.6" y="221.07999999999998" text-anchor="middle" font-size="11" fill="#444" paint-order="stroke" stroke="white" stroke-width="4">holds</text>
+<rect x="30" y="144.0" width="250" height="62" rx="8" fill="#e8f1fb" stroke="#333"/>
+<text x="40" y="165.0" font-weight="bold">mcu</text>
+<text x="40" y="183.0" font-size="11" fill="#555">ESP32-DevKitC</text>
+<rect x="360" y="60.0" width="250" height="62" rx="8" fill="#f6f7f9" stroke="#333"/>
+<text x="370" y="81.0" font-weight="bold">sensor</text>
+<text x="370" y="99.0" font-size="11" fill="#555">BME280 I2C breakout</text>
+<rect x="360" y="144.0" width="250" height="62" rx="8" fill="#f6f7f9" stroke="#333"/>
+<text x="370" y="165.0" font-weight="bold">display</text>
+<text x="370" y="183.0" font-size="11" fill="#555">0.96 in SSD1306 I2C OLED</text>
+<rect x="360" y="228.0" width="250" height="62" rx="8" fill="#f6f7f9" stroke="#333"/>
+<text x="370" y="249.0" font-weight="bold">structure</text>
+<text x="370" y="267.0" font-size="11" fill="#555">two-part FDM case</text>
+</svg>
