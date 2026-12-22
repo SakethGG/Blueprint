@@ -8,3 +8,4 @@ examples/*/design/gate_log.json
 examples/*/design/run_state.json
 examples/*/design/briefs/
 examples/*/design/external/
+examples/*/package/

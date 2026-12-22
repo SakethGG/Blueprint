@@ -774,10 +774,403 @@
     }
   ],
   "assembly": {
-    "steps": [],
-    "tools": [],
-    "est_time_min": 0
+    "steps": [
+      {
+        "id": "S1",
+        "kind": "print",
+        "title": "Print the two case parts",
+        "text": "Print case_bottom and case_top with the settings in mechanical/print_settings.md. Let them cool on the bed before you take them off.",
+        "parts": [
+          {
+            "bom": "PLA",
+            "qty": 1
+          }
+        ],
+        "show": {
+          "isolate": [
+            "case_bottom",
+            "case_top"
+          ],
+          "exploded": 0.6
+        }
+      },
+      {
+        "id": "S2",
+        "kind": "insert",
+        "title": "Press in the four heat-set inserts",
+        "text": "Rest an insert on each corner boss and press it in with the iron until it sits flush. Let it cool for a minute.",
+        "adds": [
+          "case_bottom"
+        ],
+        "parts": [
+          {
+            "bom": "INSERTS",
+            "qty": 4
+          }
+        ],
+        "tools": [
+          "soldering iron"
+        ],
+        "hazards": [
+          "hot"
+        ]
+      },
+      {
+        "id": "S3",
+        "kind": "solder",
+        "title": "Solder the header to the BME280",
+        "text": "Push the 6-pin header through the sensor board from below, long pins down, and solder all six pins on top.",
+        "parts": [
+          {
+            "bom": "SENSOR",
+            "qty": 1
+          }
+        ],
+        "tools": [
+          "soldering iron"
+        ],
+        "hazards": [
+          "hot"
+        ],
+        "show": {
+          "isolate": [
+            "bme"
+          ]
+        }
+      },
+      {
+        "id": "S4",
+        "kind": "mount",
+        "title": "Screw the BME280 onto its post",
+        "text": "Lay the sensor on its post by the vents, pins down, and fix it with one M2x4 screw.",
+        "adds": [
+          "bme"
+        ],
+        "parts": [
+          {
+            "bom": "M2SCREW",
+            "qty": 1
+          }
+        ],
+        "tools": [
+          "small Phillips screwdriver"
+        ]
+      },
+      {
+        "id": "S5",
+        "kind": "mount",
+        "title": "Fix the display into the lid",
+        "text": "Lay the display face down on the lid's standoffs, glass in the window, and fix it with four M2x4 screws.",
+        "adds": [
+          "case_top",
+          "oled"
+        ],
+        "parts": [
+          {
+            "bom": "DISPLAY",
+            "qty": 1
+          },
+          {
+            "bom": "M2SCREW",
+            "qty": 4
+          }
+        ],
+        "tools": [
+          "small Phillips screwdriver"
+        ],
+        "show": {
+          "isolate": [
+            "case_top",
+            "oled"
+          ],
+          "camera": "-30:-40"
+        }
+      },
+      {
+        "id": "S6",
+        "kind": "wire",
+        "title": "Connect wire W1 (I2C_SDA)",
+        "text": "Plug a blue jumper onto the dev board's GPIO21 pin and its other end onto the BME280's SDA pin.",
+        "wires": [
+          "W1"
+        ],
+        "parts": [
+          {
+            "bom": "WIRES",
+            "qty": 1
+          }
+        ],
+        "show": {
+          "isolate": [
+            "bme",
+            "mcu"
+          ]
+        }
+      },
+      {
+        "id": "S7",
+        "kind": "wire",
+        "title": "Connect wire W2 (I2C_SDA)",
+        "text": "Plug a blue jumper onto the BME280's SDA pin and its other end onto the display's SDA pin.",
+        "wires": [
+          "W2"
+        ],
+        "parts": [
+          {
+            "bom": "WIRES",
+            "qty": 1
+          }
+        ],
+        "show": {
+          "isolate": [
+            "bme",
+            "oled"
+          ]
+        }
+      },
+      {
+        "id": "S8",
+        "kind": "wire",
+        "title": "Connect wire W3 (I2C_SCL)",
+        "text": "Plug a yellow jumper onto the dev board's GPIO22 pin and its other end onto the BME280's SCL pin.",
+        "wires": [
+          "W3"
+        ],
+        "parts": [
+          {
+            "bom": "WIRES",
+            "qty": 1
+          }
+        ],
+        "show": {
+          "isolate": [
+            "bme",
+            "mcu"
+          ]
+        }
+      },
+      {
+        "id": "S9",
+        "kind": "wire",
+        "title": "Connect wire W4 (I2C_SCL)",
+        "text": "Plug a yellow jumper onto the BME280's SCL pin and its other end onto the display's SCL pin.",
+        "wires": [
+          "W4"
+        ],
+        "parts": [
+          {
+            "bom": "WIRES",
+            "qty": 1
+          }
+        ],
+        "show": {
+          "isolate": [
+            "bme",
+            "oled"
+          ]
+        }
+      },
+      {
+        "id": "S10",
+        "kind": "wire",
+        "title": "Connect wire W5 (3V3)",
+        "text": "Plug a red jumper onto the dev board's 3V3 pin and its other end onto the BME280's VIN pin.",
+        "wires": [
+          "W5"
+        ],
+        "parts": [
+          {
+            "bom": "WIRES",
+            "qty": 1
+          }
+        ],
+        "show": {
+          "isolate": [
+            "bme",
+            "mcu"
+          ]
+        }
+      },
+      {
+        "id": "S11",
+        "kind": "wire",
+        "title": "Connect wire W6 (3V3)",
+        "text": "Plug a red jumper onto the BME280's VIN pin and its other end onto the display's VCC pin.",
+        "wires": [
+          "W6"
+        ],
+        "parts": [
+          {
+            "bom": "WIRES",
+            "qty": 1
+          }
+        ],
+        "show": {
+          "isolate": [
+            "bme",
+            "oled"
+          ]
+        }
+      },
+      {
+        "id": "S12",
+        "kind": "wire",
+        "title": "Connect wire W7 (GND)",
+        "text": "Plug a black jumper onto the dev board's GND pin and its other end onto the BME280's GND pin.",
+        "wires": [
+          "W7"
+        ],
+        "parts": [
+          {
+            "bom": "WIRES",
+            "qty": 1
+          }
+        ],
+        "show": {
+          "isolate": [
+            "bme",
+            "mcu"
+          ]
+        }
+      },
+      {
+        "id": "S13",
+        "kind": "wire",
+        "title": "Connect wire W8 (GND)",
+        "text": "Plug a black jumper onto the BME280's GND pin and its other end onto the display's GND pin.",
+        "wires": [
+          "W8"
+        ],
+        "parts": [
+          {
+            "bom": "WIRES",
+            "qty": 1
+          }
+        ],
+        "show": {
+          "isolate": [
+            "bme",
+            "oled"
+          ]
+        }
+      },
+      {
+        "id": "S14",
+        "kind": "mount",
+        "title": "Lay the dev board on its supports",
+        "text": "Slide the USB end into the slot in the left wall, then lower the board onto both supports with its wires hanging below.",
+        "adds": [
+          "mcu"
+        ],
+        "parts": [
+          {
+            "bom": "MCU",
+            "qty": 1
+          }
+        ],
+        "show": {
+          "hide": [
+            "case_top"
+          ]
+        }
+      },
+      {
+        "id": "S15",
+        "kind": "close",
+        "title": "Close the lid",
+        "text": "Fold the lid over, tuck the wires in, and fix it with four M3x8 screws into the inserts.",
+        "parts": [
+          {
+            "bom": "M3SCREW",
+            "qty": 4
+          }
+        ],
+        "tools": [
+          "2.5 mm hex key"
+        ],
+        "hazards": [
+          "pinch"
+        ]
+      },
+      {
+        "id": "S16",
+        "kind": "flash",
+        "title": "Flash the firmware",
+        "text": "Plug a USB cable into the board through the slot and run pio run -t upload, as FLASHING.md says.",
+        "tools": [
+          "USB data cable",
+          "computer"
+        ]
+      },
+      {
+        "id": "S17",
+        "kind": "test",
+        "title": "Check the self-test",
+        "text": "Watch the screen for four seconds after power-on: it should say PASSED, then show the readings.",
+        "checks": [
+          "F1",
+          "F2",
+          "F3"
+        ],
+        "tools": [
+          "USB phone charger"
+        ]
+      }
+    ],
+    "tools": [
+      "soldering iron",
+      "small Phillips screwdriver",
+      "2.5 mm hex key",
+      "USB data cable",
+      "computer",
+      "USB phone charger"
+    ],
+    "est_time_min": 75,
+    "troubleshooting": [
+      {
+        "problem": "The screen stays dark",
+        "fix": "Check W6 and W8 (power and ground to the display), and that the USB cable carries data, not only power."
+      },
+      {
+        "problem": "Self-test: Sensor MISSING",
+        "fix": "Check W1, W3, W5 and W7 at the BME280; swap SDA and SCL if they're crossed."
+      },
+      {
+        "problem": "Self-test: Display MISSING",
+        "fix": "Check W2, W4, W6 and W8 at the display."
+      },
+      {
+        "problem": "The upload doesn't start",
+        "fix": "Hold the board's BOOT button until it starts; install the CP210x driver (FLASHING.md)."
+      },
+      {
+        "problem": "An insert went in crooked",
+        "fix": "Reheat it with the iron and straighten it before the plastic cools."
+      },
+      {
+        "problem": "The temperature reads a few degrees high",
+        "fix": "The dev board warms the case. Let it run for 15 minutes; see Known limitations."
+      }
+    ]
   },
   "gates": [],
-  "change_requests": []
+  "change_requests": [],
+  "traceability": {
+    "F1": [
+      "gate:firmware_build",
+      "step:S17"
+    ],
+    "F2": [
+      "gate:fit_check",
+      "step:S17"
+    ],
+    "F3": [
+      "gate:power_budget",
+      "step:S17"
+    ],
+    "F4": [
+      "gate:mech_envelope",
+      "file:mechanical/step/assembly.step"
+    ]
+  }
 }

@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<!-- Generated from design/design_spec.json by `python -m generators.guide_docs`. Do not edit. -->
+<html lang="en"><head><meta charset="utf-8"><title>Assembly guide: esp32-sensor-node</title><style>body{font-family:Helvetica,Arial,sans-serif;max-width:820px;margin:24px auto;color:#222;line-height:1.45}
+h1{font-size:26px}h2{margin-top:32px;border-bottom:2px solid #222;padding-bottom:4px}
+.step{page-break-inside:avoid;border:1px solid #ccc;border-radius:8px;padding:12px 16px;margin:16px 0}
+.step h3{margin:0 0 8px}img{max-width:100%;border-radius:6px;background:#f0f3f7}
+.warn{background:#fff3cd;border-left:5px solid #e0a800;padding:8px 12px;margin:8px 0;font-weight:bold}
+table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:4px 8px;text-align:left}
+@media print{body{margin:0}.step{break-inside:avoid}}</style></head><body>
+<h1>Assembly guide: esp32-sensor-node</h1>
+<p>A USB-powered desk sensor that shows temperature, humidity and pressure on a small screen.</p>
+<p>17 steps, about 75 minutes. Each step is one thing to do; the picture shows the build after it.</p>
+<h2>What you need</h2>
+<table><tr><th>Part</th><th>Qty</th><th>BOM ref</th></tr><tr><td>Espressif ESP32-DevKitC</td><td>1</td><td>MCU</td></tr><tr><td>GY-BME280-3.3 breakout</td><td>1</td><td>SENSOR</td></tr><tr><td>SSD1306 0.96 in I2C OLED, 4-pin</td><td>1</td><td>DISPLAY</td></tr><tr><td>Dupont female-female jumpers, 10 cm</td><td>1 pack of 40</td><td>WIRES</td></tr><tr><td>PLA filament 1.75 mm, 1 kg spool</td><td>1</td><td>PLA</td></tr><tr><td>M3 heat-set inserts</td><td>1 pack of 100</td><td>INSERTS</td></tr><tr><td>M3x8 socket head screws, SS304</td><td>1 pack of 25</td><td>M3SCREW</td></tr><tr><td>M2x4 self-tapping screws</td><td>1 pack of 200</td><td>M2SCREW</td></tr></table>
+<p>Tools: soldering iron, small Phillips screwdriver, 2.5 mm hex key, USB data cable, computer, USB phone charger.</p>
+<h2>Safety</h2>
+<div class="warn">⚠ Hot: a soldering iron is around 300 °C. Hold the part, never the tip, and put the iron back in its stand.</div>
+<div class="warn">⚠ Pinch point: keep fingers clear when the parts close.</div>
+<h2>Steps</h2>
+<section class="step">
+<h3>Step 1: Print the two case parts</h3>
+<img src="renders/S1.png" alt="Step 1">
+<p>Print case_bottom and case_top with the settings in mechanical/print_settings.md. Let them cool on the bed before you take them off.</p>
+<p><b>Parts:</b></p><ul><li>1 × PLA filament 1.75 mm, 1 kg spool (PLA)</li></ul>
+</section>
+<section class="step">
+<h3>Step 2: Press in the four heat-set inserts</h3>
+<img src="renders/S2.png" alt="Step 2">
+<p>Rest an insert on each corner boss and press it in with the iron until it sits flush. Let it cool for a minute.</p>
+<p><b>Parts:</b></p><ul><li>4 × M3 heat-set inserts (INSERTS)</li></ul>
+<p><b>Tools:</b></p><ul><li>soldering iron</li></ul>
+<div class="warn">⚠ Hot: a soldering iron is around 300 °C. Hold the part, never the tip, and put the iron back in its stand.</div>
+</section>
+<section class="step">
+<h3>Step 3: Solder the header to the BME280</h3>
+<img src="renders/S3.png" alt="Step 3">
+<p>Push the 6-pin header through the sensor board from below, long pins down, and solder all six pins on top.</p>
+<p><b>Parts:</b></p><ul><li>1 × GY-BME280-3.3 breakout (SENSOR)</li></ul>
+<p><b>Tools:</b></p><ul><li>soldering iron</li></ul>
+<div class="warn">⚠ Hot: a soldering iron is around 300 °C. Hold the part, never the tip, and put the iron back in its stand.</div>
+</section>
+<section class="step">
+<h3>Step 4: Screw the BME280 onto its post</h3>
+<img src="renders/S4.png" alt="Step 4">
+<p>Lay the sensor on its post by the vents, pins down, and fix it with one M2x4 screw.</p>
+<p><b>Parts:</b></p><ul><li>1 × M2x4 self-tapping screws (M2SCREW)</li></ul>
+<p><b>Tools:</b></p><ul><li>small Phillips screwdriver</li></ul>
+</section>
+<section class="step">
+<h3>Step 5: Fix the display into the lid</h3>
+<img src="renders/S5.png" alt="Step 5">
+<p>Lay the display face down on the lid&#x27;s standoffs, glass in the window, and fix it with four M2x4 screws.</p>
+<p><b>Parts:</b></p><ul><li>1 × SSD1306 0.96 in I2C OLED, 4-pin (DISPLAY)</li><li>4 × M2x4 self-tapping screws (M2SCREW)</li></ul>
+<p><b>Tools:</b></p><ul><li>small Phillips screwdriver</li></ul>
+</section>
+<section class="step">
+<h3>Step 6: Connect wire W1 (I2C_SDA)</h3>
+<img src="renders/S6.png" alt="Step 6">
+<p>Plug a blue jumper onto the dev board&#x27;s GPIO21 pin and its other end onto the BME280&#x27;s SDA pin.</p>
+<p><b>Parts:</b></p><ul><li>1 × Dupont female-female jumpers, 10 cm (WIRES)</li></ul>
+<p><b>Wires:</b></p><ul><li>W1: mcu:GPIO21 → bme:SDA, blue wire, I2C_SDA</li></ul>
+</section>
+<section class="step">
+<h3>Step 7: Connect wire W2 (I2C_SDA)</h3>
+<img src="renders/S7.png" alt="Step 7">
+<p>Plug a blue jumper onto the BME280&#x27;s SDA pin and its other end onto the display&#x27;s SDA pin.</p>
+<p><b>Parts:</b></p><ul><li>1 × Dupont female-female jumpers, 10 cm (WIRES)</li></ul>
+<p><b>Wires:</b></p><ul><li>W2: bme:SDA → oled:SDA, blue wire, I2C_SDA</li></ul>
+</section>
+<section class="step">
+<h3>Step 8: Connect wire W3 (I2C_SCL)</h3>
+<img src="renders/S8.png" alt="Step 8">
+<p>Plug a yellow jumper onto the dev board&#x27;s GPIO22 pin and its other end onto the BME280&#x27;s SCL pin.</p>
+<p><b>Parts:</b></p><ul><li>1 × Dupont female-female jumpers, 10 cm (WIRES)</li></ul>
+<p><b>Wires:</b></p><ul><li>W3: mcu:GPIO22 → bme:SCL, yellow wire, I2C_SCL</li></ul>
+</section>
+<section class="step">
+<h3>Step 9: Connect wire W4 (I2C_SCL)</h3>
+<img src="renders/S9.png" alt="Step 9">
+<p>Plug a yellow jumper onto the BME280&#x27;s SCL pin and its other end onto the display&#x27;s SCL pin.</p>
+<p><b>Parts:</b></p><ul><li>1 × Dupont female-female jumpers, 10 cm (WIRES)</li></ul>
+<p><b>Wires:</b></p><ul><li>W4: bme:SCL → oled:SCL, yellow wire, I2C_SCL</li></ul>
+</section>
+<section class="step">
+<h3>Step 10: Connect wire W5 (3V3)</h3>
+<img src="renders/S10.png" alt="Step 10">
+<p>Plug a red jumper onto the dev board&#x27;s 3V3 pin and its other end onto the BME280&#x27;s VIN pin.</p>
+<p><b>Parts:</b></p><ul><li>1 × Dupont female-female jumpers, 10 cm (WIRES)</li></ul>
+<p><b>Wires:</b></p><ul><li>W5: mcu:3V3 → bme:VIN, red wire, 3V3</li></ul>
+</section>
+<section class="step">
+<h3>Step 11: Connect wire W6 (3V3)</h3>
+<img src="renders/S11.png" alt="Step 11">
+<p>Plug a red jumper onto the BME280&#x27;s VIN pin and its other end onto the display&#x27;s VCC pin.</p>
+<p><b>Parts:</b></p><ul><li>1 × Dupont female-female jumpers, 10 cm (WIRES)</li></ul>
+<p><b>Wires:</b></p><ul><li>W6: bme:VIN → oled:VCC, red wire, 3V3</li></ul>
+</section>
+<section class="step">
+<h3>Step 12: Connect wire W7 (GND)</h3>
+<img src="renders/S12.png" alt="Step 12">
+<p>Plug a black jumper onto the dev board&#x27;s GND pin and its other end onto the BME280&#x27;s GND pin.</p>
+<p><b>Parts:</b></p><ul><li>1 × Dupont female-female jumpers, 10 cm (WIRES)</li></ul>
+<p><b>Wires:</b></p><ul><li>W7: mcu:GND → bme:GND, black wire, GND</li></ul>
+</section>
+<section class="step">
+<h3>Step 13: Connect wire W8 (GND)</h3>
+<img src="renders/S13.png" alt="Step 13">
+<p>Plug a black jumper onto the BME280&#x27;s GND pin and its other end onto the display&#x27;s GND pin.</p>
+<p><b>Parts:</b></p><ul><li>1 × Dupont female-female jumpers, 10 cm (WIRES)</li></ul>
+<p><b>Wires:</b></p><ul><li>W8: bme:GND → oled:GND, black wire, GND</li></ul>
+</section>
+<section class="step">
+<h3>Step 14: Lay the dev board on its supports</h3>
+<img src="renders/S14.png" alt="Step 14">
+<p>Slide the USB end into the slot in the left wall, then lower the board onto both supports with its wires hanging below.</p>
+<p><b>Parts:</b></p><ul><li>1 × Espressif ESP32-DevKitC (MCU)</li></ul>
+</section>
+<section class="step">
+<h3>Step 15: Close the lid</h3>
+<img src="renders/S15.png" alt="Step 15">
+<p>Fold the lid over, tuck the wires in, and fix it with four M3x8 screws into the inserts.</p>
+<p><b>Parts:</b></p><ul><li>4 × M3x8 socket head screws, SS304 (M3SCREW)</li></ul>
+<p><b>Tools:</b></p><ul><li>2.5 mm hex key</li></ul>
+<div class="warn">⚠ Pinch point: keep fingers clear when the parts close.</div>
+</section>
+<section class="step">
+<h3>Step 16: Flash the firmware</h3>
+<img src="renders/S16.png" alt="Step 16">
+<p>Plug a USB cable into the board through the slot and run pio run -t upload, as FLASHING.md says.</p>
+<p><b>Tools:</b></p><ul><li>USB data cable</li><li>computer</li></ul>
+</section>
+<section class="step">
+<h3>Step 17: Check the self-test</h3>
+<img src="renders/S17.png" alt="Step 17">
+<p>Watch the screen for four seconds after power-on: it should say PASSED, then show the readings.</p>
+<p><b>Tools:</b></p><ul><li>USB phone charger</li></ul>
+</section>
+<h2>Troubleshooting</h2>
+<table><tr><th>Problem</th><th>What to do</th></tr><tr><td>The screen stays dark</td><td>Check W6 and W8 (power and ground to the display), and that the USB cable carries data, not only power.</td></tr><tr><td>Self-test: Sensor MISSING</td><td>Check W1, W3, W5 and W7 at the BME280; swap SDA and SCL if they&#x27;re crossed.</td></tr><tr><td>Self-test: Display MISSING</td><td>Check W2, W4, W6 and W8 at the display.</td></tr><tr><td>The upload doesn&#x27;t start</td><td>Hold the board&#x27;s BOOT button until it starts; install the CP210x driver (FLASHING.md).</td></tr><tr><td>An insert went in crooked</td><td>Reheat it with the iron and straighten it before the plastic cools.</td></tr><tr><td>The temperature reads a few degrees high</td><td>The dev board warms the case. Let it run for 15 minutes; see Known limitations.</td></tr></table>
+</body></html>

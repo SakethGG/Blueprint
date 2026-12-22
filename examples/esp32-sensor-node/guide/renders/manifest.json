@@ -1,0 +1,245 @@
+{
+  "inputs": "bbd01106c87507ba",
+  "size": [
+    800,
+    600
+  ],
+  "steps": {
+    "S1": {
+      "display": {
+        "mode": "shaded",
+        "hidden": [
+          "*header_wiring*",
+          "access.*",
+          "bme.*",
+          "mcu.*",
+          "oled.*"
+        ],
+        "isolated": [
+          "assembly/case_bottom",
+          "assembly/case_top"
+        ],
+        "exploded": {
+          "enabled": true,
+          "amount": 0.6
+        }
+      },
+      "camera": "iso"
+    },
+    "S2": {
+      "display": {
+        "mode": "shaded",
+        "hidden": [
+          "*header_wiring*",
+          "access.*",
+          "assembly/case_top",
+          "bme.*",
+          "mcu.*",
+          "oled.*"
+        ]
+      },
+      "camera": "iso"
+    },
+    "S3": {
+      "display": {
+        "mode": "shaded",
+        "hidden": [
+          "*header_wiring*",
+          "access.*",
+          "assembly/case_top",
+          "mcu.*",
+          "oled.*"
+        ],
+        "isolated": [
+          "bme.*"
+        ]
+      },
+      "camera": "iso"
+    },
+    "S4": {
+      "display": {
+        "mode": "shaded",
+        "hidden": [
+          "*header_wiring*",
+          "access.*",
+          "assembly/case_top",
+          "mcu.*",
+          "oled.*"
+        ]
+      },
+      "camera": "iso"
+    },
+    "S5": {
+      "display": {
+        "mode": "shaded",
+        "hidden": [
+          "*header_wiring*",
+          "access.*",
+          "mcu.*"
+        ],
+        "isolated": [
+          "assembly/case_top",
+          "oled.*"
+        ]
+      },
+      "camera": "-30:-40"
+    },
+    "S6": {
+      "display": {
+        "mode": "shaded",
+        "hidden": [
+          "*header_wiring*",
+          "access.*"
+        ],
+        "isolated": [
+          "bme.*",
+          "mcu.*"
+        ]
+      },
+      "camera": "iso"
+    },
+    "S7": {
+      "display": {
+        "mode": "shaded",
+        "hidden": [
+          "*header_wiring*",
+          "access.*",
+          "mcu.*"
+        ],
+        "isolated": [
+          "bme.*",
+          "oled.*"
+        ]
+      },
+      "camera": "iso"
+    },
+    "S8": {
+      "display": {
+        "mode": "shaded",
+        "hidden": [
+          "*header_wiring*",
+          "access.*"
+        ],
+        "isolated": [
+          "bme.*",
+          "mcu.*"
+        ]
+      },
+      "camera": "iso"
+    },
+    "S9": {
+      "display": {
+        "mode": "shaded",
+        "hidden": [
+          "*header_wiring*",
+          "access.*",
+          "mcu.*"
+        ],
+        "isolated": [
+          "bme.*",
+          "oled.*"
+        ]
+      },
+      "camera": "iso"
+    },
+    "S10": {
+      "display": {
+        "mode": "shaded",
+        "hidden": [
+          "*header_wiring*",
+          "access.*"
+        ],
+        "isolated": [
+          "bme.*",
+          "mcu.*"
+        ]
+      },
+      "camera": "iso"
+    },
+    "S11": {
+      "display": {
+        "mode": "shaded",
+        "hidden": [
+          "*header_wiring*",
+          "access.*",
+          "mcu.*"
+        ],
+        "isolated": [
+          "bme.*",
+          "oled.*"
+        ]
+      },
+      "camera": "iso"
+    },
+    "S12": {
+      "display": {
+        "mode": "shaded",
+        "hidden": [
+          "*header_wiring*",
+          "access.*"
+        ],
+        "isolated": [
+          "bme.*",
+          "mcu.*"
+        ]
+      },
+      "camera": "iso"
+    },
+    "S13": {
+      "display": {
+        "mode": "shaded",
+        "hidden": [
+          "*header_wiring*",
+          "access.*",
+          "mcu.*"
+        ],
+        "isolated": [
+          "bme.*",
+          "oled.*"
+        ]
+      },
+      "camera": "iso"
+    },
+    "S14": {
+      "display": {
+        "mode": "shaded",
+        "hidden": [
+          "*header_wiring*",
+          "access.*",
+          "assembly/case_top"
+        ]
+      },
+      "camera": "iso"
+    },
+    "S15": {
+      "display": {
+        "mode": "shaded",
+        "hidden": [
+          "*header_wiring*",
+          "access.*"
+        ]
+      },
+      "camera": "iso"
+    },
+    "S16": {
+      "display": {
+        "mode": "shaded",
+        "hidden": [
+          "*header_wiring*",
+          "access.*"
+        ]
+      },
+      "camera": "iso"
+    },
+    "S17": {
+      "display": {
+        "mode": "shaded",
+        "hidden": [
+          "*header_wiring*",
+          "access.*"
+        ]
+      },
+      "camera": "iso"
+    }
+  }
+}
