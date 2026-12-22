@@ -18,6 +18,8 @@ rules/
     common.md        the BOM and the shopping list, in every workflow
   guide/
     common.md        the assembly guide, in every workflow
+  architecture/
+    common.md        the system architecture and the concept, in every workflow
 ```
 
 ## Which rules an agent gets
