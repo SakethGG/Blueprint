@@ -547,14 +547,14 @@ class TestRunner(unittest.TestCase):
             self.assertEqual([e["gate"] for e in log], ["spec_schema", "coverage", "power_budget", "spec_schema",
                                                         "wiring_complete", "wiring_docs", "wiring_erc"])
             self.assertEqual(log[-1]["verdict"], "PENDING")  # optional, so stage 5 still passes
-            # stage 6's interference check is external: pending means NOT CHECKED, never PASSED
-            self.assertEqual(main(["--spec", str(spec), "--stage", "6", "--no-log"]), UNDECIDED)
-            tool_log = tmp / "interference.txt"
-            tool_log.write_text("no interfering pairs\n")
-            self.assertEqual(main(["--spec", str(spec), "--stage", "6", "--no-log",
-                                   "--external", f"interference=0:{tool_log}"]), PASS)
-            self.assertEqual(main(["--spec", str(spec), "--stage", "6", "--no-log",
-                                   "--external", f"interference=1:{tool_log}"]), FAIL)
+            # stage 8's guide check is external: pending means NOT CHECKED, never PASSED
+            self.assertEqual(main(["--spec", str(spec), "--stage", "8", "--no-log"]), UNDECIDED)
+            tool_log = tmp / "guide_check.txt"
+            tool_log.write_text("every BOM line used; every step has a render\n")
+            self.assertEqual(main(["--spec", str(spec), "--stage", "8", "--no-log",
+                                   "--external", f"guide_complete=0:{tool_log}"]), PASS)
+            self.assertEqual(main(["--spec", str(spec), "--stage", "8", "--no-log",
+                                   "--external", f"guide_complete=1:{tool_log}"]), FAIL)
         finally:
             shutil.rmtree(tmp)
 

@@ -256,9 +256,9 @@ class Briefs(unittest.TestCase):
         self.assertIn("cnc_drawing", text)
 
     def test_external_gates_get_a_handover(self):
-        text = self.build(EXAMPLE, "6")
-        self.assertIn("design/external/6.json", text)
-        self.assertIn('"interference"', text)
+        text = self.build(EXAMPLE, "8")
+        self.assertIn("design/external/8.json", text)
+        self.assertIn('"guide_complete"', text)
 
     def test_kicad_config_per_mode(self):
         pcb = json.loads(json.dumps(EXAMPLE))

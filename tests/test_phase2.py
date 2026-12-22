@@ -51,6 +51,13 @@ if args[0] == "run":
     print(f"  parts 1 · bounds {bounds} mm · joints 0 · sequences 0")
     print("  id: 16b49c73-977b-5c08-98b8-ae8dbc292042")
     sys.exit(0)
+if args[:2] == ["model", "interference"]:
+    with open(os.environ["FAKE_CAD_LOG"], "a") as f:
+        f.write(" ".join(args) + "\\n")
+    result = json.loads(os.environ.get("FAKE_INTERFERENCE") or
+                        '{"status": "ok", "summary": "OK fit_check", "measurements": {"parts": 14, "overlaps": []}}')
+    print(json.dumps(result))
+    sys.exit({"ok": 0, "failed": 1, "not_checked": 3}[result["status"]])
 if args[:2] == ["model", "dfm"]:
     with open(os.environ["FAKE_CAD_LOG"], "a") as f:
         f.write(" ".join(args) + "\\n")
