@@ -14,6 +14,8 @@ rules/
     modules.md       off-the-shelf modules and a wiring harness, no custom PCB
   firmware/
     common.md        the firmware, in every workflow
+  sourcing/
+    common.md        the BOM and the shopping list, in every workflow
 ```
 
 ## Which rules an agent gets

@@ -26,6 +26,7 @@ Applies to every part in stage 4b (Mechanical CAD) and the fit check in stage 6,
 - **MECH-11. Check every change.** Run `cad model interference` on the assembly after any change to a part that touches another, and run the part's process check (see its pack) once the shape is settled.
 - **MECH-12. "NOT CHECKED" is a failure.** A check that exits with `NOT CHECKED` (exit code 3), or that fails to run, has not passed (R14).
 - **MECH-13. Strength.** Load-bearing parts (brackets, hinges, mounts that carry a motor or the device's weight) get a stress check with text-to-cad's fea skill (CalculiX). Target a safety factor of 2 or more (*Blueprint default*). Other parts skip it.
+- **MECH-15. The fit check holds every module.** Each module in `spec.wiring.modules` lists its `bodies` (the board, grown on every side by the process's fit clearance: 0.3 mm for FDM, FDM-10; the parts on it; the wiring under its headers) and its `access` (a plug's path, a display's view). `mechanical/src/fit_check.py`, generated from the spec, places them beside the case assembly, and `cad model interference` on it must find nothing but each module's own access fits: no body in a case part or another module, no case part in an access box (MECH-10).
 - **MECH-14. The assembly fits the size limit.** `spec.mechanical.assembly` names the assembly script; its bounds, as `cad run` reports them, fit inside `requirements.constraints.max_size_mm` in some orientation.
 
 ## Your rules
