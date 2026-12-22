@@ -59,7 +59,7 @@ def processes(spec: dict) -> list[str]:
 
 def options_for(wf_file: dict, spec: dict, family: str) -> list[tuple[str, dict]]:
     """(option, entry) for each workflow option of a pack family in use."""
-    if family in ("firmware", "sourcing", "guide"):
+    if family in ("firmware", "sourcing", "guide", "architecture"):
         return [(family, wf_file.get(family) or {})]
     if family == "mechanical":
         table = wf_file.get("mechanical_process") or {}
@@ -187,10 +187,21 @@ def build(project: Path, spec: dict, wf_file: dict, sid: str, attempt: int, feed
         parts.append(f"## Evidence\n\nThe gate log is `{project / 'design' / 'gate_log.json'}`; the orchestrator's "
                      f"run log is `{project / 'design' / 'run_state.json'}`.")
 
-    if headless and sid == "1":
-        parts.append("## Headless run\n\nNo one can answer questions during this run. Write your clarifying "
-                     "questions, each with your recommended answer, to design/questions.md, then proceed with your "
-                     "recommendations recorded as assumptions. The user reviews them at concept approval.")
+    if sid == "1":
+        unanswered = [q for q in (spec.get("intake") or {}).get("questions") or [] if q.get("answer") in (None, "")]
+        asked = bool((spec.get("intake") or {}).get("questions"))
+        if not asked:
+            parts.append("## Your questions\n\nYou can't ask the user directly. Write your one round of questions "
+                         "(at most 5, the two workflow choices among them) to `intake.questions`, each with `topic`, "
+                         "`question`, `why` and `recommended`, and `answer: null`. Write your draft requirements and "
+                         "workflow from your recommendations, then stop: the orchestrator asks the user and runs you "
+                         "again with the answers.")
+        elif unanswered:
+            parts.append("## Your questions\n\nThe user hasn't answered " + ", ".join(q["id"] for q in unanswered)
+                         + " yet. Stop: the orchestrator asks the user.")
+        else:
+            parts.append("## The user's answers\n\nEvery question in `intake.questions` is answered. Finish the "
+                         "requirements, the workflow and the assumptions from the answers; don't ask again (R13).")
 
     scripts = [Path(g["script"]).stem for _, g in gates if g.get("script")]
     selfcheck = ""

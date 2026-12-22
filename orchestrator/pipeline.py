@@ -35,11 +35,11 @@ class Stage:
 STAGES: tuple[Stage, ...] = (
     Stage("1", "Intake and requirements",
           depends_on=("file:design/idea.md",),
-          writes=("meta", "requirements", "assumptions")),
+          writes=("meta", "requirements", "assumptions", "intake")),
     Stage("2", "System architect", needs=("1",),
           depends_on=("meta.workflow", "requirements"),
           writes=("architecture", "interfaces", "assumptions"),
-          packs=("mechanical", "electronics"), web=True),
+          packs=("mechanical", "electronics", "architecture"), web=True),
     Stage("3", "Concept approval", needs=("2",),
           depends_on=("meta.workflow", "requirements", "architecture"),
           human=True),

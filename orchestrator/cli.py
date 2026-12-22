@@ -4,7 +4,8 @@
   status                     every stage's status and what can move next
   brief --stage S            write the stage's brief and mark it running
   check --stage S            run the stage's gates and record the result
-  approve --note TEXT        the user approves the concept (stage 3)
+  answer [Q TEXT]            answer intake's questions (no arguments: list them)
+  approve --note TEXT        the user approves the concept (stage 3), after reading design/concept.md
   change --note TEXT         the user asks for changes at stage 3 (reopens stage 2)
   set-workflow               change mechanical_process / electronics_mode
   cr list|accept|reject      resolve change requests
@@ -106,6 +107,12 @@ def print_next(st: RunState, spec: dict) -> None:
         statuses = st.statuses(spec)
         print("next: nothing; every stage passed" if all(v == "passed" for v in statuses.values()) else "next: nothing can move")
         return
+    if any(s == "1" and a == "check" for s, a in acts) and (spec.get("intake") or {}).get("questions"):
+        if unanswered(spec):
+            print("next: answer intake's questions: answer (to list them), answer Q1 \"...\", or answer --accept-recommended")
+        else:
+            print("next: brief --stage 1 (intake finishes with your answers), then check --stage 1")
+        acts = [(s, a) for s, a in acts if not (s == "1" and a == "check")]
     hints = {"brief": "brief --stage {s}", "check": "check --stage {s}",
              "approve": "approve --note ... (or change --note ...)",
              "user": "stage {s} failed " + str(MAX_ATTEMPTS) + " checks: fix by hand and check, or reset --stage {s}"}
@@ -247,12 +254,16 @@ def init_from_preset(project: Path, args: argparse.Namespace) -> int:
                                                      f"{workflow(spec)['electronics_mode']}")
     # each stage is briefed against the spec as it stood before its own fields arrived,
     # so the contract check sees the preset write only the stage's fields
-    stage1 = {k: spec[k] for k in ("meta", "requirements", "assumptions", "gates", "change_requests") if k in spec}
+    stage1 = {k: spec[k] for k in ("meta", "requirements", "assumptions", "intake", "gates", "change_requests") if k in spec}
     write_spec(project, blank_spec(spec["meta"]["name"], *workflow(spec).values()))
     for sid, content in (("1", stage1), ("2", spec)):
         st.start(sid, read_spec(project), fresh=True)
         st.log(sid, "preset", preset=args.preset)
         write_spec(project, content)
+        if sid == "2":   # the concept is generated from the preset's architecture, as the architect would
+            from generators import concept_docs
+            from generators.common import write
+            write(project, concept_docs.generate(content))
         st.save()
         if do_check(project, st, sid) != PASS:
             print(f"preset {args.preset}: stage {sid} did not pass its gates; fix it and run check --stage {sid}")
@@ -292,10 +303,24 @@ def cmd_check(args: argparse.Namespace) -> int:
     return code
 
 
+def concept_problems(project: Path, spec: dict) -> list[str]:
+    from generators import concept_docs
+    from generators.common import compare
+    try:
+        states = compare(project, concept_docs.generate(spec))
+    except SpecError as e:
+        return [str(e)]
+    return [f"{rel} is {state}" for rel, state in states.items() if state != "current"]
+
+
 def cmd_approve(args: argparse.Namespace) -> int:
     project = Path(args.project).resolve()
     st, spec = RunState(project), read_spec(project)
     require_status(st, spec, "3", ("awaiting_approval",), "approve")
+    problems = concept_problems(project, spec)
+    if problems:
+        raise UsageError("read the concept before approving it, and it must match the spec: " + "; ".join(problems)
+                         + ". Run `python -m generators.concept_docs --spec design/design_spec.json`")
     st.passed("3", spec, verdict="APPROVED", by="user", note=args.note)
     spec.setdefault("gates", []).append({"stage": "3", "check": "concept_approval", "passed": True, "log": args.note})
     write_spec(project, spec)
@@ -304,6 +329,46 @@ def cmd_approve(args: argparse.Namespace) -> int:
                               "workflow": workflow(spec)})
     st.save()
     print("stage 3: APPROVED")
+    print_next(st, spec)
+    return PASS
+
+
+def unanswered(spec: dict) -> list[dict]:
+    return [q for q in (spec.get("intake") or {}).get("questions") or [] if q.get("answer") in (None, "")]
+
+
+def cmd_answer(args: argparse.Namespace) -> int:
+    """The user answers intake's questions: one round (R13), then intake runs again with the answers."""
+    project = Path(args.project).resolve()
+    st, spec = RunState(project), read_spec(project)
+    qs = (spec.get("intake") or {}).get("questions") or []
+    if not qs:
+        raise UsageError("intake has asked no questions yet: run stage 1 first")
+    if args.question is None and not args.accept_recommended:
+        for q in qs:
+            state = f"answered ({q.get('answered_by', 'user')}): {q['answer']}" if q.get("answer") not in (None, "") else "UNANSWERED"
+            print(f"{q['id']} [{q.get('topic', '')}] {q.get('question', '')}\n    why: {q.get('why', '')}\n"
+                  f"    recommended: {q.get('recommended', '')}\n    {state}")
+        return PASS
+    if args.question is not None:
+        q = next((q for q in qs if q.get("id") == args.question), None)
+        if q is None:
+            raise UsageError(f"no question {args.question}; questions: {', '.join(x['id'] for x in qs)}")
+        if not args.text:
+            raise UsageError("give the answer: answer Q1 \"your answer\"")
+        q.update(answer=args.text, answered_by="user")
+        st.log("1", "answered", question=q["id"], answer=args.text)
+    if args.accept_recommended:
+        for q in unanswered(spec):
+            q.update(answer=q.get("recommended", ""), answered_by="recommendation")
+            st.log("1", "answered", question=q["id"], answer=q["answer"], by="recommendation")
+    write_spec(project, spec)
+    st.save()
+    left = unanswered(spec)
+    if left:
+        print(f"{len(left)} question(s) still open: {', '.join(q['id'] for q in left)}")
+    else:
+        print("every question is answered: brief stage 1 again so intake finishes with your answers")
     print_next(st, spec)
     return PASS
 
@@ -428,6 +493,14 @@ def cmd_run(args: argparse.Namespace) -> int:
         stop = [(s, a) for s, a in acts if a in ("approve", "user")]
         pending = [s for s, a in acts if a == "check"]
         todo = [s for s, a in acts if a == "brief"]
+        if "1" in pending:
+            if unanswered(spec):
+                print("intake is waiting for your answers: python -m orchestrator answer --project "
+                      f"{project} (to list them), then run again")
+                worst = UNDECIDED
+                break
+            pending.remove("1")
+            todo.insert(0, "1")   # answered: intake runs again to finish with the answers
         if pending:
             print(f"stages {', '.join(pending)} are waiting for `check` (external results?): stopping")
             worst = UNDECIDED
@@ -511,6 +584,12 @@ def build_parser() -> argparse.ArgumentParser:
     p = project_cmd("approve", "approve the concept (stage 3)")
     p.add_argument("--note", required=True, help="what the user approved, in their words")
     p.set_defaults(fn=cmd_approve)
+
+    p = project_cmd("answer", "answer intake's questions (no arguments: list them)")
+    p.add_argument("question", nargs="?", help="the question id, e.g. Q1")
+    p.add_argument("text", nargs="?", help="your answer")
+    p.add_argument("--accept-recommended", action="store_true", help="take the recommendation for every open question")
+    p.set_defaults(fn=cmd_answer)
 
     p = project_cmd("change", "ask for changes at concept approval")
     p.add_argument("--note", required=True)

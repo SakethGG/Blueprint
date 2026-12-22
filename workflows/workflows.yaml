@@ -27,6 +27,8 @@ mechanical_process:
 
   fdm:
     label: 3D printed (FDM)
+    lead_time_days: [0, 2]       # printed at home: hours of printing, no order
+    cost_note: filament and screws; cheapest per part
     engine: text-to-cad `cad` (build123d models as Python)
     rules:
       - rules/mechanical/common.md
@@ -61,6 +63,8 @@ mechanical_process:
 
   cnc:
     label: CNC machined
+    lead_time_days: [7, 21]      # a machining service's quote, cut and delivery
+    cost_note: a machining quote per part; costs most for one unit
     engine: text-to-cad `cad` (build123d models as Python)
     rules:
       - rules/mechanical/common.md
@@ -99,6 +103,8 @@ electronics_mode:
 
   custom_pcb:
     label: Custom PCB (KiCad)
+    lead_time_days: [7, 15]      # fab, optional assembly, and shipping
+    cost_note: one PCB order (5 boards minimum at most fabs) plus parts
     backend: KiCAD-MCP-Server (thirdparty/KiCAD-MCP-Server)
     rules:
       - rules/electronics/common.md
@@ -138,6 +144,8 @@ electronics_mode:
 
   modules:
     label: Off-the-shelf modules
+    lead_time_days: [2, 7]       # an electronics shop's delivery
+    cost_note: each module bought ready-made; cheapest for one or two units
     backend: none required; KiCAD-MCP-Server optional for the wiring diagram
     rules:
       - rules/electronics/common.md
@@ -187,6 +195,12 @@ guide:
   rules:
     - rules/guide/common.md
 
+# Architecture: stage 2 in every workflow
+architecture:
+  label: System architecture
+  rules:
+    - rules/architecture/common.md
+
 # Sourcing: stage 7 in every workflow
 sourcing:
   label: Sourcing and BOM
@@ -207,6 +221,15 @@ shared:
       - id: requirements_testable
         script: gates/requirements_testable.py
         pass: workflow valid; every requirement has an id, text and verify_by; every assumption has a reason
+      - id: intake_complete
+        script: gates/intake_complete.py
+        pass: one round of at most 5 questions, both workflow choices among them, every one answered (R13)
+      - id: safety_screen
+        script: gates/safety_screen.py
+        pass: not a mains, weapon, medical-diagnostic or safety-critical design (R9)
+      - id: workflow_fit
+        script: gates/workflow_fit.py
+        pass: the builder can build the chosen workflow (R5)
   2:
     gates:
       - id: coverage
@@ -215,6 +238,15 @@ shared:
       - id: power_budget
         script: gates/power_budget.py
         pass: every rail has >= 30% margin at peak
+      - id: workflow_fit
+        script: gates/workflow_fit.py
+        pass: the builder can build the chosen workflow (R5)
+      - id: feasibility
+        script: gates/feasibility.py
+        pass: the enclosure fits the size limit and the blocks fit the enclosure; cost, build and links stated; lithium has charger and protection (ARCH-1 to ARCH-3, R10)
+      - id: concept_current
+        script: gates/concept_current.py
+        pass: design/concept.md, .html and block_diagram.svg match the spec (ARCH-3)
   4c:
     gates:
       - id: firmware_pins
