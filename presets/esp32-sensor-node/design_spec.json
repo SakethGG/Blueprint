@@ -154,16 +154,16 @@
       "mcu": {
         "part": "case_bottom",
         "x": -14.5,
-        "y": 8,
-        "z": 22,
+        "y": 4,
+        "z": 24,
         "rot_deg": 0,
         "face": "up"
       },
       "bme": {
         "part": "case_bottom",
-        "x": 30,
-        "y": -18,
-        "z": 20,
+        "x": 26,
+        "y": -16,
+        "z": 22,
         "rot_deg": 0,
         "face": "up"
       },
@@ -171,7 +171,7 @@
         "part": "case_top",
         "x": 27.5,
         "y": 0,
-        "z": 31.6,
+        "z": 33.6,
         "rot_deg": 0,
         "face": "up"
       }

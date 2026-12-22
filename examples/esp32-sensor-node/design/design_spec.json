@@ -91,6 +91,18 @@
       "text": "robu.in listings were not read directly: the shop blocks automated checks, so no stock is recorded",
       "reason": "Open each listing in a browser before ordering, then record it with `orchestrator confirm --stage 4a --gate modules_real`",
       "owner": "electronics"
+    },
+    {
+      "id": "A8",
+      "text": "Module bodies (wiring.modules[].bodies) are boxes around each board, its parts and the Dupont housings under its headers; access boxes are the USB plug's path and the display's view",
+      "reason": "From the assumed outlines (A3-A5) and a 14 mm Dupont housing plus wire bend; measure and adjust with the outlines",
+      "owner": "electronics"
+    },
+    {
+      "id": "A9",
+      "text": "BOM links come from search results; no price or stock is recorded",
+      "reason": "robu.in blocks automated reads, and search snippets are not the live page (SRC-3). Open each link, record price, stock and checked_at, then regenerate the shopping list",
+      "owner": "sourcing"
     }
   ],
   "architecture": {
@@ -190,16 +202,16 @@
       "mcu": {
         "part": "case_bottom",
         "x": -14.5,
-        "y": 8,
-        "z": 22,
+        "y": 4,
+        "z": 24,
         "rot_deg": 0,
         "face": "up"
       },
       "bme": {
         "part": "case_bottom",
-        "x": 30,
-        "y": -18,
-        "z": 20,
+        "x": 26,
+        "y": -16,
+        "z": 22,
         "rot_deg": 0,
         "face": "up"
       },
@@ -207,7 +219,7 @@
         "part": "case_top",
         "x": 27.5,
         "y": 0,
-        "z": 31.6,
+        "z": 33.6,
         "rot_deg": 0,
         "face": "up"
       }
@@ -274,7 +286,57 @@
           55.0,
           28.0
         ],
-        "holes": []
+        "holes": [],
+        "bodies": [
+          {
+            "name": "pcb",
+            "x": 0,
+            "y": 0,
+            "w": 55,
+            "d": 28,
+            "z0": 0,
+            "z1": 1.6,
+            "grow": 0.3
+          },
+          {
+            "name": "components",
+            "x": 0,
+            "y": 2.5,
+            "w": 55,
+            "d": 23,
+            "z0": 1.6,
+            "z1": 4.8
+          },
+          {
+            "name": "header_wiring_front",
+            "x": 3.37,
+            "y": 0,
+            "w": 48.26,
+            "d": 2.54,
+            "z0": -20,
+            "z1": 0
+          },
+          {
+            "name": "header_wiring_back",
+            "x": 3.37,
+            "y": 25.46,
+            "w": 48.26,
+            "d": 2.54,
+            "z0": -20,
+            "z1": 0
+          }
+        ],
+        "access": [
+          {
+            "name": "usb_plug",
+            "x": -25,
+            "y": 8.5,
+            "w": 25,
+            "d": 11,
+            "z0": -0.9,
+            "z1": 7.0
+          }
+        ]
       },
       {
         "id": "bme",
@@ -317,6 +379,36 @@
             "x": 2.5,
             "y": 5.75,
             "d": 3.0
+          }
+        ],
+        "bodies": [
+          {
+            "name": "pcb",
+            "x": 0,
+            "y": 0,
+            "w": 15,
+            "d": 11.5,
+            "z0": 0,
+            "z1": 1.6,
+            "grow": 0.3
+          },
+          {
+            "name": "components",
+            "x": 0,
+            "y": 0,
+            "w": 15,
+            "d": 11.5,
+            "z0": 1.6,
+            "z1": 3.0
+          },
+          {
+            "name": "header_wiring",
+            "x": 0,
+            "y": 9,
+            "w": 15,
+            "d": 2.5,
+            "z0": -18,
+            "z1": 0
           }
         ]
       },
@@ -376,6 +468,47 @@
             "x": 25.3,
             "y": 25.8,
             "d": 2.0
+          }
+        ],
+        "bodies": [
+          {
+            "name": "pcb",
+            "x": 0,
+            "y": 0,
+            "w": 27.3,
+            "d": 27.8,
+            "z0": 0,
+            "z1": 1.6,
+            "grow": 0.3
+          },
+          {
+            "name": "glass",
+            "x": 0.5,
+            "y": 4.7,
+            "w": 26.3,
+            "d": 18.4,
+            "z0": 1.6,
+            "z1": 3.2
+          },
+          {
+            "name": "header_wiring",
+            "x": 8.57,
+            "y": 25,
+            "w": 10.16,
+            "d": 2.5,
+            "z0": -17,
+            "z1": 0
+          }
+        ],
+        "access": [
+          {
+            "name": "view",
+            "x": 2.78,
+            "y": 10.97,
+            "w": 21.74,
+            "d": 10.86,
+            "z0": 3.2,
+            "z1": 15
           }
         ]
       }
@@ -515,7 +648,24 @@
     ],
     "assembly": "mechanical/src/assembly.py",
     "nozzle_mm": 0.4,
-    "status": "done"
+    "status": "done",
+    "hardware": [
+      {
+        "item": "M3 heat-set insert",
+        "qty": 4,
+        "for": "case_bottom corner bosses (FDM-12)"
+      },
+      {
+        "item": "M3x8 screw",
+        "qty": 4,
+        "for": "lid to bottom (MECH-8)"
+      },
+      {
+        "item": "M2x4 self-tapping screw",
+        "qty": 5,
+        "for": "OLED (4) and BME280 (1), closed once (FDM-12)"
+      }
+    ]
   },
   "firmware": {
     "platform": "espressif32",
@@ -529,7 +679,100 @@
     ],
     "status": "done"
   },
-  "bom": [],
+  "bom": [
+    {
+      "ref": "MCU",
+      "item": "Espressif ESP32-DevKitC",
+      "qty": 1,
+      "pack_qty": 1,
+      "supplier": "robu.in",
+      "url": "https://robu.in/product/espressif-esp32-devkitc-ve-development-board",
+      "covers": [
+        "module:mcu"
+      ]
+    },
+    {
+      "ref": "SENSOR",
+      "item": "GY-BME280-3.3 breakout",
+      "qty": 1,
+      "pack_qty": 1,
+      "supplier": "robu.in",
+      "url": "https://robu.in/?p=835813",
+      "covers": [
+        "module:bme"
+      ]
+    },
+    {
+      "ref": "DISPLAY",
+      "item": "SSD1306 0.96 in I2C OLED, 4-pin",
+      "qty": 1,
+      "pack_qty": 1,
+      "supplier": "robu.in",
+      "url": "https://robu.in/?p=617724",
+      "covers": [
+        "module:oled"
+      ],
+      "alt_url": "https://kitsguru.com/products/oled-96-inch-4pin-iic-interface"
+    },
+    {
+      "ref": "WIRES",
+      "item": "Dupont female-female jumpers, 10 cm",
+      "qty": 1,
+      "pack_qty": 40,
+      "supplier": "robu.in",
+      "url": "https://robu.in/?p=44299",
+      "covers": [
+        "harness"
+      ],
+      "alt_url": "https://zbotic.in/product/10cm-female-to-female-breadboard-jumper-wires-2-54mm/"
+    },
+    {
+      "ref": "PLA",
+      "item": "PLA filament 1.75 mm, 1 kg spool",
+      "qty": 1,
+      "pack_qty": 1,
+      "supplier": "robu.in",
+      "url": "https://robu.in/product/numakers-pla-filament-grass-green-1-75-mm-1-kg",
+      "covers": [
+        "filament:PLA"
+      ],
+      "alt_url": "https://robocraze.com/products/1-75mm-natural-pla-filament-1kg",
+      "note": "the case uses about 65 g (solid volume 52.4 cm3 x 1.24 g/cm3; the slicer's figure replaces this)"
+    },
+    {
+      "ref": "INSERTS",
+      "item": "M3 heat-set inserts",
+      "qty": 1,
+      "pack_qty": 100,
+      "supplier": "Prusa Research",
+      "url": "https://www.prusa3d.com/product/heat-set-inserts-m3-standard-100-pcs/",
+      "covers": [
+        "hardware:M3 heat-set insert"
+      ]
+    },
+    {
+      "ref": "M3SCREW",
+      "item": "M3x8 socket head screws, SS304",
+      "qty": 1,
+      "pack_qty": 25,
+      "supplier": "robu.in",
+      "url": "https://robu.in/product/easymech-ss304-m3-x-8-mm-socket-head-cap-allen-bolt-25-pcs",
+      "covers": [
+        "hardware:M3x8 screw"
+      ]
+    },
+    {
+      "ref": "M2SCREW",
+      "item": "M2x4 self-tapping screws",
+      "qty": 1,
+      "pack_qty": 200,
+      "supplier": "Elecrow",
+      "url": "https://www.elecrow.com/m2-screw-4mm.html",
+      "covers": [
+        "hardware:M2x4 self-tapping screw"
+      ]
+    }
+  ],
   "assembly": {
     "steps": [],
     "tools": [],

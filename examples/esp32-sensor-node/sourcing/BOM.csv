@@ -1,0 +1,9 @@
+ref,item,qty,pack_qty,unit_price_inr,supplier,url,stock,checked_at,alt_url,covers,note
+MCU,Espressif ESP32-DevKitC,1,1,,robu.in,https://robu.in/product/espressif-esp32-devkitc-ve-development-board,,,,module:mcu,
+SENSOR,GY-BME280-3.3 breakout,1,1,,robu.in,https://robu.in/?p=835813,,,,module:bme,
+DISPLAY,"SSD1306 0.96 in I2C OLED, 4-pin",1,1,,robu.in,https://robu.in/?p=617724,,,https://kitsguru.com/products/oled-96-inch-4pin-iic-interface,module:oled,
+WIRES,"Dupont female-female jumpers, 10 cm",1,40,,robu.in,https://robu.in/?p=44299,,,https://zbotic.in/product/10cm-female-to-female-breadboard-jumper-wires-2-54mm/,harness,
+PLA,"PLA filament 1.75 mm, 1 kg spool",1,1,,robu.in,https://robu.in/product/numakers-pla-filament-grass-green-1-75-mm-1-kg,,,https://robocraze.com/products/1-75mm-natural-pla-filament-1kg,filament:PLA,the case uses about 65 g (solid volume 52.4 cm3 x 1.24 g/cm3; the slicer's figure replaces this)
+INSERTS,M3 heat-set inserts,1,100,,Prusa Research,https://www.prusa3d.com/product/heat-set-inserts-m3-standard-100-pcs/,,,,hardware:M3 heat-set insert,
+M3SCREW,"M3x8 socket head screws, SS304",1,25,,robu.in,https://robu.in/product/easymech-ss304-m3-x-8-mm-socket-head-cap-allen-bolt-25-pcs,,,,hardware:M3x8 screw,
+M2SCREW,M2x4 self-tapping screws,1,200,,Elecrow,https://www.elecrow.com/m2-screw-4mm.html,,,,hardware:M2x4 self-tapping screw,

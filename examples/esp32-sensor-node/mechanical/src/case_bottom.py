@@ -17,7 +17,7 @@ SUPPORT_W = model.param("support_width", 16.0, min=8, max=20, unit="mm")  # betw
 FIT = model.param("fit", 0.3, min=0.1, max=0.6, unit="mm")          # FDM-10
 USB_W = model.param("usb_slot_width", 12.0, min=9, max=16, unit="mm")
 POST_D = model.param("sensor_post", 5.0, min=4, max=8, unit="mm")
-PILOT_D = model.param("sensor_pilot", 2.2, min=1.6, max=2.6, unit="mm")  # M2.5 self-tapping, closed once (FDM-12)
+PILOT_D = model.param("sensor_pilot", 1.6, min=1.2, max=2.6, unit="mm")  # M2 self-tapping, closed once (FDM-12, MECH-8)
 VENT_W = model.param("vent_width", 2.0, min=1.5, max=3, unit="mm")  # under the 5 mm bridge limit (FDM-3)
 
 BOTTOM_ALIGN = (bd.Align.CENTER, bd.Align.CENTER, bd.Align.MIN)
@@ -40,13 +40,13 @@ def case_bottom():
         part -= bd.Pos(bx, by, H_BOTTOM - INSERT_DEPTH) * bd.Cylinder(INSERT_D / 2, INSERT_DEPTH + 0.1, align=BOTTOM_ALIGN)
 
     # dev board: it has no holes, so it rests on two end supports between its header rows;
-    # the USB end sits against the left wall, a lip locates the far end (MOD-9 cannot apply: A3)
+    # the wall beside the USB slot stops the USB end, a lip locates the far end (MOD-9 cannot apply: A3)
     mcu = MODULES["mcu"]
     (L, W), p = mcu["outline"], mcu["placement"]
-    top = FLOOR + p["z"]
+    top = p["z"]                       # the board's underside, from the outer bottom
     y0, y1 = p["y"] - SUPPORT_W / 2, p["y"] + SUPPORT_W / 2
     usb_end, far_end = p["x"] - L / 2, p["x"] + L / 2
-    part += block(-ix - 0.5, usb_end + LEDGE, y0, y1, FLOOR - 0.5, top)
+    part += block(usb_end, usb_end + LEDGE, y0, y1, FLOOR - 0.5, top)   # clear of the USB plug's path
     part += block(far_end - LEDGE, far_end + FIT + 2.0, y0, y1, FLOOR - 0.5, top)
     part += block(far_end + FIT, far_end + FIT + 2.0, y0, y1, FLOOR - 0.5, top + 3.0)
 
@@ -57,10 +57,10 @@ def case_bottom():
     bme = MODULES["bme"]
     (bl, bw), bp = bme["outline"], bme["placement"]
     for hx, hy, _d in hole_positions(bme):
-        part += bd.Pos(hx, hy, FLOOR - 0.5) * bd.Cylinder(POST_D / 2, bp["z"] + 0.5, align=BOTTOM_ALIGN)
-        part -= bd.Pos(hx, hy, FLOOR + bp["z"] - 8.0) * bd.Cylinder(PILOT_D / 2, 8.1, align=BOTTOM_ALIGN)
+        part += bd.Pos(hx, hy, FLOOR - 0.5) * bd.Cylinder(POST_D / 2, bp["z"] - FLOOR + 0.5, align=BOTTOM_ALIGN)
+        part -= bd.Pos(hx, hy, bp["z"] - 8.0) * bd.Cylinder(PILOT_D / 2, 8.1, align=BOTTOM_ALIGN)
     bx1 = bp["x"] + bl / 2
-    part += block(bx1 - 3.0, bx1, bp["y"] - bw / 4, bp["y"] + bw / 4, FLOOR - 0.5, FLOOR + bp["z"])
+    part += block(bx1 - 3.0, bx1, bp["y"] - bw / 4, bp["y"] + bw / 4, FLOOR - 0.5, bp["z"])
 
     # vents in the right wall beside the sensor, away from the dev board's heat,
     # kept clear of the corner bosses so no slot cuts into a rounded corner
