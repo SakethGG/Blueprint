@@ -4,57 +4,105 @@
   "title": "Blueprint design_spec.json",
   "description": "The one shared state of a Blueprint project. This schema checks shape and types: field names, enums, id and pin formats. Whether a section is complete enough for its stage is the gates' job, so the blank template is valid.",
   "type": "object",
-  "required": ["meta"],
+  "required": [
+    "meta"
+  ],
   "additionalProperties": false,
   "properties": {
     "meta": {
       "type": "object",
-      "required": ["name", "workflow"],
+      "required": [
+        "name",
+        "workflow"
+      ],
       "additionalProperties": false,
       "properties": {
-        "name": { "type": "string" },
-        "version": { "type": "integer", "minimum": 1 },
-        "region": { "type": "string", "description": "ISO country code the parts are sourced for, e.g. IN" },
-        "budget_inr": { "type": "number", "minimum": 0 },
-        "workflow": { "$ref": "#/$defs/workflow" }
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "region": {
+          "type": "string",
+          "description": "ISO country code the parts are sourced for, e.g. IN"
+        },
+        "budget_inr": {
+          "type": "number",
+          "minimum": 0
+        },
+        "workflow": {
+          "$ref": "#/$defs/workflow"
+        }
       }
     },
-
     "requirements": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "summary": { "type": "string" },
-        "functional": { "type": "array", "items": { "$ref": "#/$defs/requirement" } },
+        "summary": {
+          "type": "string"
+        },
+        "functional": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/requirement"
+          }
+        },
         "constraints": {
           "type": "object",
           "properties": {
-            "max_size_mm": { "type": "array", "items": { "type": "number", "minimum": 0 }, "minItems": 3, "maxItems": 3 },
-            "power": { "type": "string" },
-            "environment": { "type": "string" }
+            "max_size_mm": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "power": {
+              "type": "string"
+            },
+            "environment": {
+              "type": "string"
+            }
           }
         },
         "user_capabilities": {
           "type": "object",
-          "additionalProperties": { "type": "boolean" }
+          "additionalProperties": {
+            "type": "boolean"
+          }
         }
       }
     },
-
     "assumptions": {
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["id", "text"],
+        "required": [
+          "id",
+          "text"
+        ],
         "properties": {
-          "id": { "$ref": "#/$defs/id" },
-          "text": { "type": "string" },
-          "reason": { "type": "string" },
-          "owner": { "type": "string", "description": "the stage or role that made the assumption" }
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "text": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "owner": {
+            "type": "string",
+            "description": "the stage or role that made the assumption"
+          }
         }
       }
     },
-
     "architecture": {
       "type": "object",
       "additionalProperties": false,
@@ -63,12 +111,25 @@
           "type": "array",
           "items": {
             "type": "object",
-            "required": ["id"],
+            "required": [
+              "id"
+            ],
             "properties": {
-              "id": { "type": "string" },
-              "function": { "type": "string" },
-              "choice": { "type": "string" },
-              "covers": { "type": "array", "items": { "$ref": "#/$defs/id" } }
+              "id": {
+                "type": "string"
+              },
+              "function": {
+                "type": "string"
+              },
+              "choice": {
+                "type": "string"
+              },
+              "covers": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/id"
+                }
+              }
             }
           }
         },
@@ -76,30 +137,48 @@
           "type": "array",
           "items": {
             "type": "object",
-            "required": ["rail"],
+            "required": [
+              "rail"
+            ],
             "properties": {
-              "rail": { "type": "string" },
-              "source": { "type": "string" },
-              "capacity_mA": { "type": "number", "minimum": 0 },
+              "rail": {
+                "type": "string"
+              },
+              "source": {
+                "type": "string"
+              },
+              "capacity_mA": {
+                "type": "number",
+                "minimum": 0
+              },
               "loads_mA": {
                 "type": "object",
                 "additionalProperties": {
                   "type": "object",
-                  "required": ["peak"],
+                  "required": [
+                    "peak"
+                  ],
                   "additionalProperties": false,
                   "properties": {
-                    "peak": { "type": "number", "minimum": 0 },
-                    "avg": { "type": "number", "minimum": 0 }
+                    "peak": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "avg": {
+                      "type": "number",
+                      "minimum": 0
+                    }
                   }
                 }
               },
-              "margin_pct": { "type": "number" }
+              "margin_pct": {
+                "type": "number"
+              }
             }
           }
         }
       }
     },
-
     "interfaces": {
       "type": "object",
       "additionalProperties": false,
@@ -109,47 +188,108 @@
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "module": { "type": "string", "description": "modules mode: the module that holds the MCU" },
-            "ref": { "type": "string", "description": "custom PCB: the MCU's reference designator" }
+            "module": {
+              "type": "string",
+              "description": "modules mode: the module that holds the MCU"
+            },
+            "ref": {
+              "type": "string",
+              "description": "custom PCB: the MCU's reference designator"
+            }
           }
         },
         "board_outline_mm": {
           "type": "object",
           "properties": {
-            "shape": { "enum": ["rect"] },
-            "w": { "type": "number", "minimum": 0 },
-            "h": { "type": "number", "minimum": 0 },
-            "thickness": { "type": "number", "minimum": 0 }
+            "shape": {
+              "enum": [
+                "rect"
+              ]
+            },
+            "w": {
+              "type": "number",
+              "minimum": 0
+            },
+            "h": {
+              "type": "number",
+              "minimum": 0
+            },
+            "thickness": {
+              "type": "number",
+              "minimum": 0
+            }
           }
         },
-        "mounting_holes": { "type": "array", "items": { "$ref": "#/$defs/hole" } },
+        "mounting_holes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/hole"
+          }
+        },
         "connectors": {
           "type": "array",
           "items": {
             "type": "object",
-            "required": ["ref", "edge"],
+            "required": [
+              "ref",
+              "edge"
+            ],
             "properties": {
-              "ref": { "type": "string" },
-              "type": { "type": "string" },
-              "edge": { "enum": ["left", "right", "top", "bottom"] },
-              "pos_mm": { "type": "number", "minimum": 0, "description": "along the edge: from the bottom on left/right edges, from the left on top/bottom edges" }
+              "ref": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "edge": {
+                "enum": [
+                  "left",
+                  "right",
+                  "top",
+                  "bottom"
+                ]
+              },
+              "pos_mm": {
+                "type": "number",
+                "minimum": 0,
+                "description": "along the edge: from the bottom on left/right edges, from the left on top/bottom edges"
+              }
             }
           }
         },
-        "keepouts": { "type": "array", "items": { "type": "object" } },
+        "keepouts": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
         "pin_map": {
           "type": "object",
-          "propertyNames": { "$ref": "#/$defs/signal" },
+          "propertyNames": {
+            "$ref": "#/$defs/signal"
+          },
           "additionalProperties": {
             "anyOf": [
-              { "$ref": "#/$defs/pin_ref" },
+              {
+                "$ref": "#/$defs/pin_ref"
+              },
               {
                 "type": "object",
-                "required": ["pin"],
+                "required": [
+                  "pin"
+                ],
                 "additionalProperties": false,
                 "properties": {
-                  "pin": { "$ref": "#/$defs/pin_ref" },
-                  "dir": { "enum": ["in", "out", "io"] }
+                  "pin": {
+                    "$ref": "#/$defs/pin_ref"
+                  },
+                  "dir": {
+                    "enum": [
+                      "in",
+                      "out",
+                      "io"
+                    ]
+                  }
                 }
               }
             ]
@@ -157,48 +297,152 @@
         },
         "pin_notes": {
           "type": "object",
-          "additionalProperties": { "type": "string" },
+          "additionalProperties": {
+            "type": "string"
+          },
           "description": "why a pin is used as it is, e.g. a strapping pin (ELEC-3)"
+        },
+        "placements": {
+          "type": "object",
+          "description": "modules mode: where each module sits in the enclosure. mm from the enclosure's inside floor centre, +x right, +y back, +z up; rot_deg about z.",
+          "propertyNames": {
+            "pattern": "^[A-Za-z0-9_.-]+$"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "required": [
+              "part",
+              "x",
+              "y",
+              "z"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "part": {
+                "type": "string",
+                "description": "the mechanical part the module mounts to"
+              },
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              },
+              "z": {
+                "type": "number",
+                "description": "height of the module's underside"
+              },
+              "rot_deg": {
+                "type": "number"
+              },
+              "face": {
+                "enum": [
+                  "up",
+                  "down"
+                ],
+                "description": "which way the module's component side faces"
+              }
+            }
+          }
+        },
+        "enclosure_mm": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "outer size of the closed enclosure",
+          "properties": {
+            "x": {
+              "type": "number",
+              "minimum": 0
+            },
+            "y": {
+              "type": "number",
+              "minimum": 0
+            },
+            "z": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
         }
       }
     },
-
     "electronics": {
       "type": "object",
       "properties": {
-        "source_files": { "type": "array", "items": { "type": "string" } },
-        "netlist": { "type": "string" },
-        "status": { "$ref": "#/$defs/status" }
+        "source_files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "netlist": {
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/status"
+        }
       }
     },
-
     "pcb": {
       "type": "object",
       "properties": {
-        "used_when": { "const": "custom_pcb" },
-        "layers": { "type": "integer", "minimum": 1 },
-        "fab": { "type": "string" },
-        "assembly": { "type": "string" },
-        "files": { "type": "array", "items": { "type": "string" } },
-        "status": { "$ref": "#/$defs/status" }
+        "used_when": {
+          "const": "custom_pcb"
+        },
+        "layers": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "fab": {
+          "type": "string"
+        },
+        "assembly": {
+          "type": "string"
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "status": {
+          "$ref": "#/$defs/status"
+        }
       }
     },
-
     "wiring": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "used_when": { "const": "modules" },
-        "modules": { "type": "array", "items": { "$ref": "#/$defs/module" } },
+        "used_when": {
+          "const": "modules"
+        },
+        "modules": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/module"
+          }
+        },
         "connections": {
           "type": "array",
           "items": {
             "type": "object",
-            "required": ["signal", "pins"],
+            "required": [
+              "signal",
+              "pins"
+            ],
             "additionalProperties": false,
             "properties": {
-              "signal": { "$ref": "#/$defs/signal" },
-              "pins": { "type": "array", "items": { "$ref": "#/$defs/pin_ref" }, "minItems": 2 }
+              "signal": {
+                "$ref": "#/$defs/signal"
+              },
+              "pins": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/pin_ref"
+                },
+                "minItems": 2
+              }
             }
           }
         },
@@ -206,29 +450,59 @@
           "type": "array",
           "items": {
             "type": "object",
-            "required": ["from", "to", "signal"],
+            "required": [
+              "from",
+              "to",
+              "signal"
+            ],
             "properties": {
-              "from": { "$ref": "#/$defs/pin_ref" },
-              "to": { "$ref": "#/$defs/pin_ref" },
-              "signal": { "$ref": "#/$defs/signal" },
-              "colour": { "type": "string" },
-              "awg": { "type": "integer", "minimum": 10, "maximum": 40 },
-              "current_mA": { "type": "number", "minimum": 0 },
-              "connector": { "type": "string" },
-              "length_mm": { "type": "number", "minimum": 0 }
+              "from": {
+                "$ref": "#/$defs/pin_ref"
+              },
+              "to": {
+                "$ref": "#/$defs/pin_ref"
+              },
+              "signal": {
+                "$ref": "#/$defs/signal"
+              },
+              "colour": {
+                "type": "string"
+              },
+              "awg": {
+                "type": "integer",
+                "minimum": 10,
+                "maximum": 40
+              },
+              "current_mA": {
+                "type": "number",
+                "minimum": 0
+              },
+              "connector": {
+                "type": "string"
+              },
+              "length_mm": {
+                "type": "number",
+                "minimum": 0
+              }
             }
           }
         },
         "gauge_table_mA": {
           "type": "object",
-          "propertyNames": { "pattern": "^[0-9]+$" },
-          "additionalProperties": { "type": "number", "minimum": 0 },
+          "propertyNames": {
+            "pattern": "^[0-9]+$"
+          },
+          "additionalProperties": {
+            "type": "number",
+            "minimum": 0
+          },
           "description": "AWG -> maximum current in mA (MOD-6)"
         },
-        "status": { "$ref": "#/$defs/status" }
+        "status": {
+          "$ref": "#/$defs/status"
+        }
       }
     },
-
     "mechanical": {
       "type": "object",
       "properties": {
@@ -236,99 +510,241 @@
           "type": "array",
           "items": {
             "type": "object",
-            "required": ["id"],
+            "required": [
+              "id"
+            ],
             "properties": {
-              "id": { "type": "string", "description": "also the part's label in the assembly tree (MECH-11)" },
-              "process": { "enum": ["fdm", "cnc"], "description": "overrides meta.workflow.mechanical_process for this part" },
-              "material": { "type": "string" },
-              "finish": { "type": "string" },
-              "threads": { "type": "array", "items": { "type": "string" } },
-              "drawing": { "type": "string" },
-              "script": { "type": "string" },
-              "model_id": { "type": "string" }
+              "id": {
+                "type": "string",
+                "description": "also the part's label in the assembly tree (MECH-11)"
+              },
+              "process": {
+                "enum": [
+                  "fdm",
+                  "cnc"
+                ],
+                "description": "overrides meta.workflow.mechanical_process for this part"
+              },
+              "material": {
+                "type": "string"
+              },
+              "finish": {
+                "type": "string"
+              },
+              "threads": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "drawing": {
+                "type": "string"
+              },
+              "script": {
+                "type": "string"
+              },
+              "model_id": {
+                "type": "string"
+              }
             }
           }
         },
-        "assembly_step": { "type": "string" },
-        "status": { "$ref": "#/$defs/status" }
+        "assembly_step": {
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/status"
+        },
+        "assembly": {
+          "type": "string",
+          "description": "the assembly script, e.g. mechanical/src/assembly.py"
+        },
+        "printer": {
+          "type": "string",
+          "description": "FDM: the builder's OrcaSlicer/Bambu Studio 3MF, relative to the project (FDM-15)"
+        },
+        "build_volume_mm": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "nozzle_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "shop_tools_mm": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "description": "CNC: end mill diameters the shop has"
+        }
       }
     },
-
     "firmware": {
       "type": "object",
       "properties": {
-        "platform": { "type": "string" },
-        "framework": { "type": "string" },
-        "files": { "type": "array", "items": { "type": "string" } },
-        "status": { "$ref": "#/$defs/status" }
+        "platform": {
+          "type": "string"
+        },
+        "framework": {
+          "type": "string"
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "status": {
+          "$ref": "#/$defs/status"
+        },
+        "dir": {
+          "type": "string",
+          "description": "the PlatformIO project folder, default firmware"
+        },
+        "env": {
+          "type": "string",
+          "description": "the PlatformIO environment to build"
+        }
       }
     },
-
     "bom": {
       "type": "array",
       "items": {
         "type": "object",
         "properties": {
-          "ref": { "type": "string" },
-          "mpn": { "type": "string" },
-          "qty": { "type": "number", "minimum": 0 },
-          "supplier": { "type": "string" },
-          "url": { "type": "string" },
-          "unit_price_inr": { "type": "number", "minimum": 0 },
-          "stock": { "type": "number", "minimum": 0 },
-          "alt_mpn": { "type": "string" }
+          "ref": {
+            "type": "string"
+          },
+          "mpn": {
+            "type": "string"
+          },
+          "qty": {
+            "type": "number",
+            "minimum": 0
+          },
+          "supplier": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "unit_price_inr": {
+            "type": "number",
+            "minimum": 0
+          },
+          "stock": {
+            "type": "number",
+            "minimum": 0
+          },
+          "alt_mpn": {
+            "type": "string"
+          }
         }
       }
     },
-
     "assembly": {
       "type": "object",
       "properties": {
-        "steps": { "type": "array" },
-        "tools": { "type": "array", "items": { "type": "string" } },
-        "est_time_min": { "type": "number", "minimum": 0 }
+        "steps": {
+          "type": "array"
+        },
+        "tools": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "est_time_min": {
+          "type": "number",
+          "minimum": 0
+        }
       }
     },
-
     "gates": {
       "type": "array",
       "description": "Decisions recorded in the spec itself, such as concept approval. Tool results live in design/gate_log.json.",
       "items": {
         "type": "object",
         "properties": {
-          "stage": { "type": "string" },
-          "check": { "type": "string" },
-          "passed": { "type": "boolean" },
-          "log": { "type": "string" }
+          "stage": {
+            "type": "string"
+          },
+          "check": {
+            "type": "string"
+          },
+          "passed": {
+            "type": "boolean"
+          },
+          "log": {
+            "type": "string"
+          }
         }
       }
     },
-
     "change_requests": {
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["field", "status"],
+        "required": [
+          "field",
+          "status"
+        ],
         "properties": {
-          "from": { "type": "string", "description": "the stage asking" },
-          "field": { "type": "string", "description": "dotted path, e.g. interfaces.pin_map.LED_DATA" },
+          "from": {
+            "type": "string",
+            "description": "the stage asking"
+          },
+          "field": {
+            "type": "string",
+            "description": "dotted path, e.g. interfaces.pin_map.LED_DATA"
+          },
           "proposed": {},
-          "reason": { "type": "string" },
-          "status": { "enum": ["open", "accepted", "rejected", "done"] },
-          "resolution": { "type": "string" }
+          "reason": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "accepted",
+              "rejected",
+              "done"
+            ]
+          },
+          "resolution": {
+            "type": "string"
+          }
         }
       }
     }
   },
-
   "$defs": {
     "workflow": {
       "type": "object",
-      "required": ["mechanical_process", "electronics_mode"],
+      "required": [
+        "mechanical_process",
+        "electronics_mode"
+      ],
       "additionalProperties": false,
       "properties": {
-        "mechanical_process": { "enum": ["fdm", "cnc"] },
-        "electronics_mode": { "enum": ["custom_pcb", "modules"] }
+        "mechanical_process": {
+          "enum": [
+            "fdm",
+            "cnc"
+          ]
+        },
+        "electronics_mode": {
+          "enum": [
+            "custom_pcb",
+            "modules"
+          ]
+        }
       }
     },
     "id": {
@@ -338,11 +754,20 @@
     },
     "requirement": {
       "type": "object",
-      "required": ["id", "text"],
+      "required": [
+        "id",
+        "text"
+      ],
       "properties": {
-        "id": { "$ref": "#/$defs/id" },
-        "text": { "type": "string" },
-        "verify_by": { "type": "string" }
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "text": {
+          "type": "string"
+        },
+        "verify_by": {
+          "type": "string"
+        }
       }
     },
     "signal": {
@@ -357,46 +782,148 @@
     },
     "hole": {
       "type": "object",
-      "required": ["x", "y", "d"],
+      "required": [
+        "x",
+        "y",
+        "d"
+      ],
       "properties": {
-        "x": { "type": "number" },
-        "y": { "type": "number" },
-        "d": { "type": "number", "minimum": 0 }
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "d": {
+          "type": "number",
+          "minimum": 0
+        }
       }
     },
     "pin": {
       "type": "object",
-      "required": ["name", "kind"],
+      "required": [
+        "name",
+        "kind"
+      ],
       "additionalProperties": false,
       "properties": {
-        "name": { "type": "string", "pattern": "^[A-Za-z0-9_+./-]+$" },
-        "kind": { "enum": ["io", "input", "output", "analog_in", "power_in", "power_out", "gnd"] },
-        "v": { "type": "number", "minimum": 0, "description": "logic level, or supply voltage on a power pin" },
-        "max_v": { "type": "number", "minimum": 0, "description": "the most an input tolerates" },
-        "v_range": { "type": "array", "items": { "type": "number", "minimum": 0 }, "minItems": 2, "maxItems": 2 },
-        "strapping": { "type": "boolean" }
+        "name": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_+./-]+$"
+        },
+        "kind": {
+          "enum": [
+            "io",
+            "input",
+            "output",
+            "analog_in",
+            "power_in",
+            "power_out",
+            "gnd"
+          ]
+        },
+        "v": {
+          "type": "number",
+          "minimum": 0,
+          "description": "logic level, or supply voltage on a power pin"
+        },
+        "max_v": {
+          "type": "number",
+          "minimum": 0,
+          "description": "the most an input tolerates"
+        },
+        "v_range": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "strapping": {
+          "type": "boolean"
+        }
       }
     },
     "module": {
       "type": "object",
-      "required": ["id"],
+      "required": [
+        "id"
+      ],
       "properties": {
-        "id": { "type": "string", "pattern": "^[A-Za-z0-9_.-]+$" },
-        "role": { "type": "string" },
-        "name": { "type": "string" },
-        "qty": { "type": "integer", "minimum": 0 },
-        "stock": { "type": "number", "minimum": 0 },
-        "checked_at": { "type": "string" },
-        "url": { "type": "string" },
-        "pinout_url": { "type": "string" },
-        "outline_mm": { "type": "array", "items": { "type": "number", "minimum": 0 } },
-        "holes": { "type": "array", "items": { "$ref": "#/$defs/hole" } },
-        "supply_v": { "type": "array", "items": { "type": "number", "minimum": 0 }, "minItems": 2, "maxItems": 2 },
-        "current_mA": { "type": "number", "minimum": 0 },
-        "step_model": { "type": "string" },
-        "pins": { "type": "array", "items": { "$ref": "#/$defs/pin" } }
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]+$"
+        },
+        "role": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "qty": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "stock": {
+          "type": "number",
+          "minimum": 0
+        },
+        "checked_at": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        },
+        "pinout_url": {
+          "type": "string"
+        },
+        "outline_mm": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "holes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/hole"
+          }
+        },
+        "supply_v": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "current_mA": {
+          "type": "number",
+          "minimum": 0
+        },
+        "step_model": {
+          "type": "string"
+        },
+        "pins": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/pin"
+          }
+        }
       }
     },
-    "status": { "enum": ["todo", "in_progress", "done", "blocked"] }
+    "status": {
+      "enum": [
+        "todo",
+        "in_progress",
+        "done",
+        "blocked"
+      ]
+    }
   }
 }
