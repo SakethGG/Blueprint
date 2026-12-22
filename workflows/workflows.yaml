@@ -181,6 +181,12 @@ firmware:
   rules:
     - rules/firmware/common.md
 
+# Assembly guide: stage 8 in every workflow
+guide:
+  label: Assembly guide
+  rules:
+    - rules/guide/common.md
+
 # Sourcing: stage 7 in every workflow
 sourcing:
   label: Sourcing and BOM
@@ -229,17 +235,18 @@ shared:
       - id: bom_docs
         script: gates/bom_docs.py
         pass: sourcing/BOM.csv and shopping_list.md match spec.bom (SRC-7)
-  # The gates below are run by the stage agent until Phase 4 replaces them
-  # with Blueprint scripts. The agent hands in the exit code and the output.
   8:
     gates:
       - id: guide_complete
-        run: cross-check assembly.steps against the BOM and the renders
-        pass: every BOM line used in a step, every step's parts in the BOM, a render for every step
+        script: gates/guide_complete.py
+        pass: every part, BOM line, screw and wire used, in an order that can be built; warnings on hot and sharp steps; a current render per step; ends with the self-test (GUIDE-1 to GUIDE-8)
   9:
     kicad_mcp:
       operating_mode: readonly   # the reviewer can inspect the board but not change it
     gates:
       - id: traceability
-        run: trace every requirement to design evidence and a passed gate in design/gate_log.json
-        pass: every requirement traced, every gate passed with a log, package complete
+        script: gates/traceability.py
+        pass: every requirement's evidence holds; every stage 1-8 passed and current (R12, R14)
+      - id: package_complete
+        script: gates/package_complete.py
+        pass: every output of the workflow is in the package; the README has its known limitations

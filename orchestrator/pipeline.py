@@ -70,10 +70,11 @@ STAGES: tuple[Stage, ...] = (
     Stage("8", "Assembly guide", needs=("4c", "7"),
           depends_on=("meta.workflow", "mechanical", "bom", "wiring.harness", "firmware"),
           writes=("assembly",),
-          packs=("mechanical", "electronics", "firmware"), commands=("cad",)),
+          packs=("mechanical", "electronics", "firmware", "guide"), commands=("cad",)),
     Stage("9", "Package and review", needs=("8",),
           depends_on=("meta", "requirements", "architecture", "interfaces", "electronics", "pcb", "wiring",
                       "mechanical", "firmware", "bom", "assembly"),
+          writes=("traceability",),
           packs=("mechanical", "electronics")),
 )
 
