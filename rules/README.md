@@ -12,6 +12,8 @@ rules/
     common.md        every electronics design
     custom_pcb.md    a custom PCB designed in KiCad
     modules.md       off-the-shelf modules and a wiring harness, no custom PCB
+  firmware/
+    common.md        the firmware, in every workflow
 ```
 
 ## Which rules an agent gets

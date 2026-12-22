@@ -21,6 +21,7 @@ Modules trade size and neatness for **low cost, low risk and no PCB order**. The
 - **MOD-8. Lengths come from the CAD.** Harness lengths are measured along the routes in the assembly, plus slack for opening the case. Mechanical adds cable guides along those routes.
 - **MOD-9. Mount by the module's own holes.** Modules sit on standoffs or bosses at their mounting holes. Hot glue or tape is never the primary mount.
 - **MOD-10. Soldering matches the builder.** If the builder can't solder, choose modules with pre-soldered headers and connectors only. Otherwise limit soldering to headers and wire-to-pad joints.
+- **MOD-11. The wiring documents are generated.** `harness.csv`, `wiring_diagram.svg` and `modules.md` come from `spec.wiring` through `python -m generators.wiring_docs`. Change the spec and regenerate; never edit the documents by hand, so they can't disagree with the wiring the gates checked.
 
 ## Gates
 
@@ -30,13 +31,16 @@ Modules trade size and neatness for **low cost, low risk and no PCB order**. The
 | 4a | Pins and levels | Gate script over `spec.wiring` and `pin_map` | No pin used twice; no strapping or boot pin misused (ELEC-6); every connection passes the logic-level check (ELEC-3) |
 | 4a | Power | Gate script over `power_budget` | Every rail has 30% margin or more at peak |
 | 5 | Wiring complete | Gate script over `spec.wiring.harness` | Every `pin_map` signal is wired end to end exactly once; every wire's current is within its gauge (MOD-6) |
+| 5 | Wiring documents | `gates/wiring_docs.py` | The three documents below match `spec.wiring` (MOD-11) |
 | 5 | Wiring diagram (optional) | KiCAD-MCP-Server `run_erc` on a schematic with module symbols | Zero ERC errors, when the diagram is drawn in KiCad |
 
 ## Outputs (stage 5)
 
-- `electronics/wiring_diagram.pdf`: every module and wire, colour-coded, drawn with KiCAD-MCP-Server's schematic tools (export with `export_schematic_pdf`) or as SVG.
-- `electronics/harness.csv`: from, to, signal, wire colour, gauge, length and connector per wire.
-- `electronics/modules.md`: each module, why it was chosen, and its pinout link.
+All three are generated from the spec (MOD-11):
+
+- `electronics/wiring_diagram.svg`: every module and wire, colour-coded, wire numbers matching the harness list. A KiCad schematic drawn with KiCAD-MCP-Server is optional, on top.
+- `electronics/harness.csv`: from, to, signal, wire colour, gauge, current, length and connector per wire.
+- `electronics/modules.md`: each module, its listing and its pinout source.
 
 ## Your rules
 
