@@ -15,6 +15,11 @@ tool's own output as evidence (R14):
 
 A required external gate with no result keeps the stage NOT CHECKED.
 
+A script gate that came back NOT CHECKED because something has to be looked at
+by a person (a shop page that blocks automated checks) can be confirmed by
+the user with --confirmed ID=NOTE. It never overrides a FAILED gate, and the
+log records it as the user's check, not the tool's.
+
 Exit code: the worst gate (1 FAILED over 3 NOT CHECKED over 0).
 Needs PyYAML (pip install pyyaml); the gates themselves need only Python.
 """
@@ -60,7 +65,14 @@ def gates_for(wf_file: dict, spec: dict, stage: str) -> list[tuple[str, dict]]:
     if not out:
         return []
     every = ((wf_file.get("shared") or {}).get("every_stage") or {}).get("gates") or []
-    return [("shared", g) for g in every] + out
+    seen: set[tuple] = set()
+    unique = []
+    for source, g in [("shared", g) for g in every] + out:
+        key = (g.get("id"), g.get("script") or g.get("tool") or g.get("run"))
+        if key not in seen:  # a gate both processes list (mech_interfaces) runs once
+            seen.add(key)
+            unique.append((source, g))
+    return unique
 
 
 def _own_gates(wf_file: dict, spec: dict, stage: str) -> list[tuple[str, dict]]:
@@ -106,6 +118,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--no-log", action="store_true", help="do not write the gate log")
     ap.add_argument("--external", action="append", default=[], metavar="ID=EXIT[:LOG]",
                     help="result of an external gate: its exit code and the file holding the tool's output")
+    ap.add_argument("--confirmed", action="append", default=[], metavar="ID=NOTE",
+                    help="the user checked a NOT CHECKED script gate by hand; never overrides FAILED")
     args = ap.parse_args(argv)
 
     spec_path = Path(args.spec).resolve()
@@ -133,6 +147,7 @@ def main(argv: list[str] | None = None) -> int:
                 return USAGE
         external[gid] = (int(code), evidence)
 
+    confirmed = dict(item.partition("=")[::2] for item in args.confirmed)
     selected = gates_for(wf_file, spec, args.stage)
     if not selected:
         print(f"stage {args.stage}: no gates for workflow {workflow(spec)}")
@@ -147,19 +162,30 @@ def main(argv: list[str] | None = None) -> int:
             extra = ["--offline"] if args.offline and "module_listings" in gate["script"] else []
             res = run_script(gate["script"], spec_path, project, extra)
             status = res["status"]
+            confirmation = None
+            if gid in confirmed:
+                if status == UNDECIDED:
+                    confirmation = confirmed[gid]
+                    status = PASS
+                else:
+                    print(f"      note: {gid} is {VERDICT.get(status, status)}; a confirmation only settles NOT CHECKED")
             optional = bool(gate.get("optional"))
             if not optional:
                 worst = max(worst, status, key=lambda s: {PASS: 0, UNDECIDED: 1, FAIL: 2, USAGE: 3}.get(s, 3))
-            print(f"  {VERDICT.get(status, status):<12} {gid:<18} {gate['script']}"
+            label = "CONFIRMED" if confirmation else VERDICT.get(status, status)
+            print(f"  {label:<12} {gid:<18} {gate['script']}"
                   f"{'  (optional)' if optional else ''}  {res.get('errors', 0)} error(s), {res.get('warnings', 0)} warning(s)")
             for f in res.get("findings", []):
                 if f["severity"] in ("error", "unverified"):
                     print(f"      {f['severity']}: {f['rule']} {f['message']}")
             if res.get("error"):
                 print(f"      {res['error']}")
-            entries.append({"time": now, "stage": args.stage, "gate": gid, "source": source, "script": gate["script"],
-                            "status": status, "verdict": VERDICT.get(status, str(status)), "pass_when": gate.get("pass"),
-                            "result": res})
+            entry = {"time": now, "stage": args.stage, "gate": gid, "source": source, "script": gate["script"],
+                     "status": status, "verdict": "CONFIRMED BY USER" if confirmation else VERDICT.get(status, str(status)),
+                     "pass_when": gate.get("pass"), "result": res}
+            if confirmation:
+                entry["confirmed_by_user"] = confirmation
+            entries.append(entry)
         else:
             how = gate.get("tool") or gate.get("run") or "?"
             optional = bool(gate.get("optional"))

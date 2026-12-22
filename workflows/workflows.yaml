@@ -38,11 +38,18 @@ mechanical_process:
       - thirdparty/text-to-cad/skills/fea/SKILL.md          # load-bearing parts only (MECH-13)
     gates:
       4b:
+        - id: mech_interfaces
+          script: gates/mech_interfaces.py
+          pass: mechanical/src/interfaces.py matches the spec (MECH-3)
         - id: fdm_dfm
-          run: cad model dfm "$ID" --process printing --technology fdm --material "$MATERIAL"
-          pass: exit code 0 and last line OK
+          script: gates/fdm_dfm.py    # runs cad run + cad model dfm --process printing --technology fdm per part
+          pass: every printed part builds and its check is OK
+        - id: mech_envelope
+          script: gates/mech_envelope.py
+          pass: the assembly fits requirements.constraints.max_size_mm (MECH-14)
         - id: fdm_slice
           run: OrcaSlicer CLI with the builder's presets (print3d skill)
+          optional: true          # required once the builder's presets are known (FDM-15)
           pass: G-code written, no unplanned supports; skipped and logged when no presets exist
       6:
         - id: interference
@@ -65,9 +72,15 @@ mechanical_process:
       - thirdparty/text-to-cad/skills/fea/SKILL.md
     gates:
       4b:
+        - id: mech_interfaces
+          script: gates/mech_interfaces.py
+          pass: mechanical/src/interfaces.py matches the spec (MECH-3)
         - id: cnc_dfm
-          run: cad model dfm "$ID" --process cnc --material "$MATERIAL" --axes 3 --tools "$SHOP_TOOLS"
-          pass: exit code 0 and last line OK; warnings fixed or explained
+          script: gates/cnc_dfm.py    # runs cad run + cad model dfm --process cnc --axes 3 per part
+          pass: every machined part builds and its check is OK; warnings fixed or explained
+        - id: mech_envelope
+          script: gates/mech_envelope.py
+          pass: the assembly fits requirements.constraints.max_size_mm (MECH-14)
         - id: cnc_drawing
           script: gates/cnc_drawings.py
           pass: a PDF drawing per CNC part with material, finish, tolerance and thread callouts
@@ -151,11 +164,22 @@ electronics_mode:
           - id: wiring_complete
             script: gates/wiring_complete.py
             pass: every pin_map signal wired once; wire current within gauge
+          - id: wiring_docs
+            script: gates/wiring_docs.py
+            pass: harness.csv, wiring_diagram.svg and modules.md match spec.wiring (MOD-11)
           - id: wiring_erc
             tool: run_erc
             optional: true
             pass: zero ERC errors when the diagram is drawn in KiCad
-    outputs: [electronics/wiring_diagram.pdf, electronics/harness.csv, electronics/modules.md]
+    outputs: [electronics/wiring_diagram.svg, electronics/harness.csv, electronics/modules.md]
+
+# ---------------------------------------------------------------------------
+# Firmware: stage 4c in every workflow, and the flashing steps of stage 8
+# ---------------------------------------------------------------------------
+firmware:
+  label: PlatformIO firmware
+  rules:
+    - rules/firmware/common.md
 
 # ---------------------------------------------------------------------------
 # Stages that run the same way in every workflow, with tool limits
@@ -179,17 +203,20 @@ shared:
       - id: power_budget
         script: gates/power_budget.py
         pass: every rail has >= 30% margin at peak
-  # The gates below are run by the stage agent until Phases 3-4 replace them
-  # with Blueprint scripts. The agent hands in the exit code and the output.
   4c:
     gates:
+      - id: firmware_pins
+        script: gates/firmware_pins.py
+        pass: firmware/include/pins.h matches interfaces.pin_map (FW-1)
       - id: firmware_build
-        run: pio run (in firmware/)
-        pass: exit code 0, zero errors and zero warnings
+        script: gates/firmware_build.py   # runs pio run -t clean, then pio run
+        pass: exit code 0, zero errors and zero warnings in the project's own code (FW-3)
       - id: firmware_sim
         run: Wokwi simulation of the self-test
         optional: true
         pass: self-test passes where Wokwi supports the MCU
+  # The gates below are run by the stage agent until Phases 3-4 replace them
+  # with Blueprint scripts. The agent hands in the exit code and the output.
   7:
     gates:
       - id: bom_live

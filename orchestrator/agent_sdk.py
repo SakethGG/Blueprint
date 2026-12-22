@@ -26,7 +26,8 @@ DEFAULT_MODEL = "claude-opus-5-5"
 DEFAULT_MAX_TURNS = 200
 
 BASE_TOOLS = ["Read", "Write", "Edit", "Glob", "Grep", "TodoWrite",
-              "Bash(python -m gates.*)", "Bash(python3 -m gates.*)", "Bash(mkdir *)", "Bash(ls *)"]
+              "Bash(python -m gates.*)", "Bash(python3 -m gates.*)",
+              "Bash(python -m generators.*)", "Bash(python3 -m generators.*)", "Bash(mkdir *)", "Bash(ls *)"]
 COMMAND_TOOLS = {
     "cad": ["Bash(cad *)"],
     "pio": ["Bash(pio *)", "Bash(platformio *)"],
