@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#114aba">
   <title>Blueprint — Describe it. Build it.</title>
-  <meta name="description" content="Explore how Blueprint turns an everyday idea into a plan for a device you can build. See an example and start your own project brief.">
+  <meta name="description" content="Blueprint is a free, open roadmap your own AI coding agent follows to turn an everyday idea into a device you can build. See an example and start your own project brief.">
   <link rel="icon" href="mark.svg">
   <link rel="stylesheet" href="style.css">
   <script src="drawings.js" defer></script>
@@ -38,9 +38,9 @@
 
     <section class="wrap hero" aria-label="Welcome">
       <div class="intro">
-        <div class="eyebrow"><i></i> AI-powered hardware design</div>
+        <div class="eyebrow"><i></i> A hardware roadmap for your AI agent</div>
         <h1>Describe it.<br><span>Build it.<svg viewBox="0 0 377 24" preserveAspectRatio="none" aria-hidden="true"><path fill="currentColor" stroke="none" d="M2 18 Q103 -5 273 4 Q335 7 376 17 Q369 18 351 16 Q280 7 214 10 Q302 10 335 16 Q198 6 14 23 Q4 24 2 18Z"/></svg></span></h1>
-        <p>Tell Blueprint what you want to make. It helps you design your device, choose the parts, and put it together step by step.</p>
+        <p>Describe your device to the AI coding agent you already use. Blueprint gives it the steps, the design rules, and real checks, so it can design the device, choose the parts, and write your build guide.</p>
         <div class="actions">
           <button class="btn start">Start a project <svg><use href="#arrow"/></svg></button>
           <a class="btn outline" id="demo" href="#how">
@@ -65,10 +65,10 @@
     <div>
       <h2>How it works</h2>
       <div class="steps">
-        <h3><button aria-expanded="true" aria-controls="step1"><span>01</span>Share your idea</button></h3>
-        <p id="step1">Describe what you want your device to do. Include where you’ll use it, how much you’d like to spend, and what tools you have.</p>
+        <h3><button aria-expanded="true" aria-controls="step1"><span>01</span>Tell your agent</button></h3>
+        <p id="step1">Open Claude Code, Codex, or another coding agent in the Blueprint folder. Describe what you want your device to do, where you’ll use it, how much you’d like to spend, and what tools you have.</p>
         <h3><button aria-expanded="false" aria-controls="step2"><span>02</span>Review the plan</button></h3>
-        <p id="step2" hidden>Blueprint suggests parts and shows how they fit together. Ask for changes or approve the design before moving on.</p>
+        <p id="step2" hidden>Your agent follows Blueprint’s stages, picks parts, and shows how they fit together. Real tools check each stage. Ask for changes or approve the design before moving on.</p>
         <h3><button aria-expanded="false" aria-controls="step3"><span>03</span>Build it yourself</button></h3>
         <p id="step3" hidden>Order the parts, make the case, and follow the guide to connect everything. Load the software and run a quick test.</p>
       </div>
@@ -139,8 +139,16 @@
     <h2>FAQ</h2>
     <div>
       <details>
+        <summary>Does Blueprint design the device for me?</summary>
+        <p>No. Your own AI agent does the design work on your computer. Blueprint is the roadmap it follows: the stages, the design rules, and the checks. Blueprint runs no AI, stores no designs, and needs no account.</p>
+      </details>
+      <details>
+        <summary>Which AI agents work with it?</summary>
+        <p>Any coding agent that can read files and run commands, such as Claude Code, Codex, Gemini CLI, or Cursor. Open it in the Blueprint folder and ask it to follow AGENTS.md. Your projects stay in that folder on your computer.</p>
+      </details>
+      <details>
         <summary>Can I make my own device today?</summary>
-        <p>You can write and download a project brief here. Blueprint’s design tools run separately on a computer and are still in development. The desk weather station is the first worked example. The timer and speaker are ideas for future builds.</p>
+        <p>You can write a project brief here and give it to your agent. The roadmap is still in development. The desk weather station is the first worked example. The timer and speaker are ideas for future builds.</p>
       </details>
       <details>
         <summary>Do I need engineering experience?</summary>
@@ -152,7 +160,7 @@
       </details>
       <details>
         <summary>How much does it cost?</summary>
-        <p>You can explore the example and save your brief for free. Your build cost depends on the parts, tools, printing, and delivery. Running the optional AI tools on your computer may also incur charges.</p>
+        <p>Blueprint is free. Your AI agent’s provider bills you for its usage. Your build cost depends on the parts, tools, printing, and delivery.</p>
       </details>
     </div>
   </section>
@@ -168,7 +176,7 @@
   <div class="eyebrow"><i></i> Project brief</div>
   <h2 id="title">What do you want to make?</h2>
   <form>
-    <p>Write a short plan you can save and share with a builder. Your answers stay in this browser.</p>
+    <p>Write a short plan to give your AI agent or share with a builder. Your answers stay in this browser.</p>
     <label for="idea">My idea</label>
     <textarea id="idea" rows="4" maxlength="2000" placeholder="I want a little device that…" required></textarea>
     <button type="button" id="suggest"></button>
@@ -179,7 +187,7 @@
     <button class="btn">Review my brief <svg><use href="#arrow"/></svg></button>
   </form>
   <div id="review" hidden>
-    <p>Save this file to share with a builder or use it as the starting idea for Blueprint’s <a href="https://github.com/SakethGG/Blueprint/tree/main/orchestrator" target="_blank" rel="noopener">design tools</a>.</p>
+    <p>Save this file and give it to your AI coding agent in the Blueprint folder with “Follow AGENTS.md”. <a href="https://github.com/SakethGG/Blueprint/blob/main/AGENTS.md" target="_blank" rel="noopener">See how agents use it</a>.</p>
     <div id="brief"></div>
     <div class="actions">
       <a class="btn" download="blueprint-idea.md" id="download">Download brief <svg><use href="#arrow"/></svg></a>

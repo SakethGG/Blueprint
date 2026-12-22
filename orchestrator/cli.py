@@ -11,8 +11,11 @@
   cr list|accept|reject      resolve change requests
   confirm --stage S --gate G record that you checked a NOT CHECKED gate by hand
   reset --stage S            allow 3 more attempts after a person has looked
-  run                        run stage agents with the Claude Agent SDK until a
-                             person is needed
+  run                        optional: run stage agents with the Claude Agent SDK
+                             until a person is needed
+
+Blueprint runs no model itself. Your own coding agent (or you) does each stage:
+see AGENTS.md for the loop an agent follows.
 
 Exit codes: 0 done, 1 the stage failed, 2 usage error, 3 not proven yet.
 """
@@ -617,7 +620,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--stage", required=True, choices=pipeline.ORDER)
     p.set_defaults(fn=cmd_reset)
 
-    p = project_cmd("run", "run stage agents with the Claude Agent SDK")
+    p = project_cmd("run", "optional: run stage agents with the Claude Agent SDK")
     p.add_argument("--until", choices=pipeline.ORDER, help="stop once this stage passes")
     p.add_argument("--parallel", action="store_true", help="run 4a, 4b and 4c at the same time")
     p.add_argument("--model", default="claude-opus-5-5")
