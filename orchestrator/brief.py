@@ -59,8 +59,8 @@ def processes(spec: dict) -> list[str]:
 
 def options_for(wf_file: dict, spec: dict, family: str) -> list[tuple[str, dict]]:
     """(option, entry) for each workflow option of a pack family in use."""
-    if family == "firmware":
-        return [("firmware", wf_file.get("firmware") or {})]
+    if family in ("firmware", "sourcing"):
+        return [(family, wf_file.get(family) or {})]
     if family == "mechanical":
         table = wf_file.get("mechanical_process") or {}
         return [(p, table.get(p) or {}) for p in processes(spec)]

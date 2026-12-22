@@ -36,6 +36,7 @@ from gates.common import FAIL, PASS, UNDECIDED, USAGE, VERDICT, SpecError, load_
 
 REPO = Path(__file__).resolve().parent.parent
 DEFAULT_WORKFLOWS = REPO / "workflows" / "workflows.yaml"
+OFFLINE_GATES = {"module_listings", "bom_complete"}  # gates that open URLs take --offline
 
 
 def load_workflows(path: Path) -> dict:
@@ -159,7 +160,7 @@ def main(argv: list[str] | None = None) -> int:
     for source, gate in selected:
         gid = gate.get("id", "?")
         if gate.get("script"):
-            extra = ["--offline"] if args.offline and "module_listings" in gate["script"] else []
+            extra = ["--offline"] if args.offline and Path(gate["script"]).stem in OFFLINE_GATES else []
             res = run_script(gate["script"], spec_path, project, extra)
             status = res["status"]
             confirmation = None

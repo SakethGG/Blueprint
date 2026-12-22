@@ -52,9 +52,9 @@ mechanical_process:
           optional: true          # required once the builder's presets are known (FDM-15)
           pass: G-code written, no unplanned supports; skipped and logged when no presets exist
       6:
-        - id: interference
-          run: cad model interference "$ASSEMBLY_ID"
-          pass: no interfering pairs
+        - id: fit_check
+          script: gates/fit_check.py   # cad run fit_check.py, then cad model interference
+          pass: no module collides with the case or another module, or sits within its clearance; every opening clear (MECH-15)
     outputs: [mechanical/stl/, mechanical/3mf/, mechanical/step/, mechanical/print_settings.md]
     sourcing: [filament grams from slicer, heat-set inserts, screws]
     guide_hazards: [hot soldering iron for heat-set inserts]
@@ -85,9 +85,9 @@ mechanical_process:
           script: gates/cnc_drawings.py
           pass: a PDF drawing per CNC part with material, finish, tolerance and thread callouts
       6:
-        - id: interference
-          run: cad model interference "$ASSEMBLY_ID"
-          pass: no interfering pairs
+        - id: fit_check
+          script: gates/fit_check.py   # cad run fit_check.py, then cad model interference
+          pass: no module collides with the case or another module, or sits within its clearance; every opening clear (MECH-15)
     outputs: [mechanical/step/, mechanical/drawings/, mechanical/cnc_notes.md]
     sourcing: [machining quote per part (STEP + PDF), screws]
     guide_hazards: [sharp edges and burrs]
@@ -181,6 +181,12 @@ firmware:
   rules:
     - rules/firmware/common.md
 
+# Sourcing: stage 7 in every workflow
+sourcing:
+  label: Sourcing and BOM
+  rules:
+    - rules/sourcing/common.md
+
 # ---------------------------------------------------------------------------
 # Stages that run the same way in every workflow, with tool limits
 # ---------------------------------------------------------------------------
@@ -215,13 +221,16 @@ shared:
         run: Wokwi simulation of the self-test
         optional: true
         pass: self-test passes where Wokwi supports the MCU
-  # The gates below are run by the stage agent until Phases 3-4 replace them
-  # with Blueprint scripts. The agent hands in the exit code and the output.
   7:
     gates:
-      - id: bom_live
-        run: re-check every BOM line live (stock, price, link)
-        pass: every line has stock >= qty, a working link and a price; total within budget or the overrun flagged
+      - id: bom_complete
+        script: gates/bom_complete.py
+        pass: the BOM covers the whole build; every line live, priced, in stock, with a second source; within budget (SRC-1 to SRC-5)
+      - id: bom_docs
+        script: gates/bom_docs.py
+        pass: sourcing/BOM.csv and shopping_list.md match spec.bom (SRC-7)
+  # The gates below are run by the stage agent until Phase 4 replaces them
+  # with Blueprint scripts. The agent hands in the exit code and the output.
   8:
     gates:
       - id: guide_complete
