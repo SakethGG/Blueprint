@@ -9,3 +9,5 @@ examples/*/design/run_state.json
 examples/*/design/briefs/
 examples/*/design/external/
 examples/*/package/
+# your own projects, made with `python -m orchestrator init projects/<name>`
+projects/
