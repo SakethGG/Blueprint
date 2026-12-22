@@ -544,7 +544,8 @@ class TestRunner(unittest.TestCase):
             self.assertEqual(main(["--spec", str(spec), "--stage", "2"]), PASS)
             self.assertEqual(main(["--spec", str(spec), "--stage", "5"]), PASS)
             log = json.loads((tmp / "proj" / "design" / "gate_log.json").read_text())
-            self.assertEqual([e["gate"] for e in log], ["spec_schema", "coverage", "power_budget", "spec_schema",
+            self.assertEqual([e["gate"] for e in log], ["spec_schema", "coverage", "power_budget", "workflow_fit",
+                                                        "feasibility", "concept_current", "spec_schema",
                                                         "wiring_complete", "wiring_docs", "wiring_erc"])
             self.assertEqual(log[-1]["verdict"], "PENDING")  # optional, so stage 5 still passes
             # an external gate (a tool the agent runs): pending means NOT CHECKED, never PASSED

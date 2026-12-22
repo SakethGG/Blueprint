@@ -96,10 +96,18 @@ class Walkthrough(unittest.TestCase):
     def stage(self, sid: str, *paths: str, check_args: tuple = ()) -> int:
         self.assertEqual(self.p("brief", "--stage", sid), PASS)
         self.put(*paths)
+        if sid == "2":
+            self.write_concept()
         return self.p("check", "--stage", sid, *check_args)
 
+    def write_concept(self) -> None:
+        """The architect writes the concept the user approves (generators.concept_docs)."""
+        from generators import concept_docs
+        from generators.common import write
+        write(self.project, concept_docs.generate(self.spec()))
+
     def through_approval(self) -> None:
-        self.assertEqual(self.stage("1", "meta", "requirements", "assumptions"), PASS)
+        self.assertEqual(self.stage("1", "meta", "requirements", "assumptions", "intake"), PASS)
         self.assertEqual(self.stage("2", "architecture", "interfaces"), PASS)
         self.assertEqual(self.p("approve", "--note", "go"), PASS)
 
@@ -117,7 +125,7 @@ class Walkthrough(unittest.TestCase):
         self.assertEqual(self.p("approve", "--note", "ok"), USAGE)
 
     def test_happy_path_to_parallel_stages(self):
-        self.assertEqual(self.stage("1", "meta", "requirements", "assumptions"), PASS)
+        self.assertEqual(self.stage("1", "meta", "requirements", "assumptions", "intake"), PASS)
         self.assertEqual(self.status()["2"], "ready")
         self.assertEqual(self.stage("2", "architecture", "interfaces"), PASS)
         self.assertEqual(self.status()["3"], "awaiting_approval")
@@ -168,7 +176,7 @@ class Walkthrough(unittest.TestCase):
             del spec["requirements"]["functional"][0]["verify_by"]
         for attempt in range(3):
             self.assertEqual(self.p("brief", "--stage", "1"), PASS)
-            self.put("meta", "requirements", "assumptions")
+            self.put("meta", "requirements", "assumptions", "intake")
             self.edit(no_verify)
             self.assertEqual(self.p("check", "--stage", "1"), FAIL)
         self.assertEqual(self.status()["1"], "needs_user")
@@ -189,6 +197,7 @@ class Walkthrough(unittest.TestCase):
         self.assertEqual(st["3"], "waiting")
         self.assertEqual(st["4a"], "waiting")
         self.assertEqual(self.p("brief", "--stage", "2"), PASS)
+        self.write_concept()
         self.assertEqual(self.p("check", "--stage", "2"), PASS)
         self.assertEqual(self.status()["3"], "awaiting_approval")  # the user sees the change
 
@@ -207,7 +216,7 @@ class Walkthrough(unittest.TestCase):
         self.assertEqual(st["3"], "waiting")
 
     def test_change_at_approval_reopens_architect(self):
-        self.assertEqual(self.stage("1", "meta", "requirements", "assumptions"), PASS)
+        self.assertEqual(self.stage("1", "meta", "requirements", "assumptions", "intake"), PASS)
         self.assertEqual(self.stage("2", "architecture", "interfaces"), PASS)
         self.assertEqual(self.p("change", "--note", "Use a bigger screen"), PASS)
         self.assertEqual(self.status()["2"], "repair")
