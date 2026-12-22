@@ -304,7 +304,7 @@
         },
         "placements": {
           "type": "object",
-          "description": "modules mode: where each module sits in the enclosure. mm from the enclosure's inside floor centre, +x right, +y back, +z up; rot_deg about z.",
+          "description": "modules mode: where each module sits. x, y of the module's centre from the enclosure's centre (+x right, +y back); z the height of its underside above the enclosure's outer bottom; rot_deg about z.",
           "propertyNames": {
             "pattern": "^[A-Za-z0-9_.-]+$"
           },
@@ -330,7 +330,7 @@
               },
               "z": {
                 "type": "number",
-                "description": "height of the module's underside"
+                "description": "height of the module's underside above the enclosure's outer bottom"
               },
               "rot_deg": {
                 "type": "number"
@@ -583,6 +583,29 @@
             "exclusiveMinimum": 0
           },
           "description": "CNC: end mill diameters the shop has"
+        },
+        "hardware": {
+          "type": "array",
+          "description": "screws, inserts and other hardware the build needs (stage 4b); the BOM covers each (SRC-1)",
+          "items": {
+            "type": "object",
+            "required": [
+              "item",
+              "qty"
+            ],
+            "properties": {
+              "item": {
+                "type": "string"
+              },
+              "qty": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "for": {
+                "type": "string"
+              }
+            }
+          }
         }
       }
     },
@@ -637,7 +660,8 @@
           },
           "unit_price_inr": {
             "type": "number",
-            "minimum": 0
+            "minimum": 0,
+            "description": "price per pack, including tax, from the live listing (SRC-3)"
           },
           "stock": {
             "type": "number",
@@ -645,6 +669,31 @@
           },
           "alt_mpn": {
             "type": "string"
+          },
+          "item": {
+            "type": "string"
+          },
+          "pack_qty": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "items per pack; qty is packs to order"
+          },
+          "checked_at": {
+            "type": "string"
+          },
+          "alt_url": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "covers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^(module|hardware|filament|machining):.+$|^(harness|pcb)$"
+            },
+            "description": "what the line buys: module:<id>, hardware:<item>, filament:<material>, machining:<part>, harness, pcb (SRC-1)"
           }
         }
       }
@@ -914,6 +963,20 @@
           "items": {
             "$ref": "#/$defs/pin"
           }
+        },
+        "bodies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/box"
+          },
+          "description": "what the module occupies: board, parts, wiring under its headers (stage 6)"
+        },
+        "access": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/box"
+          },
+          "description": "space that must stay clear of the case: a plug's path, a display's view (MECH-10)"
         }
       }
     },
@@ -924,6 +987,51 @@
         "done",
         "blocked"
       ]
+    },
+    "box": {
+      "type": "object",
+      "required": [
+        "name",
+        "x",
+        "y",
+        "w",
+        "d",
+        "z0",
+        "z1"
+      ],
+      "additionalProperties": false,
+      "description": "a box in module coordinates: x, y from the PCB's bottom-left corner, z from its underside (negative is below)",
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "w": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "d": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "z0": {
+          "type": "number"
+        },
+        "z1": {
+          "type": "number"
+        },
+        "grow": {
+          "type": "number",
+          "minimum": 0,
+          "description": "clearance added on every side in x and y (FDM-10)"
+        }
+      }
     }
   }
 }
