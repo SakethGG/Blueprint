@@ -1,5 +1,11 @@
 # Blueprint
 
+<p align="center">
+  <img src="docs/images/hero.svg" alt="You describe an idea in plain words, such as a little weather station for your desk. Blueprint's agents design it and real tools check every stage. You get a kit: a printed case, electronics, firmware, a parts list and a step-by-step build guide." width="100%">
+</p>
+
+<p align="center"><a href="https://sakethgg.github.io/Blueprint/"><b>Visit the website</b></a> · <a href="examples/esp32-sensor-node/README.md">See the reference build</a> · <a href="examples/esp32-sensor-node/guide/assembly_guide.md">Read a generated build guide</a></p>
+
 **Blueprint turns a plain-language product idea into a kit someone can order and build.** You describe a device. Blueprint produces the mechanical CAD, the electronics (a custom PCB or off-the-shelf modules), firmware, a sourced bill of materials and an IKEA-style assembly guide.
 
 It is an agentic system: an orchestrator runs a team of specialist agents, each working like a senior mechatronics engineer. Every design is written as code and every stage is proven by a tool (ERC, DRC, slicing, compiling, interference checks), never by the model's own opinion.
@@ -24,9 +30,19 @@ By default Blueprint assumes the builder has a home FDM 3D printer, a basic sold
 | BOM | Every line has a live, orderable source and an alternative |
 | Assembly guide | Illustrated, one action per step, ending with flashing and the self-test |
 
+These renders come from the reference build's guide. Each one is drawn from the CAD model, one per step:
+
+| Step 1: print the two case parts | Step 14: lay the dev board on its supports | Step 15: close the lid |
+|:---:|:---:|:---:|
+| ![Exploded view of the printed case and its lid](examples/esp32-sensor-node/guide/renders/S1.png) | ![The ESP32 dev board and sensor sitting inside the open case](examples/esp32-sensor-node/guide/renders/S14.png) | ![The closed case with the display showing through the lid](examples/esp32-sensor-node/guide/renders/S15.png) |
+
 ---
 
 ## Workflows: choose how it gets built
+
+<p align="center">
+  <img src="docs/images/workflows.svg" alt="A two by two grid. Rows: 3D printed or CNC machined parts. Columns: a custom PCB or off-the-shelf modules. A printed case with modules is the reference build and the easiest first build." width="100%">
+</p>
 
 Every project makes two choices at intake. Each option has its own rule pack, gates and outputs, so a machined part is designed with machining thinking and a module build with module thinking.
 
@@ -125,6 +141,10 @@ Full prompts for every stage are in [`prompts/agents.md`](prompts/agents.md).
 ---
 
 ## Verification gates
+
+<p align="center">
+  <img src="docs/images/gates.svg" alt="A stage hands its work to a gate: a real tool such as a DFM check, an interference check, ERC, DRC or a firmware build. On pass the next stage starts. On fail the log goes back, the stage fixes only what it names, and after three tries the user is asked." width="100%">
+</p>
 
 Every gate is a script that returns pass or fail with a log. **The LLM never grades its own work.** Blueprint's own gates are in [`gates/`](gates/README.md); run a stage's gates with `python -m gates.run --spec <project>/design/design_spec.json --stage <id>`, or let the [orchestrator](orchestrator/README.md) run them with `python -m orchestrator check`.
 
@@ -300,6 +320,9 @@ thirdparty/                        upstream engines (gitignored, not committed)
 docs/
   pipeline.png, pipeline.svg       pipeline diagram
   make_pipeline.py                 script that draws the diagram
+  images/                          README illustrations (hero, workflows, gates)
+  make_readme_images.py            script that draws them
+site/                              the website, deployed to GitHub Pages by .github/workflows/pages.yml
 prompts/
   master_prompt.md                 project description + hard rules (orchestrator system prompt)
   agents.md                        per-stage agent prompts
