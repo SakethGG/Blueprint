@@ -8,6 +8,7 @@
   change --note TEXT         the user asks for changes at stage 3 (reopens stage 2)
   set-workflow               change mechanical_process / electronics_mode
   cr list|accept|reject      resolve change requests
+  confirm --stage S --gate G record that you checked a NOT CHECKED gate by hand
   reset --stage S            allow 3 more attempts after a person has looked
   run                        run stage agents with the Claude Agent SDK until a
                              person is needed
@@ -31,6 +32,7 @@ from orchestrator import pipeline
 from orchestrator.state import MAX_ATTEMPTS, RunState, now
 
 REPO = Path(__file__).resolve().parent.parent
+PRESETS = REPO / "presets"
 
 STATUS_MARK = {"passed": "✓", "stale": "↻", "ready": "·", "running": "▶", "repair": "✗", "unproven": "?",
                "needs_user": "!", "awaiting_approval": "!", "waiting": " "}
@@ -176,6 +178,8 @@ def do_check(project: Path, st: RunState, sid: str, external: list[str] | None =
            "--stage", sid, "--workflows", str(workflows)]
     for e in externals(project, sid, external or []):
         cmd += ["--external", e]
+    for gid, note in (rec.get("confirmations") or {}).items():
+        cmd += ["--confirmed", f"{gid}={note}"]
     if offline:
         cmd.append("--offline")
     proc = subprocess.run(cmd, cwd=REPO, capture_output=True, text=True)
@@ -212,16 +216,48 @@ def cmd_init(args: argparse.Namespace) -> int:
     project = Path(args.dir).resolve()
     if spec_path(project).exists():
         raise UsageError(f"{spec_path(project)} already exists")
+    (project / "design").mkdir(parents=True, exist_ok=True)
+    if args.preset:
+        return init_from_preset(project, args)
     idea = Path(args.idea_file).read_text() if args.idea_file else args.idea
     if not idea or not idea.strip():
-        raise UsageError("give the idea with --idea or --idea-file")
-    (project / "design").mkdir(parents=True, exist_ok=True)
+        raise UsageError("give the idea with --idea or --idea-file, or start from a --preset")
     (project / "design" / "idea.md").write_text(idea.strip() + "\n")
     write_spec(project, blank_spec(args.name or project.name, args.mechanical, args.electronics))
     st = RunState(project)
     st.log("0", "init", workflow=f"{args.mechanical}+{args.electronics}")
     st.save()
     print(f"created {project}")
+    print_next(st, read_spec(project))
+    return PASS
+
+
+def init_from_preset(project: Path, args: argparse.Namespace) -> int:
+    """Copy a preset's stage 1-2 output, then check stages 1 and 2 with their gates (nothing is trusted)."""
+    src = PRESETS / args.preset
+    if not (src / "design_spec.json").exists():
+        known = sorted(p.name for p in PRESETS.iterdir() if (p / "design_spec.json").exists())
+        raise UsageError(f"no preset {args.preset!r}; presets: {', '.join(known)}")
+    spec = json.loads((src / "design_spec.json").read_text())
+    if args.name:
+        spec["meta"]["name"] = args.name
+    (project / "design" / "idea.md").write_text((src / "idea.md").read_text())
+    st = RunState(project)
+    st.log("0", "init", preset=args.preset, workflow=f"{workflow(spec)['mechanical_process']}+"
+                                                     f"{workflow(spec)['electronics_mode']}")
+    # each stage is briefed against the spec as it stood before its own fields arrived,
+    # so the contract check sees the preset write only the stage's fields
+    stage1 = {k: spec[k] for k in ("meta", "requirements", "assumptions", "gates", "change_requests") if k in spec}
+    write_spec(project, blank_spec(spec["meta"]["name"], *workflow(spec).values()))
+    for sid, content in (("1", stage1), ("2", spec)):
+        st.start(sid, read_spec(project), fresh=True)
+        st.log(sid, "preset", preset=args.preset)
+        write_spec(project, content)
+        st.save()
+        if do_check(project, st, sid) != PASS:
+            print(f"preset {args.preset}: stage {sid} did not pass its gates; fix it and run check --stage {sid}")
+            return FAIL
+    print(f"created {project} from preset {args.preset}")
     print_next(st, read_spec(project))
     return PASS
 
@@ -344,6 +380,22 @@ def cmd_cr(args: argparse.Namespace) -> int:
     return PASS
 
 
+def cmd_confirm(args: argparse.Namespace) -> int:
+    """The user checked by hand what a gate could not (R14: recorded as theirs, never the tool's)."""
+    project = Path(args.project).resolve()
+    st, spec = RunState(project), read_spec(project)
+    require_status(st, spec, args.stage, ("unproven",), "confirm a gate of")
+    rec = st.record(args.stage)
+    if args.gate not in (rec.get("feedback") or ""):
+        raise UsageError(f"gate {args.gate!r} is not in stage {args.stage}'s last check")
+    rec.setdefault("confirmations", {})[args.gate] = args.note
+    st.log(args.stage, "confirmed_by_user", gate=args.gate, note=args.note)
+    st.save()
+    print(f"recorded: you checked {args.gate} by hand. Run check --stage {args.stage}: it passes only if every "
+          "other gate does, and a FAILED gate stays failed.")
+    return PASS
+
+
 def cmd_reset(args: argparse.Namespace) -> int:
     project = Path(args.project).resolve()
     st, spec = RunState(project), read_spec(project)
@@ -435,6 +487,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("dir")
     p.add_argument("--idea", help="the idea in plain language")
     p.add_argument("--idea-file")
+    p.add_argument("--preset", help="start from a fixed architecture in presets/ (stages 1-2 done)")
     p.add_argument("--name")
     p.add_argument("--mechanical", choices=MECH_PROCESSES, default="fdm")
     p.add_argument("--electronics", choices=ELEC_MODES, default="modules")
@@ -474,6 +527,12 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("number", nargs="?", type=int)
     p.add_argument("--note")
     p.set_defaults(fn=cmd_cr)
+
+    p = project_cmd("confirm", "record that you checked a NOT CHECKED gate by hand")
+    p.add_argument("--stage", required=True, choices=pipeline.ORDER)
+    p.add_argument("--gate", required=True, help="the gate id, e.g. modules_real")
+    p.add_argument("--note", required=True, help="what you checked, e.g. 'robu.in listings open, all in stock, 22 Dec'")
+    p.set_defaults(fn=cmd_confirm)
 
     p = project_cmd("reset", "allow more attempts at a stage")
     p.add_argument("--stage", required=True, choices=pipeline.ORDER)

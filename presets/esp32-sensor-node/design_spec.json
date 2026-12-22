@@ -1,0 +1,182 @@
+{
+  "meta": {
+    "name": "esp32-sensor-node",
+    "version": 1,
+    "region": "IN",
+    "budget_inr": 2000,
+    "workflow": {
+      "mechanical_process": "fdm",
+      "electronics_mode": "modules"
+    }
+  },
+  "requirements": {
+    "summary": "A USB-powered desk sensor that shows temperature, humidity and pressure on a small screen.",
+    "functional": [
+      {
+        "id": "F1",
+        "text": "Measure temperature, humidity and pressure every 60 s",
+        "verify_by": "Breathe on the sensor: humidity rises within 2 minutes"
+      },
+      {
+        "id": "F2",
+        "text": "Show the latest reading on a built-in display",
+        "verify_by": "The screen shows three values after power-on"
+      },
+      {
+        "id": "F3",
+        "text": "Run from a USB phone charger",
+        "verify_by": "Plug into a 5 V USB charger: the screen lights"
+      },
+      {
+        "id": "F4",
+        "text": "Fit in a 90 x 60 x 40 mm case with the screen visible",
+        "verify_by": "Measure the closed case; read the screen from the front"
+      }
+    ],
+    "constraints": {
+      "max_size_mm": [
+        90,
+        60,
+        40
+      ],
+      "power": "USB 5 V",
+      "environment": "indoor desk"
+    },
+    "user_capabilities": {
+      "fdm_printer": true,
+      "soldering": true,
+      "smd_soldering": false,
+      "cnc_service": false
+    }
+  },
+  "assumptions": [
+    {
+      "id": "A1",
+      "text": "The DevKitC's 3.3 V regulator supplies 500 mA",
+      "reason": "Example figure: confirm on the exact board's regulator datasheet",
+      "owner": "architect"
+    }
+  ],
+  "architecture": {
+    "blocks": [
+      {
+        "id": "mcu",
+        "function": "compute + USB power entry",
+        "choice": "ESP32-DevKitC",
+        "covers": [
+          "F1",
+          "F2",
+          "F3"
+        ]
+      },
+      {
+        "id": "sensor",
+        "function": "temperature, humidity, pressure",
+        "choice": "BME280 I2C breakout",
+        "covers": [
+          "F1"
+        ]
+      },
+      {
+        "id": "display",
+        "function": "show readings",
+        "choice": "0.96 in SSD1306 I2C OLED",
+        "covers": [
+          "F2"
+        ]
+      },
+      {
+        "id": "structure",
+        "function": "enclosure",
+        "choice": "two-part FDM case",
+        "covers": [
+          "F4"
+        ]
+      }
+    ],
+    "power_budget": [
+      {
+        "rail": "5V_USB",
+        "source": "USB charger",
+        "capacity_mA": 500,
+        "loads_mA": {
+          "devkit": {
+            "peak": 371,
+            "avg": 90
+          }
+        },
+        "margin_pct": 35
+      },
+      {
+        "rail": "3V3",
+        "source": "DevKitC regulator",
+        "capacity_mA": 500,
+        "loads_mA": {
+          "esp32": {
+            "peak": 350,
+            "avg": 80
+          },
+          "bme280": {
+            "peak": 1,
+            "avg": 0.1
+          },
+          "oled": {
+            "peak": 20,
+            "avg": 10
+          }
+        },
+        "margin_pct": 35
+      }
+    ]
+  },
+  "interfaces": {
+    "mcu": {
+      "module": "mcu"
+    },
+    "pin_map": {
+      "I2C_SDA": {
+        "pin": "GPIO21",
+        "dir": "io"
+      },
+      "I2C_SCL": {
+        "pin": "GPIO22",
+        "dir": "out"
+      }
+    },
+    "pin_notes": {},
+    "keepouts": [],
+    "enclosure_mm": {
+      "x": 90,
+      "y": 60,
+      "z": 39.5
+    },
+    "placements": {
+      "mcu": {
+        "part": "case_bottom",
+        "x": -14.5,
+        "y": 8,
+        "z": 22,
+        "rot_deg": 0,
+        "face": "up"
+      },
+      "bme": {
+        "part": "case_bottom",
+        "x": 30,
+        "y": -18,
+        "z": 20,
+        "rot_deg": 0,
+        "face": "up"
+      },
+      "oled": {
+        "part": "case_top",
+        "x": 27.5,
+        "y": 0,
+        "z": 31.6,
+        "rot_deg": 0,
+        "face": "up"
+      }
+    }
+  },
+  "gates": [],
+  "change_requests": []
+}

@@ -1,0 +1,1 @@
+A small desk sensor that shows the room's temperature, humidity and pressure on a little screen. It runs from a USB phone charger and fits in a case about the size of a deck of cards. I have a 3D printer and can solder a header, but nothing finer.

@@ -105,6 +105,7 @@ class RunState:
         if fresh:
             rec["attempts"] = 0
             rec.pop("feedback", None)
+            rec.pop("confirmations", None)  # a person's check holds for one run of the stage
         rec["state"] = "running"
         rec["started"] = now()
         rec["snapshot"] = spec
