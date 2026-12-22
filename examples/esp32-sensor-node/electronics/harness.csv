@@ -1,0 +1,9 @@
+wire,signal,from,to,colour,awg,current_mA,connector,length_mm
+W1,I2C_SDA,mcu:GPIO21,bme:SDA,blue,26,1,Dupont (clipped),80
+W2,I2C_SDA,bme:SDA,oled:SDA,blue,26,1,Dupont (clipped),60
+W3,I2C_SCL,mcu:GPIO22,bme:SCL,yellow,26,1,Dupont (clipped),80
+W4,I2C_SCL,bme:SCL,oled:SCL,yellow,26,1,Dupont (clipped),60
+W5,3V3,mcu:3V3,bme:VIN,red,26,21,Dupont (clipped),80
+W6,3V3,bme:VIN,oled:VCC,red,26,20,Dupont (clipped),60
+W7,GND,mcu:GND,bme:GND,black,26,21,Dupont (clipped),80
+W8,GND,bme:GND,oled:GND,black,26,20,Dupont (clipped),60

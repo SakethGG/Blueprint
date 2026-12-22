@@ -1,3 +1,10 @@
 thirdparty/
 .venv/
 __pycache__/
+.pio/
+# a project's run records and tool logs (the reference build keeps none)
+examples/*/logs/
+examples/*/design/gate_log.json
+examples/*/design/run_state.json
+examples/*/design/briefs/
+examples/*/design/external/
