@@ -24,6 +24,10 @@ def _holes(holes) -> list[dict]:
     return [{"x": _num(h.get("x", 0)), "y": _num(h.get("y", 0)), "d": _num(h.get("d", 0))} for h in holes or []]
 
 
+def _box(b: dict) -> dict:
+    return {k: (_num(v) if k != "name" else v) for k, v in sorted(b.items())}
+
+
 def generate(spec: dict) -> Outputs:
     iface = spec.get("interfaces") or {}
     wf = workflow(spec)
@@ -37,6 +41,8 @@ def generate(spec: dict) -> Outputs:
             "outline": tuple(_num(v) for v in outline),
             "holes": _holes(m.get("holes")),
             "placement": {k: _num(v) for k, v in sorted(((iface.get("placements") or {}).get(m["id"]) or {}).items())},
+            "bodies": [_box(b) for b in m.get("bodies") or []],
+            "access": [_box(b) for b in m.get("access") or []],
         }
     board = None
     if wf["electronics_mode"] == "custom_pcb" and iface.get("board_outline_mm"):
@@ -63,7 +69,8 @@ def generate(spec: dict) -> Outputs:
         + block("MAX_SIZE", tuple(_num(v) for v in max_size) or None, "requirements.constraints.max_size_mm") + "\n"
         + block("MODULES", modules,
                 "modules mode: outline (x, y), holes from the module's bottom-left corner, and its placement:\n"
-                "# x, y from the enclosure's inside floor centre, z the module's underside, rot_deg about z") + "\n"
+                "# x, y of the module's centre from the enclosure's centre, z its underside above the\n"
+                "# enclosure's outer bottom, rot_deg about z") + "\n"
         + block("BOARD", board, "custom PCB: outline, mounting holes, edge connectors (from the outline's bottom-left)") + "\n"
         + block("KEEPOUTS", iface.get("keepouts") or [], "interfaces.keepouts")
     )
