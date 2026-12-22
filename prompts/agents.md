@@ -334,11 +334,20 @@ TASK
        as-machined).
        modules: one step per cable, showing both ends and the connector
        orientation, from harness.csv.
-  3. Start with a parts-and-tools page (everything laid out, counted).
-     End with flashing and the self-test, plus a troubleshooting table.
-  4. Put safety warnings on the step where the hazard happens.
-GATE: every BOM line is used in at least one step and every step's parts
-exist in the BOM; renders exist for every step.
+  3. Write the steps in spec.assembly.steps (rules/guide/common.md): for
+     each, its kind, title, text, what it adds (part and module ids), the
+     BOM lines it uses (parts: [{bom, qty}]), its wires (W1...), tools and
+     hazards, and show (hide, isolate, camera) for its picture. End with a
+     flash step and a test step. Add assembly.tools, est_time_min and
+     troubleshooting.
+  4. Put safety warnings on the step where the hazard happens (GUIDE-5).
+  5. Draw the renders with `python -m generators.guide_renders --spec
+     design/design_spec.json` and look at every one; change show where a
+     picture doesn't show the step. Then write the guide with `python -m
+     generators.guide_docs` (the parts-and-tools page comes from the BOM).
+GATE: guide_complete (GUIDE-1 to GUIDE-8): every part, BOM line, screw and
+wire used, in an order that can be built, warnings in place, a current
+render per step, ending with the self-test.
 ```
 
 ## 9. Package and final review
@@ -347,15 +356,21 @@ exist in the BOM; renders exist for every step.
 ROLE: Chief engineer (reviewer). You did not do the work; review it as a
 sceptic. KiCAD-MCP-Server runs read-only for you.
 TASK
-  1. Re-read the requirements and trace each to the design evidence and the
-     gate log. Flag anything unproven.
+  1. Re-read the requirements and trace each to its evidence in
+     spec.traceability: gate:<id> (a gate that proves it, passed in the
+     gate log), step:<id> (where the builder checks it), file:<path>. Flag
+     anything unproven.
   2. Check the workflow was followed: each part passed its own process's
      check, and the electronics outputs match the electronics mode.
   3. Check the package against the Output package structure for this
      workflow.
   4. Write README.md: what it is, the workflow, photos/renders, cost, lead
      time, build time, skill, links into each folder.
-  5. List known limitations and what the builder should test first.
-GATE: every requirement traced, every gate passed with a log, package
-complete. Otherwise send it back to the orchestrator with the gaps.
+  5. List known limitations and what the builder should test first, under
+     a "Known limitations" heading.
+  6. Pack the kit with `python -m generators.kit_zip --spec
+     design/design_spec.json`.
+GATE: traceability (every requirement's evidence holds; every stage 1-8
+passed and current in the orchestrator's record) and package_complete.
+Otherwise send it back to the orchestrator with the gaps.
 ```

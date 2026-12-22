@@ -55,6 +55,9 @@ Each finding is an `error`, `warning`, `unverified` or `info` and names the rule
 | `fit_check` | 6 | modules | `cad` | Each module's bodies sit clear of the case and each other, and its access boxes (plug path, display view) are free (MECH-15, MECH-10) |
 | `bom_complete` | 7 | all | spec + the web | The BOM covers every module, hardware item, filament and the harness; every line is live, priced, in stock, with a second source; the total fits the budget (SRC-1 to SRC-5; `--offline` skips the links) |
 | `bom_docs` | 7 | all | `sourcing/` | `BOM.csv` and `shopping_list.md` match the spec (SRC-7) |
+| `guide_complete` | 8 | all | spec + `guide/` | Every part, BOM line, screw and wire used in an order that can be built; warnings on hot and sharp steps; a current render per step; ends with flashing and the self-test (GUIDE-1 to GUIDE-8) |
+| `traceability` | 9 | all | spec, gate log, run record | Every requirement's evidence holds (a passed gate, a guide step, a file); every stage 1–8 passed and current in the orchestrator's record (R12, R14) |
+| `package_complete` | 9 | all | the project | Every output the workflow promises exists; the README has its known limitations |
 | `cnc_drawings` | 4b | CNC parts | drawing PDFs | Each CNC part's drawing names its material, finish, a general tolerance and every thread |
 
 The KiCad readers in [`kicad.py`](kicad.py) parse KiCad's files directly, so these gates run without KiCad installed. `cnc_drawings` uses `pdftotext` (poppler) to read PDFs.
@@ -71,6 +74,9 @@ python -m generators.pins_h        --spec design/design_spec.json   # firmware/i
 python -m generators.wiring_docs   --spec design/design_spec.json   # electronics/harness.csv, wiring_diagram.svg, modules.md
 python -m generators.fit_check_py  --spec design/design_spec.json   # mechanical/src/fit_check.py: the assembly + module bodies
 python -m generators.bom_docs      --spec design/design_spec.json   # sourcing/BOM.csv, shopping_list.md
+python -m generators.guide_docs    --spec design/design_spec.json   # guide/assembly_guide.md and .html
+python -m generators.guide_renders --spec design/design_spec.json   # guide/renders/S*.png (needs cad)
+python -m generators.kit_zip       --spec design/design_spec.json   # package/<name>-kit.zip
 ```
 
 `--check` writes nothing and exits 1 when a file is missing or stale. The `mech_interfaces`, `firmware_pins` and `wiring_docs` gates use the same check.
