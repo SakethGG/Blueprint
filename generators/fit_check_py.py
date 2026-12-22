@@ -31,8 +31,19 @@ from cad import model
 from {module} import {function}
 from interfaces import MODULES
 
+# colours for the guide's renders: boards green, parts dark, glass black, wiring amber, access red
+COLOURS = {{"pcb": "#1e6b3a", "components": "#3a3a3a", "glass": "#101820"}}
 
-def _box(module, box, label):
+
+def _colour(name, access):
+    if access:
+        return "#e63946"
+    if name.startswith("header_wiring"):
+        return "#d4a017"
+    return COLOURS.get(name, "#5a7d9a")
+
+
+def _box(module, box, label, access=False):
     p, (ox, oy) = module["placement"], module["outline"]
     grow = box.get("grow", 0.0)
     w, d, h = box["w"] + 2 * grow, box["d"] + 2 * grow, box["z1"] - box["z0"]
@@ -41,6 +52,7 @@ def _box(module, box, label):
     placed = (bd.Pos(p["x"], p["y"], p["z"] + box["z0"]) * bd.Rot(0, 0, p.get("rot_deg", 0.0))
               * bd.Pos(cx, cy, 0) * solid)
     placed.label = label
+    placed.color = _colour(box["name"], access)
     return placed
 
 
@@ -51,7 +63,7 @@ def fit_check():
         for box in module.get("bodies", []):
             children.append(_box(module, box, f"{{mid}}.{{box['name']}}"))
         for box in module.get("access", []):
-            children.append(_box(module, box, f"access.{{mid}}.{{box['name']}}"))
+            children.append(_box(module, box, f"access.{{mid}}.{{box['name']}}", access=True))
     return bd.Compound(children=children, label="fit_check")
 
 
