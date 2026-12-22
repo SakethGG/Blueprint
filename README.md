@@ -1,7 +1,8 @@
 # Blueprint
 
 <p align="center">
-  <img src="docs/images/hero.svg" alt="You describe an idea in plain words, such as a little weather station for your desk. Your own AI coding agent designs it by following Blueprint's stages, and real tools check every stage. You get a kit: a printed case, electronics, firmware, a parts list and a step-by-step build guide." width="100%">
+  <img src="docs/images/sensor-concept.webp" alt="Concept illustration of the desk sensor progressing from a pencil sketch to an exploded assembly and a USB-powered device." width="100%">
+  <br><em>Concept illustration based on the ESP32 reference CAD.</em>
 </p>
 
 <p align="center"><a href="https://sakethgg.github.io/Blueprint/"><b>Visit the website</b></a> · <a href="examples/esp32-sensor-node/README.md">See the reference build</a> · <a href="examples/esp32-sensor-node/guide/assembly_guide.md">Read a generated build guide</a></p>
@@ -58,11 +59,19 @@ By default Blueprint assumes the builder has a home FDM 3D printer, a basic sold
 | BOM | Every line has a live, orderable source and an alternative |
 | Assembly guide | Illustrated, one action per step, ending with flashing and the self-test |
 
-These renders come from the reference build's guide. Each one is drawn from the CAD model, one per step:
+Three steps from the [17-step sensor assembly guide](examples/esp32-sensor-node/guide/assembly_guide.md) show how the CAD becomes instructions a builder can follow.
 
 | Step 1: print the two case parts | Step 14: lay the dev board on its supports | Step 15: close the lid |
 |:---:|:---:|:---:|
 | ![Exploded view of the printed case and its lid](examples/esp32-sensor-node/guide/renders/S1.png) | ![The ESP32 dev board and sensor sitting inside the open case](examples/esp32-sensor-node/guide/renders/S14.png) | ![The closed case with the display showing through the lid](examples/esp32-sensor-node/guide/renders/S15.png) |
+
+---
+
+### Inside the Vector handheld
+
+![Two renders from the Vector STEP assembly. The closed handheld sits beside an exploded view showing the controls, display, Raspberry Pi and vented rear housing.](docs/images/vector-assembly.webp)
+
+Both views come from the same ChatGPT-generated model, `Vector_Assembly.step`, contributed as an independent CAD example. Lifting the front housing reveals how the display, Raspberry Pi 4B and battery share the space between the two grips.
 
 ---
 
@@ -171,9 +180,9 @@ Full prompts for every stage are in [`prompts/agents.md`](prompts/agents.md).
 
 ## Verification gates
 
-<p align="center">
-  <img src="docs/images/gates.svg" alt="A stage hands its work to a gate: a real tool such as a DFM check, an interference check, ERC, DRC or a firmware build. On pass the next stage starts. On fail the log goes back, the stage fixes only what it names, and after three tries the user is asked." width="100%">
-</p>
+| Desk timer concept | What the power check caught |
+|:---:|---|
+| <img src="docs/images/timer-concept.webp" width="220" alt="Concept illustration of a USB desk timer with a rotary knob and a ring of lights."> | At full brightness, the LED ring brought estimated peak demand to **815 mA** on a **500 mA** USB supply. Capping brightness at 25% brought the estimate down to **275 mA**. The revised design passed the power check and awaits concept approval. [Read the timer design notes](examples/desk-timer/README.md). |
 
 Every gate is a script that returns pass or fail with a log. **The LLM never grades its own work.** Blueprint's own gates are in [`gates/`](gates/README.md); run a stage's gates with `python -m gates.run --spec <project>/design/design_spec.json --stage <id>`, or let the [orchestrator](orchestrator/README.md) run them with `python -m orchestrator check`.
 
@@ -354,8 +363,8 @@ thirdparty/                        upstream engines (gitignored, not committed)
 docs/
   pipeline.png, pipeline.svg       pipeline diagram
   make_pipeline.py                 script that draws the diagram
-  images/                          README illustrations (hero, workflows, gates)
-  make_readme_images.py            script that draws them
+  images/                          README illustrations and CAD renders
+  make_readme_images.py            script that draws the SVG illustrations
 site/                              the website, deployed to GitHub Pages by .github/workflows/pages.yml
 prompts/
   master_prompt.md                 project description + hard rules (orchestrator system prompt)
