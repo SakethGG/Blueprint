@@ -16,6 +16,8 @@ rules/
     common.md        the firmware, in every workflow
   sourcing/
     common.md        the BOM and the shopping list, in every workflow
+  guide/
+    common.md        the assembly guide, in every workflow
 ```
 
 ## Which rules an agent gets
