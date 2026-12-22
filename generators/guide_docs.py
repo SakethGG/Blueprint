@@ -89,8 +89,8 @@ def blocks(spec: dict) -> list[tuple]:
     return out
 
 
-def to_md(bl: list[tuple]) -> str:
-    lines = ["<!-- Generated from design/design_spec.json by `python -m generators.guide_docs`. Do not edit. -->", ""]
+def to_md(bl: list[tuple], source: str = "guide_docs") -> str:
+    lines = [f"<!-- Generated from design/design_spec.json by `python -m generators.{source}`. Do not edit. -->", ""]
     for b in bl:
         kind = b[0]
         if kind in ("h1", "h2", "h3"):
@@ -119,7 +119,7 @@ table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:4p
 @media print{body{margin:0}.step{break-inside:avoid}}"""
 
 
-def to_html(bl: list[tuple], title: str) -> str:
+def to_html(bl: list[tuple], title: str, source: str = "guide_docs") -> str:
     out, open_step = [], False
     for b in bl:
         kind = b[0]
@@ -148,7 +148,7 @@ def to_html(bl: list[tuple], title: str) -> str:
                        + "</table>")
     if open_step:
         out.append("</section>")
-    return (f'<!DOCTYPE html>\n<!-- Generated from design/design_spec.json by `python -m generators.guide_docs`. '
+    return (f'<!DOCTYPE html>\n<!-- Generated from design/design_spec.json by `python -m generators.{source}`. '
             f'Do not edit. -->\n<html lang="en"><head><meta charset="utf-8"><title>{escape(title)}</title>'
             f"<style>{CSS}</style></head><body>\n" + "\n".join(out) + "\n</body></html>\n")
 
