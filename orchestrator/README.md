@@ -1,22 +1,24 @@
 # Orchestrator
 
-The orchestrator runs Blueprint's stages in order. For each stage it writes the agent's brief, checks the stage with its gates, routes failures back with the tool output, and stops when a person is needed. It doesn't design anything, and it never takes an agent's word that a stage is done (R14): a stage passes only when its gates pass.
+The orchestrator runs Blueprint's stages in order. It contains no model: the design work is done by your own coding agent (Claude Code, Codex, Gemini CLI, Cursor, ...) or by you. For each stage it writes the agent's brief, checks the stage with its gates, routes failures back with the tool output, and stops when a person is needed. It doesn't design anything, and it never takes an agent's word that a stage is done (R14): a stage passes only when its gates pass.
 
 It reads [`workflows/workflows.yaml`](../workflows/workflows.yaml) for each stage's rule packs, references, KiCAD-MCP-Server setup and gates, and [`prompts/`](../prompts) for the master and stage prompts.
 
-## Two ways to run it
+## Ways to run it
 
-**By hand, or with any agent** (needs PyYAML only):
+**With your own coding agent (recommended).** Open the agent in the repo root and give it your idea. It follows [`AGENTS.md`](../AGENTS.md), which Codex, Cursor and others read on their own and Claude Code reads through `CLAUDE.md`: it runs the loop below itself and stops at every decision that is yours. It can start a fresh session for each stage, since all the state is on disk.
+
+**By hand** (needs PyYAML only). The loop the agent runs:
 
 ```bash
 python -m orchestrator init projects/weather-node --idea "A desk display for temperature, humidity and pressure"
 python -m orchestrator status --project projects/weather-node
 python -m orchestrator brief  --project projects/weather-node --stage 1     # writes design/briefs/1.md
-#   ... give the brief to an agent (Claude Code, a person) and let it work in the project folder ...
+#   ... give the brief to any agent or a person, and let it work in the project folder (brief --print writes it to stdout) ...
 python -m orchestrator check  --project projects/weather-node --stage 1     # runs the gates, records the result
 ```
 
-**With the Claude Agent SDK** (`pip install claude-agent-sdk`; sign in with `ant auth login` or set `ANTHROPIC_API_KEY`):
+**Optional: unattended runs with the Claude Agent SDK** (`pip install claude-agent-sdk`; sign in with `ant auth login` or set `ANTHROPIC_API_KEY`). This is a convenience for Claude users, not a requirement:
 
 ```bash
 python -m orchestrator run --project projects/weather-node            # runs agents until a person is needed
@@ -39,7 +41,7 @@ Run from the repo root. `run` briefs each stage, runs its agent, checks it, and 
 | `set-workflow --mechanical cnc` | Changes the workflow; every stage that depends on it runs again |
 | `cr list` / `cr accept N --note` / `cr reject N --note` | Resolves change requests. An accepted one reopens the stage that owns the field |
 | `reset --stage S` | Allows 3 more attempts after a person has looked at a stuck stage |
-| `run` | Runs stage agents with the Claude Agent SDK |
+| `run` | Optional: runs stage agents unattended with the Claude Agent SDK |
 
 Exit codes match the gates: 0 done, 1 failed, 2 usage error, 3 not proven yet.
 
@@ -65,9 +67,9 @@ Exit codes match the gates: 0 done, 1 failed, 2 usage error, 3 not proven yet.
 
 **External gates.** `cad` checks and KiCAD-MCP-Server tools run inside the agent. The agent saves each tool's output under `logs/` and records the exit code in `design/external/<stage>.json`, and `check` hands both to the gate runner as evidence. A missing result leaves the stage NOT CHECKED, never passed.
 
-## The agent runner
+## The optional Claude Agent SDK runner
 
-[`agent_sdk.py`](agent_sdk.py) runs one stage with the Claude Agent SDK:
+[`agent_sdk.py`](agent_sdk.py) runs one stage with the Claude Agent SDK. Nothing else in Blueprint depends on it:
 
 - The system prompt is Claude Code's, with the stage brief appended.
 - The agent works in the project folder and may read the Blueprint repo (rules, gates, thirdparty references).

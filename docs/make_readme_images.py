@@ -259,7 +259,7 @@ def hero():
     s.text(bx + 26, by + bh + 88, "PCB or firmware skills.", size=16, fill=SOFT)
 
     # step 2: Blueprint
-    s.label(462, 186, "2  blueprint designs it", fill=ACCENT)
+    s.label(442, 186, "2  your ai agent designs it", fill=ACCENT)
     cx, cy = 560, 345
     s.path(f"M384 {cy} H434", marker="arrow", sw=2.4)
     s.circle(cx, cy, 92, fill="rgba(255,255,255,.05)", stroke="#e0f1ff", sw=1.4)
@@ -274,9 +274,9 @@ def hero():
         lx, ly = cx + 140 * math.cos(a), cy + 140 * math.sin(a) + 4
         anchor = "middle" if abs(math.cos(a)) < .3 else ("start" if math.cos(a) > 0 else "end")
         s.label(lx, ly, r, size=11, fill=SOFT, anchor=anchor)
-    s.text(cx, cy + 70, "agents + gates", size=13, fill=SOFT, family=MONO, weight=500, anchor="middle")
-    s.text(cx, 536, "Every stage is checked by a", size=16, fill=SOFT, anchor="middle")
-    s.text(cx, 560, "real tool before the next starts.", size=16, fill=SOFT, anchor="middle")
+    s.text(cx, cy + 70, "stages + gates", size=13, fill=SOFT, family=MONO, weight=500, anchor="middle")
+    s.text(cx, 536, "Blueprint gives your agent each stage;", size=16, fill=SOFT, anchor="middle")
+    s.text(cx, 560, "a real tool checks it before the next.", size=16, fill=SOFT, anchor="middle")
 
     # step 3: the kit
     s.label(780, 186, "3  you build it", fill=ACCENT)
@@ -299,8 +299,8 @@ def hero():
 
     s.text(64, 612, "Order the parts, follow the guide, flash the firmware: it works at first power-on.",
            size=17, fill=WHITE, weight=520)
-    return s.render("A plain-language idea goes into Blueprint, where specialist agents design it and "
-                    "tools check every stage, and comes out as a kit: a printed case, electronics, "
+    return s.render("A plain-language idea goes to your own AI coding agent, which designs it by following "
+                    "Blueprint's stages while real tools check every stage, and comes out as a kit: a printed case, electronics, "
                     "firmware, a parts list and a step-by-step build guide.")
 
 
