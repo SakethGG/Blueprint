@@ -53,7 +53,7 @@ if __name__ == "__main__":
     case_bottom()
 ```
 
-This is a sketch of the layout, not a working part: the `cad` skill's model contract (`thirdparty/text-to-cad/skills/cad/SKILL.md`) is the reference for the exact API.
+`mechanical/src/interfaces.py` is generated from the spec (`python -m generators.interfaces_py --spec design/design_spec.json`), never typed. The [reference build](../../examples/esp32-sensor-node/mechanical/src/) has working parts: `case_bottom.py`, `case_top.py`, the `assembly.py` that flips the lid onto the bottom, a `layout.py` of numbers both halves share, and `exports.py` for the print files. The `cad` skill's model contract (`thirdparty/text-to-cad/skills/cad/SKILL.md`) is the reference for the API.
 
 The agent's loop is:
 
@@ -67,7 +67,15 @@ The agent's loop is:
 | Stress check (load-bearing parts) | fea skill: `cad model solve "$ID"` |
 | Export | `cad model export "$ID" step/part.step stl/part.stl` |
 
-The process check's exit code is the gate: 0 with `OK` passes; 1 (`FAILED`) and 3 (`NOT CHECKED`) fail (MECH-12). The command for each process, with its flags, is in [`workflows.yaml`](../../workflows/workflows.yaml).
+The agent uses these to work. **The gates run them again themselves**, so a stage passes on the tool's own result, not on the agent's report (R14):
+
+| Gate | What it runs |
+|---|---|
+| [`fdm_dfm`](../../gates/fdm_dfm.py) / [`cnc_dfm`](../../gates/cnc_dfm.py) | `cad run` on each part's script, then `cad model dfm <id> --json` with the part's material and the builder's printer (`mechanical.printer`, `build_volume_mm`, `nozzle_mm`) or the shop's tools (`shop_tools_mm`). The check's own `status` decides: `ok` passes, `failed` fails, `not_checked` is NOT CHECKED. Each part's result goes to `logs/4b_<gate>_<part>.txt` |
+| [`mech_envelope`](../../gates/mech_envelope.py) | `cad run` on `mechanical.assembly`; its bounds must fit `max_size_mm` (MECH-14) |
+| [`mech_interfaces`](../../gates/mech_interfaces.py) | No cad: `interfaces.py` must match the spec (MECH-3) |
+
+A part's script must build a model named like the part (`case_bottom()` for part `case_bottom`, MECH-4). Without `cad` or its server, the gates are NOT CHECKED and say how to start it.
 
 ## What the agent is given in stage 4b
 
@@ -80,5 +88,6 @@ text-to-cad also ships an MCP transport (`cad mcp`) and a Claude Code plugin. Bl
 
 ## Notes
 
-- text-to-cad sends anonymous usage stats and crash reports by default. Its privacy policy says how to turn that off; do so for any sensitive design.
+- text-to-cad turns on usage stats and crash reports the first time it runs. Turn them off with `cad telemetry off`.
+- The server keeps a model's worker in memory (2 GB by default). If a run says a worker was retired for memory, it just rebuilds cold next time.
 - Licence: MIT, © Thompson Labs Inc. Keep `thirdparty/text-to-cad/LICENSE` with any file you copy from it.

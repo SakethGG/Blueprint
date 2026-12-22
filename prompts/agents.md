@@ -176,13 +176,18 @@ TASK (all processes)
   2. Model the enclosure and every custom part, parametric (model.param)
      for walls, clearances and fits (MECH-2).
   3. Read board or module outlines, holes, connectors and keepouts from
-     spec.interfaces through mechanical/src/interfaces.py (MECH-3).
+     spec.interfaces through mechanical/src/interfaces.py (MECH-3). Make
+     that file with `python -m generators.interfaces_py --spec
+     design/design_spec.json`, and again whenever the spec changes; never
+     type it. Start the cad server first if needed (`cad server start`).
   4. Design for assembly: one assembly direction, few fastener types
      (MECH-8, MECH-9). IF electronics_mode = modules: add standoffs at each
      module's own holes and cable guides along the harness routes (MOD-8,
      MOD-9).
   5. Export each part as STEP, and the assembly as STEP with a labelled
-     tree (this tree drives the assembly guide).
+     tree (this tree drives the assembly guide), from one
+     mechanical/src/exports.py. Set spec.mechanical.assembly to the
+     assembly script (MECH-14).
 
 IF mechanical_process = fdm  (rules/mechanical/fdm.md)
   - Model each part in print orientation; no unplanned supports.
@@ -213,7 +218,9 @@ ROLE: Embedded firmware engineer.
 INPUT: spec.architecture, spec.interfaces.pin_map, the draft BOM.
 TASK
   1. Write firmware in PlatformIO for the chosen MCU and framework, using
-     the exact pin map. Keep it a single, readable project.
+     the PIN_ defines in firmware/include/pins.h, made with `python -m
+     generators.pins_h --spec design/design_spec.json` (FW-1). Keep it a
+     single, readable project; set spec.firmware.dir and env.
        IF electronics_mode = modules: use the dev board's PlatformIO board
        definition and the module vendors' recommended libraries.
   2. Add a self-test mode the assembly guide can call at the last step
@@ -250,9 +257,9 @@ INPUT: spec.wiring.modules, spec.interfaces.pin_map, the 4b assembly.
   1. Write spec.wiring.harness: one row per wire with from (module:pin), to,
      signal, colour, gauge (MOD-6), connector (MOD-5) and length measured
      along its route in the assembly plus slack (MOD-8).
-  2. Draw the wiring diagram: modules as symbols, every wire colour-coded
-     (KiCAD-MCP-Server schematic tools + export_schematic_pdf, or SVG).
-  3. Write harness.csv and modules.md.
+  2. Make the wiring diagram, harness.csv and modules.md with `python -m
+     generators.wiring_docs --spec design/design_spec.json` (MOD-11).
+     Optionally draw it in KiCad too (KiCAD-MCP-Server schematic tools).
   GATE: every pin_map signal wired end to end exactly once; every wire's
   current within its gauge; run_erc clean if the diagram is drawn in KiCad.
 ```

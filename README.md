@@ -186,7 +186,7 @@ The user downloads one zip. A builder needs only `README.md`, `bom/` and `assemb
     schematic.pdf
     board.step              board with components, for the fit check
   electronics/              modules workflow only
-    wiring_diagram.pdf      every module and wire, colour-coded
+    wiring_diagram.svg      every module and wire, colour-coded (generated from the spec)
     harness.csv             from, to, signal, colour, gauge, length, connector
     modules.md              each module, why, pinout link
   mechanical/
@@ -240,6 +240,14 @@ Start with one narrow device class (an **ESP32 sensor node in a printed case**) 
   - [x] Orchestrator ([`orchestrator/`](orchestrator/README.md)): briefs, gate checks, repair loop, concept approval, change requests, re-runs on change; agents by hand or through the Claude Agent SDK
   - [ ] First end-to-end run with real agents
 - [ ] **Phase 2: Fixed device.** Hard-coded ESP32 sensor-node architecture in the simplest workflow (FDM + modules); stages 4a, 4b, 4c and 5 with their gates
+  - [x] Fixed architecture as a preset ([`presets/esp32-sensor-node`](presets/README.md)): `orchestrator init --preset` starts at concept approval
+  - [x] Tool gates the orchestrator runs itself: `cad` printability and CNC checks, the size envelope, the PlatformIO build
+  - [x] Generators for files that must match the spec: `interfaces.py`, `pins.h`, the harness list and wiring diagram ([`generators/`](generators/))
+  - [x] Reference build ([`examples/esp32-sensor-node`](examples/esp32-sensor-node/README.md)): printed case, firmware, wiring; 4b, 4c and 5 pass with the real tools
+  - [x] A person's check for what tools can't see (`orchestrator confirm`), logged as the user's
+  - [ ] Confirm the module listings and measure the real modules
+  - [ ] Agent run from the preset reaches the reference build's gates
+  - [ ] A real build: printed, wired, flashed, and its self-test passes
 - [ ] **Phase 2b: Other workflows.** The same device as custom PCB, then with CNC parts
 - [ ] **Phase 3: Integration.** Fit check (6), sourcing and BOM (7)
 - [ ] **Phase 4: Builder output.** Assembly guide with renders (8), packaging and review (9)
@@ -257,14 +265,17 @@ workflows/
 rules/
   mechanical/                      common.md, fdm.md, cnc.md   (add yours under "Your rules")
   electronics/                     common.md, custom_pcb.md, modules.md
+  firmware/                        common.md
 integrations/
   text-to-cad/                     how the mechanical stages use cad + build123d
   kicad-mcp/                       how the PCB stages use KiCAD-MCP-Server
 orchestrator/                      runs the stages: briefs, checks, repairs (python -m orchestrator)
 gates/                             verification gates + runner (python -m gates.run)
+generators/                        files made from the spec: interfaces.py, pins.h, wiring documents
+presets/                           fixed architectures (stages 1-2 done)
 examples/
-  esp32-sensor-node/               a complete spec (FDM + modules) that passes every spec gate
-tests/                             gate and orchestrator tests: passing designs and planted faults
+  esp32-sensor-node/               reference build (FDM + modules): spec, case, firmware, wiring
+tests/                             gate, orchestrator and Phase 2 tests: passing designs and planted faults
 scripts/
   setup_thirdparty.sh              clones the pinned engines into thirdparty/
 thirdparty/                        upstream engines (gitignored, not committed)

@@ -45,9 +45,40 @@ Each finding is an `error`, `warning`, `unverified` or `info` and names the rule
 | `wiring_complete` | 5 | modules | spec | The harness makes every connection and nothing else; every wire's current is within its gauge |
 | `pin_map_match` | 4a | custom PCB | KiCad netlist | Every pin map signal's net reaches the MCU pin the spec names |
 | `board_interfaces` | 5 | custom PCB | `.kicad_pcb` | Outline, mounting holes and connectors within 0.1 mm of `spec.interfaces` (`--tol`) |
+| `mech_interfaces` | 4b | all | `mechanical/src/interfaces.py` | The file matches what `generators.interfaces_py` makes from the spec (MECH-3) |
+| `fdm_dfm` | 4b | FDM parts | `cad` | Each printed part builds and text-to-cad's printability check says OK (R8) |
+| `cnc_dfm` | 4b | CNC parts | `cad` | Each machined part builds and text-to-cad's CNC check says OK (R8) |
+| `mech_envelope` | 4b | all | `cad` | The assembly's bounds fit `max_size_mm` (MECH-14) |
+| `firmware_pins` | 4c | all | `firmware/include/pins.h` | The header matches the pin map (FW-1) |
+| `firmware_build` | 4c | all | PlatformIO | `pio run` (after a clean) exits 0 with no warning in the project's own code (FW-3) |
+| `wiring_docs` | 5 | modules | `electronics/` | `harness.csv`, `wiring_diagram.svg` and `modules.md` match the spec (MOD-11) |
 | `cnc_drawings` | 4b | CNC parts | drawing PDFs | Each CNC part's drawing names its material, finish, a general tolerance and every thread |
 
 The KiCad readers in [`kicad.py`](kicad.py) parse KiCad's files directly, so these gates run without KiCad installed. `cnc_drawings` uses `pdftotext` (poppler) to read PDFs.
+
+The gates that run `cad` and PlatformIO find them on PATH, in `~/.local/bin` (cad) or beside this Python (pio), or at `$CAD_BIN` / `$PIO_BIN`. Without them, or without the cad server, they are NOT CHECKED. The tests run them against fake tools that print what the real ones print; `BLUEPRINT_REAL_TOOLS=1` also runs the real tools on the reference build.
+
+## Generators
+
+Files that must never drift from the spec are made by [`generators/`](../generators/), not typed:
+
+```bash
+python -m generators.interfaces_py --spec design/design_spec.json   # mechanical/src/interfaces.py
+python -m generators.pins_h        --spec design/design_spec.json   # firmware/include/pins.h
+python -m generators.wiring_docs   --spec design/design_spec.json   # electronics/harness.csv, wiring_diagram.svg, modules.md
+```
+
+`--check` writes nothing and exits 1 when a file is missing or stale. The `mech_interfaces`, `firmware_pins` and `wiring_docs` gates use the same check.
+
+## A person's check
+
+Some things only a person can check: most shops block automated reads, so `module_listings` can't see their stock and is NOT CHECKED. After opening the pages yourself:
+
+```bash
+python -m orchestrator confirm --project <dir> --stage 4a --gate modules_real --note "opened all three listings, in stock, 22 Dec"
+```
+
+The runner then counts that gate as passed, logged as `CONFIRMED BY USER` with your note. A confirmation only settles a NOT CHECKED gate; a FAILED one stays failed.
 
 ## External gates
 
