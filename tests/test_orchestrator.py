@@ -29,6 +29,23 @@ except ImportError:
     HAVE_YAML = False
 
 
+def tool_free_workflows(folder: Path) -> Path:
+    """workflows.yaml with 4b's and 4c's tool gates swapped for agent-run ones.
+
+    The walkthrough tests the orchestrator, not cad or PlatformIO; test_phase2
+    covers those gates.
+    """
+    import yaml
+    wf = yaml.safe_load((REPO / "workflows" / "workflows.yaml").read_text())
+    wf["mechanical_process"]["fdm"]["gates"]["4b"] = [
+        {"id": "fdm_dfm", "run": "cad model dfm", "pass": "OK"},
+        {"id": "fdm_slice", "run": "slicer", "pass": "sliced"}]
+    wf["shared"]["4c"]["gates"] = [{"id": "firmware_build", "run": "pio run", "pass": "builds"}]
+    out = folder / "workflows.yaml"
+    out.write_text(yaml.safe_dump(wf, sort_keys=False))
+    return out
+
+
 def cli(*argv: str) -> int:
     from orchestrator.cli import main
     with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
@@ -40,6 +57,7 @@ class Walkthrough(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
         self.project = self.tmp / "node"
+        self.workflows = tool_free_workflows(self.tmp)
         self.assertEqual(cli("init", str(self.project), "--idea", "A desk weather display", "--name", "node"), PASS)
 
     def tearDown(self):
@@ -73,7 +91,7 @@ class Walkthrough(unittest.TestCase):
         return RunState(self.project).statuses(self.spec())
 
     def p(self, *argv: str) -> int:
-        return cli(argv[0], "--project", str(self.project), *argv[1:])
+        return cli(argv[0], "--project", str(self.project), "--workflows", str(self.workflows), *argv[1:])
 
     def stage(self, sid: str, *paths: str, check_args: tuple = ()) -> int:
         self.assertEqual(self.p("brief", "--stage", sid), PASS)
@@ -238,9 +256,9 @@ class Briefs(unittest.TestCase):
         self.assertIn("cnc_drawing", text)
 
     def test_external_gates_get_a_handover(self):
-        text = self.build(EXAMPLE, "4b")
-        self.assertIn("design/external/4b.json", text)
-        self.assertIn('"fdm_dfm"', text)
+        text = self.build(EXAMPLE, "6")
+        self.assertIn("design/external/6.json", text)
+        self.assertIn('"interference"', text)
 
     def test_kicad_config_per_mode(self):
         pcb = json.loads(json.dumps(EXAMPLE))

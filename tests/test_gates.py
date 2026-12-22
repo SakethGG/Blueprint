@@ -354,6 +354,7 @@ class TestModuleListings(unittest.TestCase):
         s = example_spec()
         for m in s["wiring"]["modules"]:
             m["url"] = m["pinout_url"] = self.base + path
+            m.update(stock=10, checked_at="2026-12-22")  # as a live lookup would record it
         return s
 
     def test_live_links_pass(self):
@@ -543,17 +544,17 @@ class TestRunner(unittest.TestCase):
             self.assertEqual(main(["--spec", str(spec), "--stage", "2"]), PASS)
             self.assertEqual(main(["--spec", str(spec), "--stage", "5"]), PASS)
             log = json.loads((tmp / "proj" / "design" / "gate_log.json").read_text())
-            self.assertEqual([e["gate"] for e in log],
-                             ["spec_schema", "coverage", "power_budget", "spec_schema", "wiring_complete", "wiring_erc"])
+            self.assertEqual([e["gate"] for e in log], ["spec_schema", "coverage", "power_budget", "spec_schema",
+                                                        "wiring_complete", "wiring_docs", "wiring_erc"])
             self.assertEqual(log[-1]["verdict"], "PENDING")  # optional, so stage 5 still passes
-            # 4b's gates are all external: pending means NOT CHECKED, never PASSED
-            self.assertEqual(main(["--spec", str(spec), "--stage", "4b", "--no-log"]), UNDECIDED)
-            dfm_log = tmp / "dfm.txt"
-            dfm_log.write_text("... OK\n")
-            self.assertEqual(main(["--spec", str(spec), "--stage", "4b", "--no-log",
-                                   "--external", f"fdm_dfm=0:{dfm_log}", "--external", f"fdm_slice=0:{dfm_log}"]), PASS)
-            self.assertEqual(main(["--spec", str(spec), "--stage", "4b", "--no-log",
-                                   "--external", f"fdm_dfm=1:{dfm_log}", "--external", f"fdm_slice=0:{dfm_log}"]), FAIL)
+            # stage 6's interference check is external: pending means NOT CHECKED, never PASSED
+            self.assertEqual(main(["--spec", str(spec), "--stage", "6", "--no-log"]), UNDECIDED)
+            tool_log = tmp / "interference.txt"
+            tool_log.write_text("no interfering pairs\n")
+            self.assertEqual(main(["--spec", str(spec), "--stage", "6", "--no-log",
+                                   "--external", f"interference=0:{tool_log}"]), PASS)
+            self.assertEqual(main(["--spec", str(spec), "--stage", "6", "--no-log",
+                                   "--external", f"interference=1:{tool_log}"]), FAIL)
         finally:
             shutil.rmtree(tmp)
 
