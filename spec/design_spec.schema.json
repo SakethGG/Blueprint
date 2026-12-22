@@ -700,9 +700,13 @@
     },
     "assembly": {
       "type": "object",
+      "additionalProperties": false,
       "properties": {
         "steps": {
-          "type": "array"
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/step"
+          }
         },
         "tools": {
           "type": "array",
@@ -713,6 +717,24 @@
         "est_time_min": {
           "type": "number",
           "minimum": 0
+        },
+        "troubleshooting": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "problem",
+              "fix"
+            ],
+            "properties": {
+              "problem": {
+                "type": "string"
+              },
+              "fix": {
+                "type": "string"
+              }
+            }
+          }
         }
       }
     },
@@ -771,6 +793,20 @@
           }
         }
       }
+    },
+    "traceability": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/id"
+      },
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "pattern": "^(gate|step|file):.+$"
+        }
+      },
+      "description": "stage 9: requirement id -> what proves it: gate:<id> passed in the gate log, step:<id> in the guide, file:<path>"
     }
   },
   "$defs": {
@@ -1030,6 +1066,128 @@
           "type": "number",
           "minimum": 0,
           "description": "clearance added on every side in x and y (FDM-10)"
+        }
+      }
+    },
+    "step": {
+      "type": "object",
+      "required": [
+        "id",
+        "kind",
+        "title"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^S[0-9]+$"
+        },
+        "kind": {
+          "enum": [
+            "print",
+            "prepare",
+            "solder",
+            "insert",
+            "mount",
+            "wire",
+            "close",
+            "flash",
+            "test"
+          ]
+        },
+        "title": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string",
+          "description": "at most two short sentences (GUIDE-1)"
+        },
+        "adds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "part ids and module ids this step puts in (GUIDE-2)"
+        },
+        "parts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "bom",
+              "qty"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "bom": {
+                "type": "string"
+              },
+              "qty": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
+            }
+          },
+          "description": "BOM lines (by ref) and how many items this step uses (GUIDE-3)"
+        },
+        "wires": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^W[0-9]+$"
+          },
+          "description": "harness wires connected here (GUIDE-4)"
+        },
+        "tools": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "hazards": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "hot",
+              "sharp",
+              "pinch",
+              "battery",
+              "electrical"
+            ]
+          }
+        },
+        "checks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "requirement ids this step lets the builder verify"
+        },
+        "show": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "hide": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "isolate": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "camera": {
+              "type": "string"
+            },
+            "exploded": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          }
         }
       }
     }
