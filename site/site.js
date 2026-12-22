@@ -97,7 +97,9 @@ form.onsubmit = event => {
   const tools = document.querySelector("#tools").value.trim() || "Still deciding";
   const sections = [["My idea", idea.value.trim()], ["Budget", budget], ["Tools I have", tools]];
   document.querySelector("#brief").textContent = sections.map(pair => pair.join("\n")).join("\n\n");
-  const markdown = sections.map(([heading, text]) => `## ${heading}\n\n${text}\n`).join("\n");
+  const forAgent = ["For my AI agent", "Open a clone of https://github.com/SakethGG/Blueprint and follow AGENTS.md. " +
+    "Start a project from the idea above, use my budget and tools at intake, and ask me before every decision that is mine."];
+  const markdown = [...sections, forAgent].map(([heading, text]) => `## ${heading}\n\n${text}\n`).join("\n");
   const file = new Blob(["# Blueprint project brief\n\n", markdown], {type:"text/markdown"});
   download.href = URL.createObjectURL(file);
   showReview(true);
