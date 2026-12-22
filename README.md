@@ -250,6 +250,10 @@ Start with one narrow device class (an **ESP32 sensor node in a printed case**) 
   - [ ] A real build: printed, wired, flashed, and its self-test passes
 - [ ] **Phase 2b: Other workflows.** The same device as custom PCB, then with CNC parts
 - [ ] **Phase 3: Integration.** Fit check (6), sourcing and BOM (7)
+  - [x] Fit check: module bodies and access boxes in the spec, a generated fit model, and `cad model interference` judged pair by pair ([`gates/fit_check.py`](gates/fit_check.py)); it found and fixed three collisions in the reference case
+  - [x] BOM gate and generated shopping list: coverage of every module, screw and filament, live links, prices, stock, second sources, budget ([`rules/sourcing`](rules/sourcing/common.md))
+  - [ ] Prices and stock for the reference BOM, read from the live listings
+  - [ ] Harness lengths measured from the CAD (MOD-8)
 - [ ] **Phase 4: Builder output.** Assembly guide with renders (8), packaging and review (9)
 - [ ] **Phase 5: Open ideas.** Intake (1) and architect (2) for arbitrary ideas, with the concept-approval step (3)
 
@@ -266,12 +270,13 @@ rules/
   mechanical/                      common.md, fdm.md, cnc.md   (add yours under "Your rules")
   electronics/                     common.md, custom_pcb.md, modules.md
   firmware/                        common.md
+  sourcing/                        common.md
 integrations/
   text-to-cad/                     how the mechanical stages use cad + build123d
   kicad-mcp/                       how the PCB stages use KiCAD-MCP-Server
 orchestrator/                      runs the stages: briefs, checks, repairs (python -m orchestrator)
 gates/                             verification gates + runner (python -m gates.run)
-generators/                        files made from the spec: interfaces.py, pins.h, wiring documents
+generators/                        files made from the spec: interfaces.py, pins.h, the fit model, wiring and BOM documents
 presets/                           fixed architectures (stages 1-2 done)
 examples/
   esp32-sensor-node/               reference build (FDM + modules): spec, case, firmware, wiring

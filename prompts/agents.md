@@ -271,16 +271,21 @@ ROLE: Integration engineer.
 INPUT: the enclosure assembly; the board STEP (custom_pcb) or the module
 STEP models and harness routes (modules).
 TASK
-  1. Place the board, or each module, in the assembly at its mounting
-     bosses or standoffs.
-  2. Run `cad model interference` on the assembly: board or modules vs
-     case, tall parts vs lid, connector bodies vs cutouts, battery fit.
-       IF modules: also check every cable's bend room and that each
-       connector can be plugged in after its module is mounted.
-  3. Check every external connector is reachable and every LED and button
-     lines up with its opening.
-GATE: zero interferences; every clearance at or above its process pack's
-minimum (FDM-10, or the CNC drawing's fit).
+  1. IF modules: check every module in spec.wiring.modules has its bodies
+     (the board grown by the process's fit clearance, its parts, the wiring
+     under its headers) and its access boxes (each plug's path, each
+     display's view, each button and LED) (MECH-15). Missing ones are a
+     change request to stage 4a.
+  2. Make the fit model with `python -m generators.fit_check_py --spec
+     design/design_spec.json` (and interfaces_py after any spec change),
+     then run `cad run mechanical/src/fit_check.py` and `cad model
+     interference` on it, with `--fit '<module>.*' 'access.<module>.*'`
+     for each module's own access.
+  3. Read every overlap: a module in the case or too close to it, modules
+     in each other, a case part across an access box. Look at the
+     snapshot of each one before deciding which side changes.
+GATE: the fit_check gate finds no overlap but each module's own access
+fits (MECH-15, MECH-10).
 On failure, say which side should change (electronics or case) and file a
 change request; never fix both at once.
 ```
@@ -292,20 +297,23 @@ ROLE: Procurement engineer.
 INPUT: draft BOM, mechanical hardware list, tools list, spec.meta.region,
 spec.meta.workflow.
 TASK
-  1. Merge every line for the workflow:
-       fdm: filament (grams from the slicer, +15%), heat-set inserts, screws
-       cnc: one machining quote per part (STEP + PDF drawing), screws
-       custom_pcb: the PCB order (+ assembly), components
-       modules: each module, cables, connectors, standoffs
-  2. Re-check every line live: stock, price, MOQ, lead time. Give one
-     primary and one alternative source per line, preferring suppliers that
-     ship to the user's region.
-  3. Group lines into orders (e.g. one JLCPCB order, one CNC order, one
-     local electronics shop order) to cut shipping.
-  4. Produce BOM.csv, a printable shopping list with links, and the total
-     cost and longest lead time per order and overall.
-GATE: every line has stock >= qty, a working link and a price; total is
-within budget, or the overrun is flagged to the user.
+  1. Write spec.bom so it covers everything (SRC-1); each line's `covers`
+     names what it buys:
+       module:<id> for each module, hardware:<item> for each item in
+       mechanical.hardware, filament:<material> for printed parts (grams
+       from the slicer, +15%), machining:<part> for each CNC part (STEP +
+       PDF drawing), harness, and pcb for a custom board.
+     qty is packs to order and pack_qty the items in a pack.
+  2. Open every listing: record unit_price_inr (per pack, with tax),
+     stock and checked_at from the live page, never from a search result
+     (SRC-3). Add an alt_url at another shop for each line (SRC-4). A shop
+     that blocks automated reads: say so; the user confirms it.
+  3. Group lines into as few orders as possible, preferring shops that ship
+     to meta.region (SRC-6).
+  4. Make sourcing/BOM.csv and sourcing/shopping_list.md with `python -m
+     generators.bom_docs --spec design/design_spec.json` (SRC-7).
+GATE: bom_complete (SRC-1 to SRC-5: covered, live, priced, in stock, a
+second source, within budget) and bom_docs pass.
 ```
 
 ## 8. Assembly guide

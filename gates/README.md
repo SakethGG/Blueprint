@@ -52,6 +52,9 @@ Each finding is an `error`, `warning`, `unverified` or `info` and names the rule
 | `firmware_pins` | 4c | all | `firmware/include/pins.h` | The header matches the pin map (FW-1) |
 | `firmware_build` | 4c | all | PlatformIO | `pio run` (after a clean) exits 0 with no warning in the project's own code (FW-3) |
 | `wiring_docs` | 5 | modules | `electronics/` | `harness.csv`, `wiring_diagram.svg` and `modules.md` match the spec (MOD-11) |
+| `fit_check` | 6 | modules | `cad` | Each module's bodies sit clear of the case and each other, and its access boxes (plug path, display view) are free (MECH-15, MECH-10) |
+| `bom_complete` | 7 | all | spec + the web | The BOM covers every module, hardware item, filament and the harness; every line is live, priced, in stock, with a second source; the total fits the budget (SRC-1 to SRC-5; `--offline` skips the links) |
+| `bom_docs` | 7 | all | `sourcing/` | `BOM.csv` and `shopping_list.md` match the spec (SRC-7) |
 | `cnc_drawings` | 4b | CNC parts | drawing PDFs | Each CNC part's drawing names its material, finish, a general tolerance and every thread |
 
 The KiCad readers in [`kicad.py`](kicad.py) parse KiCad's files directly, so these gates run without KiCad installed. `cnc_drawings` uses `pdftotext` (poppler) to read PDFs.
@@ -66,6 +69,8 @@ Files that must never drift from the spec are made by [`generators/`](../generat
 python -m generators.interfaces_py --spec design/design_spec.json   # mechanical/src/interfaces.py
 python -m generators.pins_h        --spec design/design_spec.json   # firmware/include/pins.h
 python -m generators.wiring_docs   --spec design/design_spec.json   # electronics/harness.csv, wiring_diagram.svg, modules.md
+python -m generators.fit_check_py  --spec design/design_spec.json   # mechanical/src/fit_check.py: the assembly + module bodies
+python -m generators.bom_docs      --spec design/design_spec.json   # sourcing/BOM.csv, shopping_list.md
 ```
 
 `--check` writes nothing and exits 1 when a file is missing or stale. The `mech_interfaces`, `firmware_pins` and `wiring_docs` gates use the same check.
