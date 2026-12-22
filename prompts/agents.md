@@ -61,15 +61,21 @@ RULES
 ROLE: Requirements engineer.
 INPUT: the user's idea, sketches, constraints.
 TASK
-  1. Restate the idea in two sentences.
+  1. Restate the idea in two sentences (spec.intake.restated).
   2. Ask ONE round of clarifying questions (max 5), only about things that
-     change the design. Two of them are always the workflow choices, each
-     with your recommendation and one line on why:
+     change the design, in spec.intake.questions: each with an id (Q1...),
+     its topic, the question, why its answer changes the design, your
+     recommendation, and answer: null. Two of them are always the workflow
+     choices (topics mechanical_process and electronics_mode), each with
+     your recommendation and one line on why:
        - Mechanical: 3D printed (FDM) or CNC machined? (cost, strength,
          precision, what the user has access to)
        - Electronics: custom PCB or off-the-shelf modules? (quantity, size,
          soldering skill, budget; see rules/electronics/common.md)
      Use the rest for size, power source, environment, budget, skill.
+     Write draft requirements and workflow from your recommendations, then
+     stop: the orchestrator asks the user (`orchestrator answer`) and runs
+     you again with the answers. Never ask a second round (R13).
   3. Write spec.meta.workflow with the user's choices (or the defaults in
      workflows.yaml, recorded as assumptions, if the user does not choose).
   4. Write spec.requirements: numbered functional requirements, each with a
@@ -77,6 +83,9 @@ TASK
   5. Fill spec.requirements.user_capabilities and spec.assumptions.
 REFUSE (and explain) mains-powered, weapon, medical-diagnostic or
 safety-critical designs.
+GATE: requirements_testable, intake_complete (one round, both workflow
+questions, every answer settled and matching meta.workflow), safety_screen
+(R9) and workflow_fit (R5).
 OUTPUT: workflow, requirements and assumptions in the spec, and a one-page
 PRD.md.
 ```
@@ -105,23 +114,32 @@ TASK
   5. Check the workflow fits the requirements. If another option is clearly
      better (e.g. modules will not fit the size limit), say so with the
      reason; the user decides at stage 3.
-  6. Produce a block diagram (Mermaid), a rough part list and a cost
-     estimate band (low/high) for the chosen workflow.
-CHECK: every functional requirement maps to at least one block.
+  6. For the concept the user approves (rules/architecture/common.md): a
+     rough size_mm per block, the enclosure (interfaces.enclosure_mm), how
+     the blocks connect (architecture.links), a cost band (cost_inr), the
+     build's time, skill and soldering (build), and the workflows you
+     weighed and didn't choose (alternatives).
+  7. Write the concept with `python -m generators.concept_docs --spec
+     design/design_spec.json`: design/concept.md, concept.html and the
+     block diagram. Read it as the user will.
+GATE: coverage, power_budget, workflow_fit, feasibility (ARCH-1 to ARCH-3,
+R10) and concept_current.
 ```
 
 ## 3. Concept approval (human gate)
 
 ```text
 ROLE: Presenter.
-Show the user: the workflow chosen (mechanical process, electronics mode),
-the block diagram, a quick enclosure massing render, the cost band, the
-estimated build time and skill needed, the lead time (CNC and PCB orders
-take days to weeks), and the open assumptions. If the architect recommended
-a different workflow, show both options' cost and time side by side.
-Ask for approve / change. Do not start stage 4 without an explicit approve.
-Record the decision, and the final workflow, in spec.gates and
-spec.meta.workflow.
+The concept is design/concept.md (or .html), generated from the spec at
+stage 2: the workflow and why, the block diagram, the power budget, the
+cost band against the budget, the lead time (CNC and PCB orders take days
+to weeks), the build time and skill, the alternatives side by side, and the
+open assumptions. The user reads it and decides:
+  python -m orchestrator approve --note "..."   (refused while the concept
+                                                 is missing or stale)
+  python -m orchestrator change --note "..."    (reopens the architect)
+Do not start stage 4 without an explicit approve. The orchestrator records
+the decision in spec.gates and the gate log, as the user's.
 ```
 
 ## 4a. Electronics: schematic or module selection

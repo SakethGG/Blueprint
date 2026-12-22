@@ -263,6 +263,11 @@ Start with one narrow device class (an **ESP32 sensor node in a printed case**) 
   - [ ] Wire steps that draw the wire, not just the two boards
   - [ ] A PDF of the guide, and a builder's review of the reference guide
 - [ ] **Phase 5: Open ideas.** Intake (1) and architect (2) for arbitrary ideas, with the concept-approval step (3)
+  - [x] Intake asks one round of questions in the spec; the user answers with `orchestrator answer`; gates for the questions (R13), a safety screen (R9) and the builder's skills (R5)
+  - [x] Architect gates: the enclosure and blocks fit, cost, build and links stated, lithium protected (ARCH-1 to ARCH-3, R10) ([`rules/architecture`](rules/architecture/common.md))
+  - [x] A generated concept with a block diagram, power, cost against budget, lead time and alternatives; `approve` refuses a missing or stale one
+  - [x] An open idea through stages 1-3: [`examples/desk-timer`](examples/desk-timer/README.md)
+  - [ ] Agent runs on new ideas, and the desk timer built through stages 4-9
 
 ---
 
@@ -286,7 +291,8 @@ gates/                             verification gates + runner (python -m gates.
 generators/                        files made from the spec: interfaces.py, pins.h, the fit model, wiring and BOM documents
 presets/                           fixed architectures (stages 1-2 done)
 examples/
-  esp32-sensor-node/               reference build (FDM + modules): spec, case, firmware, wiring
+  esp32-sensor-node/               reference build (FDM + modules): spec, case, firmware, wiring, guide
+  desk-timer/                      an open idea through intake, architecture and the concept (stages 1-3)
 tests/                             gate, orchestrator and Phase 2 tests: passing designs and planted faults
 scripts/
   setup_thirdparty.sh              clones the pinned engines into thirdparty/

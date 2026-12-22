@@ -38,6 +38,11 @@ Each finding is an `error`, `warning`, `unverified` or `info` and names the rule
 |---|---|---|---|---|
 | `spec_schema` | every stage | all | spec | The spec matches [`design_spec.schema.json`](../spec/design_spec.schema.json): field names, types, enums, id and pin formats. Runs first at every stage that has gates |
 | `requirements_testable` | 1 | all | spec | Workflow valid; every requirement has an id, text and `verify_by`; every assumption has a reason |
+| `intake_complete` | 1 | all | spec | One round of at most 5 questions, both workflow choices among them, every answer settled and matching `meta.workflow` (R13); unanswered ones wait for `orchestrator answer` |
+| `safety_screen` | 1 | all | spec + `idea.md` | The requirements don't describe a mains, weapon, medical-diagnostic or safety-critical design (R9); a mention in the user's own idea asks a person to confirm |
+| `workflow_fit` | 1, 2 | all | spec | The builder can build the workflow: a printer or print service, a CNC service, factory assembly for SMD (R5) |
+| `feasibility` | 2 | all | spec | The enclosure fits the size limit, the blocks fit and fill at most half of it, the cost, build and links are stated, lithium cells have a charger and protection (ARCH-1 to ARCH-3, R10) |
+| `concept_current` | 2 | all | `design/concept.*` | The concept the user approves matches the spec (ARCH-3) |
 | `coverage` | 2 | all | spec | Every requirement is in some block's `covers` |
 | `power_budget` | 2, 4a | all | spec | Every rail's `capacity_mA` ≥ peak load × 1.3 (`--min-margin`) |
 | `module_listings` | 4a | modules | spec + the web | Every module's listing and pinout link answer and its recorded stock covers its quantity (`--offline` checks the records only) |
@@ -74,6 +79,7 @@ python -m generators.pins_h        --spec design/design_spec.json   # firmware/i
 python -m generators.wiring_docs   --spec design/design_spec.json   # electronics/harness.csv, wiring_diagram.svg, modules.md
 python -m generators.fit_check_py  --spec design/design_spec.json   # mechanical/src/fit_check.py: the assembly + module bodies
 python -m generators.bom_docs      --spec design/design_spec.json   # sourcing/BOM.csv, shopping_list.md
+python -m generators.concept_docs  --spec design/design_spec.json   # design/concept.md, .html, block_diagram.svg
 python -m generators.guide_docs    --spec design/design_spec.json   # guide/assembly_guide.md and .html
 python -m generators.guide_renders --spec design/design_spec.json   # guide/renders/S*.png (needs cad)
 python -m generators.kit_zip       --spec design/design_spec.json   # package/<name>-kit.zip
