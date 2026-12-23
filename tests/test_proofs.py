@@ -1,0 +1,125 @@
+"""Tests for engineering proofs: proof records in the spec, the domain choice, and the proof gates.
+
+See plans/2026-12-23-engineering-proofs.md. Each stage writes its own proofs
+under spec["proofs"][<stage id>]; a proof names the decision it backs, the
+method and basis, its numbers, and its margin against a required one.
+"""
+from __future__ import annotations
+
+import copy
+import json
+import unittest
+
+from gates.common import load_spec
+from gates.schema import validate
+from tests.test_gates import EXAMPLE, REPO
+
+SCHEMA = json.loads((REPO / "spec" / "design_spec.schema.json").read_text())
+
+
+def example_spec() -> dict:
+    return load_spec(EXAMPLE / "design" / "design_spec.json")
+
+
+def proof(**over) -> dict:
+    p = {
+        "id": "P-ELEC-1",
+        "claim": "The 3.3 V regulator supplies the peak load with margin",
+        "decision": "architecture.power_budget",
+        "discipline": "electrical",
+        "method": "hand_calc",
+        "basis": "Sum of datasheet peak currents against the AMS1117 rating (ELEC-2)",
+        "inputs": {"peak_mA": 260},
+        "result": {"capacity_mA": 800},
+        "limit": {"capacity_mA": 800},
+        "margin": 3.08,
+        "required_margin": 1.3,
+        "evidence": "design/design_spec.json",
+    }
+    p.update(over)
+    return p
+
+
+def faults(spec: dict) -> list[str]:
+    return [where for where, _ in validate(spec, SCHEMA)]
+
+
+class TestProofSchema(unittest.TestCase):
+    def test_a_proof_record_validates(self):
+        spec = example_spec()
+        spec["proofs"] = {"2": [proof()]}
+        self.assertEqual(faults(spec), [])
+
+    def test_unknown_method_fails(self):
+        spec = example_spec()
+        spec["proofs"] = {"2": [proof(method="gut_feel")]}
+        self.assertEqual(faults(spec), ["proofs.2[0].method"])
+
+    def test_unknown_discipline_fails(self):
+        spec = example_spec()
+        spec["proofs"] = {"2": [proof(discipline="vibes")]}
+        self.assertEqual(faults(spec), ["proofs.2[0].discipline"])
+
+    def test_bad_proof_id_fails(self):
+        spec = example_spec()
+        spec["proofs"] = {"2": [proof(id="proof one")]}
+        self.assertEqual(faults(spec), ["proofs.2[0].id"])
+
+    def test_margin_must_be_a_number(self):
+        spec = example_spec()
+        spec["proofs"] = {"2": [proof(margin="plenty")]}
+        self.assertEqual(faults(spec), ["proofs.2[0].margin"])
+
+    def test_proof_needs_its_method_and_numbers(self):
+        spec = example_spec()
+        p = proof()
+        del p["basis"], p["margin"]
+        spec["proofs"] = {"2": [p]}
+        self.assertEqual(set(faults(spec)), {"proofs.2[0]"})  # one fault per missing key, at the record
+
+    def test_proofs_are_keyed_by_a_real_stage(self):
+        spec = example_spec()
+        spec["proofs"] = {"4z": [proof()]}
+        self.assertEqual(faults(spec), ["proofs.4z"])
+
+    def test_domain_is_a_known_one(self):
+        spec = example_spec()
+        spec["meta"]["domain"] = "multirotor"
+        self.assertEqual(faults(spec), [])
+        spec["meta"]["domain"] = "submarine"
+        self.assertEqual(faults(spec), ["meta.domain"])
+
+    def test_report_page_limit_is_a_positive_integer(self):
+        spec = example_spec()
+        spec["requirements"]["constraints"]["report_pages"] = 5
+        self.assertEqual(faults(spec), [])
+        spec["requirements"]["constraints"]["report_pages"] = 0
+        self.assertEqual(faults(spec), ["requirements.constraints.report_pages"])
+
+    def test_fea_studies_and_spice_simulations_validate(self):
+        spec = example_spec()
+        spec["mechanical"]["studies"] = [{"id": "arm_crash", "part": "case_bottom", "step": "mechanical/step/arm.step",
+                                          "study": "proofs/mech/arm_crash/study.json", "proof": "P-MECH-3"}]
+        spec.setdefault("electronics", {})["simulations"] = [{"id": "buck_ripple", "deck": "proofs/spice/buck.cir", "proof": "P-ELEC-4",
+                                               "measures": {"vripple": {"max": 0.05, "unit": "V"}}}]
+        self.assertEqual(faults(spec), [])
+        spec["electronics"]["simulations"][0]["measures"]["vripple"]["max"] = "small"
+        self.assertEqual(faults(spec), ["electronics.simulations[0].measures.vripple.max"])
+
+
+class TestProofOwnership(unittest.TestCase):
+    """Each stage may write only its own proofs (the interfaces contract, R1)."""
+
+    def test_each_designing_stage_writes_its_own_proofs(self):
+        from orchestrator.pipeline import BY_ID
+        for sid in ("2", "4a", "4b", "4c", "5", "6", "7"):
+            self.assertIn(f"proofs.{sid}", BY_ID[sid].writes, sid)
+        self.assertNotIn("proofs", BY_ID["4b"].writes)  # not the whole section
+
+    def test_review_depends_on_every_proof(self):
+        from orchestrator.pipeline import BY_ID
+        self.assertIn("proofs", BY_ID["9"].depends_on)
+
+
+if __name__ == "__main__":
+    unittest.main()

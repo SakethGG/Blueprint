@@ -34,6 +34,13 @@
         },
         "workflow": {
           "$ref": "#/$defs/workflow"
+        },
+        "domain": {
+          "enum": [
+            "general",
+            "multirotor"
+          ],
+          "description": "the kind of device, chosen at intake; a domain adds its own rule packs and gates (workflows.yaml -> domains). Default general"
         }
       }
     },
@@ -67,6 +74,11 @@
             },
             "environment": {
               "type": "string"
+            },
+            "report_pages": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "most pages the engineering report may have (default 5)"
             }
           }
         },
@@ -497,6 +509,52 @@
         },
         "status": {
           "$ref": "#/$defs/status"
+        },
+        "simulations": {
+          "type": "array",
+          "description": "stage 4a: SPICE decks the spice_sim gate runs in ngspice batch mode",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "deck",
+              "proof",
+              "measures"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "deck": {
+                "type": "string",
+                "description": "project-relative ngspice deck with .meas statements"
+              },
+              "proof": {
+                "type": "string",
+                "description": "the proof id this simulation backs"
+              },
+              "measures": {
+                "type": "object",
+                "description": ".meas name -> its allowed range",
+                "additionalProperties": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "min": {
+                      "type": "number"
+                    },
+                    "max": {
+                      "type": "number"
+                    },
+                    "unit": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -723,6 +781,41 @@
               }
             }
           }
+        },
+        "studies": {
+          "type": "array",
+          "description": "stage 4b: FEA studies the fea_strength gate solves with text-to-cad (cad step solve)",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "step",
+              "study",
+              "proof"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "part": {
+                "type": "string",
+                "description": "the mechanical.parts id studied"
+              },
+              "step": {
+                "type": "string",
+                "description": "project-relative STEP file solved"
+              },
+              "study": {
+                "type": "string",
+                "description": "project-relative study JSON (fixtures, loads, material, checks)"
+              },
+              "proof": {
+                "type": "string",
+                "description": "the proof id this study backs"
+              }
+            }
+          }
         }
       }
     },
@@ -854,6 +947,31 @@
           }
         }
       }
+    },
+    "proofs": {
+      "type": "object",
+      "propertyNames": {
+        "enum": [
+          "1",
+          "2",
+          "3",
+          "4a",
+          "4b",
+          "4c",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9"
+        ]
+      },
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/proof"
+        }
+      },
+      "description": "stage id -> the proofs that stage wrote for its own decisions; a stage writes only its own list"
     },
     "gates": {
       "type": "array",
@@ -1364,6 +1482,94 @@
               "maximum": 1
             }
           }
+        }
+      }
+    },
+    "proof": {
+      "type": "object",
+      "required": [
+        "id",
+        "claim",
+        "decision",
+        "discipline",
+        "method",
+        "basis",
+        "result",
+        "margin",
+        "required_margin"
+      ],
+      "additionalProperties": false,
+      "description": "one claim about the design, proved by a named method with a margin against a limit (PROOF-1 to PROOF-4)",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^P-[A-Z]+-[0-9]+[a-z]?$",
+          "description": "P-MECH-3, P-ELEC-1, P-EMC-2; a trailing letter for a cross-check (P-MECH-3h)"
+        },
+        "claim": {
+          "type": "string",
+          "description": "what is proved, in one sentence a builder can read"
+        },
+        "decision": {
+          "type": "string",
+          "description": "the spec path of the design choice this proof backs, e.g. mechanical.parts or pcb.boards"
+        },
+        "discipline": {
+          "enum": [
+            "mechanical",
+            "electrical",
+            "thermal",
+            "emc",
+            "flight"
+          ]
+        },
+        "method": {
+          "enum": [
+            "hand_calc",
+            "fea",
+            "spice",
+            "erc",
+            "drc",
+            "layout_measure",
+            "datasheet",
+            "test"
+          ]
+        },
+        "basis": {
+          "type": "string",
+          "description": "the method and its source: the formula and the book or standard (Roark, IPC-2152), the datasheet and page, the tool"
+        },
+        "inputs": {
+          "type": "object",
+          "description": "the numbers that went in, with units in their names (load_N, length_mm)"
+        },
+        "result": {
+          "type": "object",
+          "description": "the numbers that came out, with units in their names"
+        },
+        "limit": {
+          "type": "object",
+          "description": "the limit the result is judged against, with its source"
+        },
+        "margin": {
+          "type": "number",
+          "description": "the factor of safety or result-to-limit ratio, as the rule for this kind of proof defines it"
+        },
+        "required_margin": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "the least margin the rule pack allows for this kind of proof (PROOF-2)"
+        },
+        "cross_check": {
+          "type": "string",
+          "description": "the id of a second proof by another method that must agree (PROOF-3)"
+        },
+        "evidence": {
+          "type": "string",
+          "description": "project-relative path of the calculation, result or log"
+        },
+        "notes": {
+          "type": "string"
         }
       }
     }

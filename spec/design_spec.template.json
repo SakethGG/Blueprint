@@ -1,12 +1,12 @@
 {
   "meta": {
-    "name": "", "version": 1, "region": "IN", "budget_inr": 0,
+    "name": "", "version": 1, "region": "IN", "budget_inr": 0, "domain": "general",
     "workflow": { "mechanical_process": "fdm", "electronics_mode": "modules" }
   },
   "requirements": {
     "summary": "",
     "functional": [ { "id": "F1", "text": "", "verify_by": "" } ],
-    "constraints": { "max_size_mm": [0, 0, 0], "power": "", "environment": "" },
+    "constraints": { "max_size_mm": [0, 0, 0], "power": "", "environment": "", "report_pages": 5 },
     "user_capabilities": { "fdm_printer": true, "soldering": true, "smd_soldering": false, "cnc_service": false }
   },
   "assumptions": [ { "id": "A1", "text": "", "reason": "", "owner": "intake" } ],
@@ -25,7 +25,7 @@
     "pin_map": { "LED_DATA": { "pin": "GPIO5", "dir": "out" } },
     "pin_notes": {}
   },
-  "electronics": { "source_files": [], "netlist": "", "status": "todo" },
+  "electronics": { "source_files": [], "netlist": "", "simulations": [], "status": "todo" },
   "pcb": { "used_when": "custom_pcb", "layers": 2, "fab": "JLCPCB", "assembly": "none", "files": [], "status": "todo" },
   "wiring": {
     "used_when": "modules",
@@ -50,11 +50,12 @@
       { "id": "base_plate", "process": "cnc", "material": "Aluminium 6061-T6", "finish": "Bead blast", "threads": ["M3x0.5"],
         "drawing": "mechanical/drawings/base_plate.pdf", "script": "mechanical/src/base_plate.py", "model_id": "" }
     ],
-    "assembly_step": "", "status": "todo"
+    "assembly_step": "", "studies": [], "status": "todo"
   },
   "firmware": { "platform": "", "framework": "", "files": [], "status": "todo" },
   "bom": [ { "ref": "", "mpn": "", "qty": 0, "supplier": "", "url": "", "unit_price_inr": 0, "stock": 0, "alt_mpn": "" } ],
   "assembly": { "steps": [], "tools": [], "est_time_min": 0 },
+  "proofs": {},
   "gates": [ { "stage": "", "check": "", "passed": false, "log": "" } ],
   "change_requests": [ { "from": "", "field": "", "proposed": "", "reason": "", "status": "open" } ]
 }

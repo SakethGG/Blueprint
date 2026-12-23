@@ -162,6 +162,20 @@ class Walkthrough(unittest.TestCase):
         self.assertEqual(self.p("check", "--stage", "4a", "--offline"), FAIL)
         self.assertIn("interfaces.pin_map.LED", RunState(self.project).record("4a")["feedback"])
 
+    def test_a_stage_writes_only_its_own_proofs(self):
+        proof = {"id": "P-ELEC-9", "claim": "c", "decision": "wiring.modules", "discipline": "electrical",
+                 "method": "hand_calc", "basis": "b", "result": {}, "margin": 2.0, "required_margin": 1.3}
+        self.through_approval()
+        self.assertEqual(self.p("brief", "--stage", "4a"), PASS)
+        self.put("wiring.modules", "wiring.connections")
+        self.edit(lambda s: s.setdefault("proofs", {}).update({"4a": [proof]}))
+        self.p("check", "--stage", "4a", "--offline")
+        self.assertNotIn("contract", RunState(self.project).record("4a").get("feedback", ""))
+        self.assertEqual(self.p("brief", "--stage", "4a"), PASS)
+        self.edit(lambda s: s["proofs"].update({"4b": [proof]}))  # 4b's proofs, written by 4a's agent
+        self.assertEqual(self.p("check", "--stage", "4a", "--offline"), FAIL)
+        self.assertIn("proofs.4b", RunState(self.project).record("4a")["feedback"])
+
     def test_parallel_stages_may_write_their_own_fields(self):
         self.through_approval()
         self.assertEqual(self.p("brief", "--stage", "4a"), PASS)
