@@ -335,8 +335,9 @@ Start with one narrow device class (an **ESP32 sensor node in a printed case**) 
 
 ```
 README.md                          this file
-AGENTS.md                          operating manual for your coding agent (Codex, Cursor, ...)
+AGENTS.md                          operating manual for your coding agent (Codex, Cursor, ...): using Blueprint, and changing it
 CLAUDE.md                          points Claude Code at AGENTS.md
+plans/                             a written plan for each big change, made before coding (TEMPLATE.md)
 workflows/
   workflows.yaml                   workflow options -> rule packs, tools, gates per stage
   README.md                        what changes per option
@@ -361,11 +362,13 @@ scripts/
   setup_thirdparty.sh              clones the pinned engines into thirdparty/
 thirdparty/                        upstream engines (gitignored, not committed)
 docs/
+  dev-workflows/                   recipes for repeated changes: add a gate, a generator, a spec field, a rule, a workflow option
   pipeline.png, pipeline.svg       pipeline diagram
   make_pipeline.py                 script that draws the diagram
   images/                          README illustrations and CAD renders
   make_readme_images.py            script that draws the SVG illustrations
 site/                              the website, deployed to GitHub Pages by .github/workflows/pages.yml
+.github/workflows/tests.yml        runs the test suite on every push and pull request
 prompts/
   master_prompt.md                 project description + hard rules (orchestrator system prompt)
   agents.md                        per-stage agent prompts
