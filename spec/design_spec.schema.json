@@ -496,6 +496,98 @@
               "minimum": 0
             }
           }
+        },
+        "boards": {
+          "type": "object",
+          "description": "custom PCB, several boards: board id -> its outline, holes and edge connectors (same conventions as board_outline_mm). Use this instead of the single-board fields when the design has more than one board",
+          "propertyNames": {
+            "pattern": "^[A-Za-z0-9_-]+$"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "required": [
+              "outline_mm"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "function": {
+                "type": "string"
+              },
+              "outline_mm": {
+                "type": "object",
+                "properties": {
+                  "shape": {
+                    "enum": [
+                      "rect"
+                    ]
+                  },
+                  "w": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "h": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "thickness": {
+                    "type": "number",
+                    "minimum": 0
+                  }
+                }
+              },
+              "layers": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "mounting_holes": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/hole"
+                }
+              },
+              "connectors": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "ref",
+                    "edge"
+                  ],
+                  "properties": {
+                    "ref": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "string"
+                    },
+                    "edge": {
+                      "enum": [
+                        "left",
+                        "right",
+                        "top",
+                        "bottom"
+                      ]
+                    },
+                    "pos_mm": {
+                      "type": "number",
+                      "minimum": 0,
+                      "description": "along the edge: from the bottom on left/right edges, from the left on top/bottom edges"
+                    }
+                  }
+                }
+              },
+              "mcu_ref": {
+                "type": "string",
+                "description": "the MCU's reference designator, on the board that has one"
+              },
+              "keepouts": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              }
+            }
+          }
         }
       }
     },

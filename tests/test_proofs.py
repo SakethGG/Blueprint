@@ -470,3 +470,33 @@ class TestGateArgs(unittest.TestCase):
             gate["args"] = ["--min-margin", "500"]
             wf.write_text(yaml.safe_dump({"shared": {"2": {"gates": [gate]}}}))
             self.assertEqual(runner.main(["--spec", spec, "--stage", "2", "--workflows", str(wf), "--no-log"]), FAIL)
+
+
+class TestSeveralBoards(unittest.TestCase):
+    """A design may have several custom PCBs (a flight controller and a power board): interfaces.boards."""
+
+    def boards(self) -> dict:
+        return {"fc": {"function": "flight controller", "outline_mm": {"shape": "rect", "w": 40, "h": 40, "thickness": 1.6},
+                       "mounting_holes": [{"x": 4.75, "y": 4.75, "d": 3.2}], "mcu_ref": "U1",
+                       "connectors": [{"ref": "J1", "type": "USB-C", "edge": "left", "pos_mm": 20}]},
+                "pdb": {"function": "power distribution", "outline_mm": {"shape": "rect", "w": 90, "h": 60, "thickness": 2.0},
+                        "mounting_holes": [{"x": 4, "y": 4, "d": 3.2}], "connectors": []}}
+
+    def test_boards_validate(self):
+        spec = example_spec()
+        spec["interfaces"]["boards"] = self.boards()
+        self.assertEqual(faults(spec), [])
+
+    def test_bad_connector_edge_fails(self):
+        spec = example_spec()
+        b = self.boards()
+        b["fc"]["connectors"][0]["edge"] = "middle"
+        spec["interfaces"]["boards"] = b
+        self.assertEqual(faults(spec), ["interfaces.boards.fc.connectors[0].edge"])
+
+    def test_board_needs_an_outline(self):
+        spec = example_spec()
+        b = self.boards()
+        del b["pdb"]["outline_mm"]
+        spec["interfaces"]["boards"] = b
+        self.assertEqual(faults(spec), ["interfaces.boards.pdb"])
