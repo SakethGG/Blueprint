@@ -40,6 +40,15 @@ Builder: beginner skill, about 75 minutes of hands-on work, soldering: headers.
 | 5V_USB | USB charger | 500 mA | 371 mA | 35% |
 | 3V3 | DevKitC regulator | 500 mA | 371 mA | 35% |
 
+## Engineering proofs
+
+Each decision that carries load, current or heat is proved (rules/proofs/common.md). Margin is how many times over the design meets its limit; the rules set the least margin allowed.
+
+| Proof | Claim | Margin | Least allowed | How |
+|---|---|---|---|---|
+| P-ELEC-1 | The 5V_USB rail (USB charger) supplies every load at its peak with 1.35 times the current needed | 1.35 | 1.3 | Sum of each load's datasheet peak current against the source's rated current (ELEC-2, PROOF-5: all loads at peak at once) |
+| P-ELEC-2 | The 3V3 rail (DevKitC regulator) supplies every load at its peak with 1.35 times the current needed | 1.35 | 1.3 | Sum of each load's datasheet peak current against the source's rated current (ELEC-2, PROOF-5: all loads at peak at once) |
+
 ## Cost and time
 
 Cost band ₹900–1,600, against a budget of ₹2,000.

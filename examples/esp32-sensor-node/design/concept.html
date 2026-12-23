@@ -19,6 +19,9 @@ table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:4p
 <table><tr><th>Block</th><th>Does</th><th>Choice</th><th>Covers</th></tr><tr><td>mcu</td><td>compute + USB power entry</td><td>ESP32-DevKitC</td><td>F1, F2, F3</td></tr><tr><td>sensor</td><td>temperature, humidity, pressure</td><td>BME280 I2C breakout</td><td>F1</td></tr><tr><td>display</td><td>show readings</td><td>0.96 in SSD1306 I2C OLED</td><td>F2</td></tr><tr><td>structure</td><td>enclosure</td><td>two-part FDM case</td><td>F4</td></tr></table>
 <h2>Power</h2>
 <table><tr><th>Rail</th><th>Source</th><th>Capacity</th><th>Peak load</th><th>Margin</th></tr><tr><td>5V_USB</td><td>USB charger</td><td>500 mA</td><td>371 mA</td><td>35%</td></tr><tr><td>3V3</td><td>DevKitC regulator</td><td>500 mA</td><td>371 mA</td><td>35%</td></tr></table>
+<h2>Engineering proofs</h2>
+<p>Each decision that carries load, current or heat is proved (rules/proofs/common.md). Margin is how many times over the design meets its limit; the rules set the least margin allowed.</p>
+<table><tr><th>Proof</th><th>Claim</th><th>Margin</th><th>Least allowed</th><th>How</th></tr><tr><td>P-ELEC-1</td><td>The 5V_USB rail (USB charger) supplies every load at its peak with 1.35 times the current needed</td><td>1.35</td><td>1.3</td><td>Sum of each load&#x27;s datasheet peak current against the source&#x27;s rated current (ELEC-2, PROOF-5: all loads at peak at once)</td></tr><tr><td>P-ELEC-2</td><td>The 3V3 rail (DevKitC regulator) supplies every load at its peak with 1.35 times the current needed</td><td>1.35</td><td>1.3</td><td>Sum of each load&#x27;s datasheet peak current against the source&#x27;s rated current (ELEC-2, PROOF-5: all loads at peak at once)</td></tr></table>
 <h2>Cost and time</h2>
 <p>Cost band ₹900–1,600, against a budget of ₹2,000.</p>
 <p>Lead time: 2–7 days before you can build.</p>

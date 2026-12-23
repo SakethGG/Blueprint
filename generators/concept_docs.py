@@ -145,6 +145,21 @@ def blocks_of(spec: dict) -> list[tuple]:
         out.append(("h2", "Power"))
         out.append(("table", budget_rows))
 
+    proofs = (spec.get("proofs") or {}).get("2") or []
+    if proofs:
+        out.append(("h2", "Engineering proofs"))
+        out.append(("p", "Each decision that carries load, current or heat is proved (rules/proofs/common.md). Margin is "
+                         "how many times over the design meets its limit; the rules set the least margin allowed."))
+        rows = [("Proof", "Claim", "Margin", "Least allowed", "How")]
+        for pr in proofs:
+            m, need = pr.get("margin"), pr.get("required_margin")
+            rows.append((pr.get("id", ""), pr.get("claim", ""), f"{m:.2f}" if isinstance(m, (int, float)) else "?",
+                         f"{need:g}" if isinstance(need, (int, float)) else "?", pr.get("basis", "")))
+        out.append(("table", rows))
+        notes = [f"{pr.get('id')}: {pr['notes']}" for pr in proofs if pr.get("notes")]
+        if notes:
+            out.append(("list", "Notes on the proofs", notes))
+
     out.append(("h2", "Cost and time"))
     lead = [((wf_file.get("mechanical_process") or {}).get(p) or {}).get("lead_time_days") for p in procs]
     lead.append(elec.get("lead_time_days"))

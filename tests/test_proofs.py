@@ -500,3 +500,24 @@ class TestSeveralBoards(unittest.TestCase):
         del b["pdb"]["outline_mm"]
         spec["interfaces"]["boards"] = b
         self.assertEqual(faults(spec), ["interfaces.boards.pdb"])
+
+
+class TestConceptShowsProofs(unittest.TestCase):
+    """The user approves the concept knowing its proofs: each claim, margin and the least margin allowed."""
+
+    def test_concept_lists_the_architects_proofs(self):
+        from generators import concept_docs
+        spec = with_rail_proofs(example_spec())
+        spec["proofs"]["2"][1]["notes"] = "Thin margin: watch it"
+        md = concept_docs.generate(spec)[concept_docs.MD]
+        self.assertIn("## Engineering proofs", md)
+        self.assertIn("The 3V3 rail supplies its peak load with margin", md)
+        self.assertIn("1.35", md)          # the margin
+        self.assertIn("1.3", md)           # the least margin allowed
+        self.assertIn("Thin margin: watch it", md)
+
+    def test_no_proofs_no_section(self):
+        from generators import concept_docs
+        spec = example_spec()
+        spec.pop("proofs", None)
+        self.assertNotIn("## Engineering proofs", concept_docs.generate(spec)[concept_docs.MD])
