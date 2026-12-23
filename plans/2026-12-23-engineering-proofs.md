@@ -98,14 +98,15 @@ ERC and DRC stay KiCAD-MCP-Server's external gates, as now.
 
 Framework (each line tests first, then code):
 
-- [ ] Spec: `meta.domain`, `proofs`, `mechanical.studies`, `electronics.simulations` in the schema, template and reference build; `proofs` added to each stage's `writes` ([change-the-spec.md](../docs/dev-workflows/change-the-spec.md))
-- [ ] Rules: `rules/proofs/common.md`, `rules/electronics/power.md`, `rules/electronics/emc.md`, `rules/domains/multirotor.md`; `domains:` in `workflows.yaml` and the brief
+- [x] Spec: `meta.domain`, `proofs`, `mechanical.studies`, `electronics.simulations` in the schema and template; `proofs.<stage>` added to each stage's `writes` (reference build: with its proofs, below) ([change-the-spec.md](../docs/dev-workflows/change-the-spec.md))
+- [x] Rules: `rules/proofs/common.md`, `rules/domains/multirotor.md`; `domains:` and `proofs` in `workflows.yaml`, the runner and the brief
+- [ ] Rules: `rules/electronics/power.md`, `rules/electronics/emc.md` (before stage 4a)
 - [ ] Gate: `proofs_complete`
 - [ ] Gate: `multirotor_performance`
 - [ ] Gate: `fea_strength`
 - [ ] Gate: `spice_sim`
 - [ ] Gate: `pcb_power_emc`
-- [ ] Safety screen: elevated-hazard class
+- [x] Safety screen: elevated-hazard class, hard rule R17
 - [ ] Generator: `engineering_report` + gate `report_complete`; `kit_zip` packs proofs, KiCad and Gerbers
 - [ ] Prompts: each stage in `prompts/agents.md` writes proofs for its decisions
 - [ ] Reference build: its proofs, so it still passes every gate
@@ -113,7 +114,7 @@ Framework (each line tests first, then code):
 
 The drone, through the pipeline (`projects/heavy-lift-drone`, gitignored):
 
-- [ ] Stage 1: intake questions answered by the user
+- [ ] Stage 1: intake questions answered by the user (Q1, Q2 answered in the user's words; Q3–Q5 and the hazard confirmation open)
 - [ ] Stage 2: architecture + flight performance proofs
 - [ ] Stage 3: the user approves the concept
 - [ ] Stage 4a: schematics, SPICE proofs, ERC
@@ -131,4 +132,6 @@ The drone, through the pipeline (`projects/heavy-lift-drone`, gitignored):
 
 ## What changed from the plan
 
-<Filled in when the work is done.>
+- 2026-12-23: proofs are keyed by stage (`proofs.<stage>`) rather than one list with a `stage` field, so the existing interfaces contract stops a stage writing another's proofs.
+- 2026-12-23: the drone's stage 1 found a bug: `workflow_fit` wanted `pcb.assembly` at intake, which stage 1 may not write. Fixed with a `factory_assembly` builder capability.
+- 2026-12-23: tools: ngspice 47, Java 27 (Freerouting 2.6.0 needs Java 25+; Java 21 was also installed and isn't needed), Freerouting at `~/.kicad-mcp/freerouting.jar`. KiCad 10 needs the user to run the install (it asks for an administrator password).
