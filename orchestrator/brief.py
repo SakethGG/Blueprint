@@ -13,7 +13,7 @@ import json
 import re
 from pathlib import Path
 
-from gates.common import part_process, workflow
+from gates.common import domain, part_process, workflow
 from gates.run import gates_for
 from orchestrator import pipeline
 
@@ -59,8 +59,11 @@ def processes(spec: dict) -> list[str]:
 
 def options_for(wf_file: dict, spec: dict, family: str) -> list[tuple[str, dict]]:
     """(option, entry) for each workflow option of a pack family in use."""
-    if family in ("firmware", "sourcing", "guide", "architecture"):
+    if family in ("firmware", "sourcing", "guide", "architecture", "proofs"):
         return [(family, wf_file.get(family) or {})]
+    if family == "domain":
+        dom = domain(spec)
+        return [(dom, (wf_file.get("domains") or {}).get(dom) or {})]
     if family == "mechanical":
         table = wf_file.get("mechanical_process") or {}
         return [(p, table.get(p) or {}) for p in processes(spec)]

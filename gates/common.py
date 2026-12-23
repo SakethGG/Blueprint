@@ -26,6 +26,7 @@ VERDICT = {PASS: "PASSED", FAIL: "FAILED", USAGE: "USAGE ERROR", UNDECIDED: "NOT
 MECH_PROCESSES = ("fdm", "cnc")
 ELEC_MODES = ("custom_pcb", "modules")
 DEFAULT_WORKFLOW = {"mechanical_process": "fdm", "electronics_mode": "modules"}
+DOMAINS = ("general", "multirotor")
 
 LOGIC_KINDS = ("io", "input", "output", "analog_in")
 POWER_KINDS = ("power_in", "power_out")
@@ -131,6 +132,11 @@ def workflow(spec: dict) -> dict[str, str]:
     wf = dict(DEFAULT_WORKFLOW)
     wf.update((spec.get("meta") or {}).get("workflow") or {})
     return wf
+
+
+def domain(spec: dict) -> str:
+    """The kind of device (meta.domain): 'general' unless intake chose one, such as 'multirotor'."""
+    return ((spec.get("meta") or {}).get("domain") or "general").lower()
 
 
 def part_process(spec: dict, part: dict) -> str:

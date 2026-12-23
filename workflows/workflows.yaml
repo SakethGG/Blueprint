@@ -207,6 +207,27 @@ sourcing:
   rules:
     - rules/sourcing/common.md
 
+# Engineering proofs: every stage that makes a design decision proves it (stages 2, 4a-4c, 5-7, 9)
+proofs:
+  label: Engineering proofs
+  rules:
+    - rules/proofs/common.md
+
+# ---------------------------------------------------------------------------
+# Domains: the kind of device, chosen at intake (spec.meta.domain, default general).
+# A domain adds rule packs to stages 2, 4a-4c, 5, 6, 8 and 9, and gates by stage,
+# the same way an electronics mode does.
+# ---------------------------------------------------------------------------
+domains:
+  general:
+    label: General device
+    rules: []
+  multirotor:
+    label: Multirotor drone
+    rules:
+      - rules/domains/multirotor.md
+    stages: {}
+
 # ---------------------------------------------------------------------------
 # Stages that run the same way in every workflow, with tool limits
 # ---------------------------------------------------------------------------

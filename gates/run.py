@@ -32,7 +32,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-from gates.common import FAIL, PASS, UNDECIDED, USAGE, VERDICT, SpecError, load_spec, part_process, project_dir_for, workflow
+from gates.common import (FAIL, PASS, UNDECIDED, USAGE, VERDICT, SpecError, domain, load_spec, part_process,
+                          project_dir_for, workflow)
 
 REPO = Path(__file__).resolve().parent.parent
 DEFAULT_WORKFLOWS = REPO / "workflows" / "workflows.yaml"
@@ -57,7 +58,7 @@ def _stage_gates(section: dict | None, stage: str) -> list[dict]:
 
 
 def gates_for(wf_file: dict, spec: dict, stage: str) -> list[tuple[str, dict]]:
-    """(source, gate) pairs for the stage, in pipeline order: every-stage, shared, mechanical, electronics.
+    """(source, gate) pairs for the stage, in pipeline order: every-stage, shared, mechanical, electronics, domain.
 
     The every-stage gates (the schema check) are added only to a stage that has
     gates of its own: a valid spec alone never makes a stage pass.
@@ -93,6 +94,11 @@ def _own_gates(wf_file: dict, spec: dict, stage: str) -> list[tuple[str, dict]]:
     for key, sec in (mode.get("stages") or {}).items():
         if str(key) == stage:
             out += [(f"electronics:{wf['electronics_mode']}", g) for g in (sec or {}).get("gates") or []]
+
+    dom = (wf_file.get("domains") or {}).get(domain(spec)) or {}
+    for key, sec in (dom.get("stages") or {}).items():
+        if str(key) == stage:
+            out += [(f"domain:{domain(spec)}", g) for g in (sec or {}).get("gates") or []]
     return out
 
 

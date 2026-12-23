@@ -123,3 +123,58 @@ class TestProofOwnership(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+try:
+    import yaml  # noqa: F401
+    HAVE_YAML = True
+except ImportError:
+    HAVE_YAML = False
+
+
+@unittest.skipUnless(HAVE_YAML, "PyYAML not installed")
+class TestDomainsAndProofPacks(unittest.TestCase):
+    """A domain (meta.domain) adds its own rule packs and gates; every designing stage gets the proofs pack."""
+
+    def setUp(self):
+        from gates.run import DEFAULT_WORKFLOWS, load_workflows
+        self.wf = load_workflows(DEFAULT_WORKFLOWS)
+
+    def brief(self, spec, sid):
+        from pathlib import Path
+        from orchestrator import brief
+        return brief.build(Path("/p"), spec, self.wf, sid, 1, None)
+
+    def test_every_designing_stage_gets_the_proofs_pack(self):
+        for sid in ("2", "4a", "4b", "4c", "5", "6", "7", "9"):
+            self.assertIn("<!-- rules/proofs/common.md -->", self.brief(example_spec(), sid), sid)
+        self.assertNotIn("<!-- rules/proofs/common.md -->", self.brief(example_spec(), "1"))
+
+    def test_multirotor_domain_adds_its_pack(self):
+        self.assertNotIn("<!-- rules/domains/multirotor.md -->", self.brief(example_spec(), "2"))
+        spec = example_spec()
+        spec["meta"]["domain"] = "multirotor"
+        for sid in ("2", "4a", "4b", "5", "6", "8", "9"):
+            self.assertIn("<!-- rules/domains/multirotor.md -->", self.brief(spec, sid), sid)
+
+    def test_domain_gates_join_the_stage(self):
+        from gates.run import gates_for
+        wf = {"shared": {2: {"gates": [{"id": "coverage", "script": "gates/coverage.py"}]}},
+              "domains": {"multirotor": {"stages": {2: {"gates": [{"id": "flight", "script": "gates/coverage.py"}]}}}}}
+        spec = example_spec()
+        self.assertEqual([g["id"] for _, g in gates_for(wf, spec, "2")], ["coverage"])
+        spec["meta"]["domain"] = "multirotor"
+        self.assertEqual([g["id"] for _, g in gates_for(wf, spec, "2")], ["coverage", "flight"])
+
+    def test_changing_the_domain_reruns_the_design(self):
+        from orchestrator.pipeline import BY_ID
+        for sid in ("2", "4a", "4b", "4c", "5", "6", "8"):
+            self.assertTrue(any(d in ("meta", "meta.domain") for d in BY_ID[sid].depends_on), sid)
+
+    def test_every_rule_pack_in_workflows_exists(self):
+        import re
+        text = (REPO / "workflows" / "workflows.yaml").read_text()
+        packs = re.findall(r"^\s*-\s*(rules/\S+\.md)", text, re.M)
+        self.assertIn("rules/domains/multirotor.md", packs)
+        for p in packs:
+            self.assertTrue((REPO / p).exists(), f"workflows.yaml names {p}, which does not exist")
