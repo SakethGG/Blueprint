@@ -279,5 +279,57 @@
         "answered_by": "user"
       }
     ]
+  },
+  "proofs": {
+    "2": [
+      {
+        "id": "P-ELEC-1",
+        "claim": "The 5V_USB rail (USB charger) supplies every load at its peak with 1.35 times the current needed",
+        "decision": "architecture.power_budget#5V_USB",
+        "discipline": "electrical",
+        "method": "hand_calc",
+        "kind": "power_rail",
+        "basis": "Sum of each load's datasheet peak current against the source's rated current (ELEC-2, PROOF-5: all loads at peak at once)",
+        "inputs": {
+          "loads_peak_mA": {
+            "devkit": 371.0
+          }
+        },
+        "result": {
+          "total_peak_mA": 371.0
+        },
+        "limit": {
+          "capacity_mA": 500
+        },
+        "margin": 1.348,
+        "required_margin": 1.3,
+        "evidence": "design/design_spec.json"
+      },
+      {
+        "id": "P-ELEC-2",
+        "claim": "The 3V3 rail (DevKitC regulator) supplies every load at its peak with 1.35 times the current needed",
+        "decision": "architecture.power_budget#3V3",
+        "discipline": "electrical",
+        "method": "hand_calc",
+        "kind": "power_rail",
+        "basis": "Sum of each load's datasheet peak current against the source's rated current (ELEC-2, PROOF-5: all loads at peak at once)",
+        "inputs": {
+          "loads_peak_mA": {
+            "esp32": 350.0,
+            "bme280": 1.0,
+            "oled": 20.0
+          }
+        },
+        "result": {
+          "total_peak_mA": 371.0
+        },
+        "limit": {
+          "capacity_mA": 500
+        },
+        "margin": 1.348,
+        "required_margin": 1.3,
+        "evidence": "design/design_spec.json"
+      }
+    ]
   }
 }

@@ -33,23 +33,25 @@ A proof is a record in `spec.proofs.<stage>`, which only that stage writes:
   | 6 | Clearances (the fit check). Temperature of hot parts inside the enclosure |
   | 7 | Each bought part's rating against its use, with PROOF-2's derating (ESCs, batteries, connectors, power supplies) |
 
-- **PROOF-2. Minimum margins.** `margin` is capacity ÷ demand (a factor of safety), so higher is safer. These are Blueprint defaults. A domain pack or **Your rules** may raise them, never lower them:
+- **PROOF-2. Minimum margins.** `margin` is capacity ÷ demand (a factor of safety), so higher is safer. Each proof names its `kind`, and `required_margin` may not be below that kind's minimum (the gate's `MIN_MARGIN`). These are Blueprint defaults. A domain pack or **Your rules** may raise them, never lower them:
 
-  | Kind of proof | Required margin |
+  | Kind of proof (`kind`) | Required margin |
   |---|---|
-  | Static strength, parts whose failure drops, throws or cuts (flight structure, anything over a person, spinning parts) | ≥ 2.0 on yield at limit load |
-  | Static strength, other structure | ≥ 1.5 on yield |
-  | Brittle or uncertain materials: carbon fibre laminate, cast metal, FDM plastic (use 50% of the datasheet strength across layers) | ≥ 3.0 on ultimate strength |
-  | Fatigue, more than 10⁴ cycles | ≥ 1.5 against the endurance limit by modified Goodman. Aluminium has none: use its fatigue strength at 5×10⁸ cycles (6061-T6: 96 MPa) |
-  | Buckling | ≥ 3.0 on the Euler or Johnson critical load |
-  | Fasteners | ≥ 2.0 on proof load. Thread engagement ≥ 1×D in steel, ≥ 1.5×D in aluminium, the insert maker's rating in plastic |
-  | Natural frequency | The first mode outside ±20% of every steady excitation (rotor speed and twice it, in the operating band) |
-  | Semiconductors and polymer or electrolytic capacitors | Voltage ≤ 80% of rating at the highest supply voltage |
-  | Class II ceramic capacitors (X5R, X7R) | Voltage ≤ 50% of rating, or the effective capacitance from the maker's DC-bias curve |
-  | MOSFETs, connectors, wires, regulators | Continuous current ≤ 70% of rating at the highest ambient temperature (margin ≥ 1.43) |
-  | Junction temperature | ≤ Tj,max − 25 °C at the highest ambient |
-  | Power rails | Capacity ≥ 1.3 × peak load (ELEC-2) |
-  | PCB copper | Temperature rise ≤ 10 °C at continuous current and ≤ 20 °C at peak (IPC-2152). Voltage drop on a power path ≤ 2% of the rail |
+  | Static strength, parts whose failure drops, throws or cuts: flight structure, anything over a person, spinning parts (`strength_critical`) | ≥ 2.0 on yield at limit load |
+  | Static strength, other structure (`strength`) | ≥ 1.5 on yield |
+  | Brittle or uncertain materials: carbon fibre laminate, cast metal, FDM plastic (use 50% of the datasheet strength across layers) (`brittle`) | ≥ 3.0 on ultimate strength |
+  | Fatigue, more than 10⁴ cycles (`fatigue`) | ≥ 1.5 against the endurance limit by modified Goodman. Aluminium has none: use its fatigue strength at 5×10⁸ cycles (6061-T6: 96 MPa) |
+  | Buckling (`buckling`) | ≥ 3.0 on the Euler or Johnson critical load |
+  | Fasteners (`fastener`) | ≥ 2.0 on proof load. Thread engagement ≥ 1×D in steel, ≥ 1.5×D in aluminium, the insert maker's rating in plastic |
+  | Natural frequency (`frequency`): margin is the larger of f_mode ÷ f_excitation and its inverse | ≥ 1.2, for every steady excitation (rotor speed and twice it, in the operating band) |
+  | Semiconductors and polymer or electrolytic capacitors (`voltage`) | ≥ 1.25: voltage ≤ 80% of rating at the highest supply voltage |
+  | Class II ceramic capacitors, X5R and X7R (`voltage_ceramic`) | ≥ 2.0: voltage ≤ 50% of rating, unless the proof uses the effective capacitance from the maker's DC-bias curve |
+  | MOSFETs, connectors, wires, regulators (`current`) | ≥ 1.43: continuous current ≤ 70% of rating at the highest ambient temperature |
+  | Junction temperature (`junction_temp`): the limit is Tj,max − 25 °C, margin = (limit − ambient) ÷ (Tj − ambient) | ≥ 1.0 at the highest ambient |
+  | Power rails (`power_rail`) | ≥ 1.3: capacity ÷ total peak load (ELEC-2) |
+  | PCB copper (`pcb_copper`): margin = allowed ÷ actual temperature rise or voltage drop | ≥ 1.0 against a 10 °C rise at continuous current and 20 °C at peak (IPC-2152), and a 2% drop on a power path |
+  | Deflection, clearance, EMC measurements, a requirement met (`deflection`, `clearance`, `emc`, `requirement`) | ≥ 1.0 against the stated limit |
+  | A domain's sizing, e.g. multirotor (`thrust_to_weight`, `hover_throttle`, `flight_time`, `battery_current`, `esc_current`, `motor_current`, `tip_speed`) | The domain pack's numbers: MR-2 to MR-7 |
 
 - **PROOF-3. Two methods for anything that can hurt someone or end the design.** Every FEA and SPICE proof has a hand-calculation cross-check (`cross_check`) that agrees within 25%: beam theory for the arm FEA, the converter's ripple formula for its SPICE run. When they differ by more, find out why before going on (a stress concentration, the mesh, the boundary conditions, the model) and write the reason in `notes`. Matching numbers by tuning the model is not agreement.
 
@@ -71,7 +73,7 @@ A proof is a record in `spec.proofs.<stage>`, which only that stage writes:
 
 | Check | Tool | Pass when |
 |---|---|---|
-| Proofs complete | `gates/proofs_complete.py` (planned) | Every decision PROOF-1 lists for the stage has a proof, each margin meets PROOF-2, each evidence file exists, each cross-check agrees (PROOF-3) |
+| Proofs complete | `gates/proofs_complete.py` (stage 2 now; each later stage as its proofs are added) | Every decision PROOF-1 lists for the stage has a proof, each margin meets PROOF-2, each evidence file exists, each cross-check agrees (PROOF-3) |
 | FEA strength | `gates/fea_strength.py` (planned) | Each study in `mechanical.studies` solves and meets its proof's margin |
 | SPICE | `gates/spice_sim.py` (planned) | Each deck in `electronics.simulations` runs and its measures fall in range |
 

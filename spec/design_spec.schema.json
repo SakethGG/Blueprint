@@ -305,6 +305,10 @@
               }
             }
           }
+        },
+        "flight": {
+          "type": "object",
+          "description": "multirotor domain (MR-1 to MR-7): motors, cells, mass_budget_g, contingency_pct, mtow_g, payload_g, battery {capacity_mAh, c_rating}, motor {max_current_A}, esc {continuous_A, burst_A, cells_max}, prop {diameter_in}, thrust_table {voltage_V, source, points [{throttle_pct, thrust_g, current_A, rpm}]}, avionics_current_A, usable_fraction, required_flight_time_min; judged by gates/multirotor_performance.py"
         }
       }
     },
@@ -1535,6 +1539,35 @@
             "test"
           ]
         },
+        "kind": {
+          "enum": [
+            "strength_critical",
+            "strength",
+            "brittle",
+            "fatigue",
+            "buckling",
+            "fastener",
+            "frequency",
+            "deflection",
+            "voltage",
+            "voltage_ceramic",
+            "current",
+            "junction_temp",
+            "power_rail",
+            "pcb_copper",
+            "clearance",
+            "emc",
+            "requirement",
+            "thrust_to_weight",
+            "hover_throttle",
+            "flight_time",
+            "battery_current",
+            "esc_current",
+            "motor_current",
+            "tip_speed"
+          ],
+          "description": "what sort of claim it is: sets the least margin PROOF-2 allows (gates/proofs_complete.py MIN_MARGIN)"
+        },
         "basis": {
           "type": "string",
           "description": "the method and its source: the formula and the book or standard (Roark, IPC-2152), the datasheet and page, the tool"
@@ -1567,6 +1600,10 @@
         "evidence": {
           "type": "string",
           "description": "project-relative path of the calculation, result or log"
+        },
+        "test": {
+          "type": "string",
+          "description": "a bench test that confirms this proof on the real build, with its pass criterion (PROOF-8)"
         },
         "notes": {
           "type": "string"

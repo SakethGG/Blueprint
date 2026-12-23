@@ -357,5 +357,59 @@
       "GPIO2, GPIO8, GPIO9": "strapping pins on the ESP32-C3 (ELEC-6): left unused"
     },
     "keepouts": []
+  },
+  "proofs": {
+    "2": [
+      {
+        "id": "P-ELEC-1",
+        "claim": "The 5V_USB rail (USB phone charger (A1)) supplies every load at its peak with 1.82 times the current needed",
+        "decision": "architecture.power_budget#5V_USB",
+        "discipline": "electrical",
+        "method": "hand_calc",
+        "kind": "power_rail",
+        "basis": "Sum of each load's datasheet peak current against the source's rated current (ELEC-2, PROOF-5: all loads at peak at once)",
+        "inputs": {
+          "loads_peak_mA": {
+            "leds": 180.0,
+            "mcu": 60.0,
+            "buzzer": 30.0,
+            "level": 5.0
+          }
+        },
+        "result": {
+          "total_peak_mA": 275.0
+        },
+        "limit": {
+          "capacity_mA": 500
+        },
+        "margin": 1.818,
+        "required_margin": 1.3,
+        "evidence": "design/design_spec.json"
+      },
+      {
+        "id": "P-ELEC-2",
+        "claim": "The 3V3 rail (XIAO ESP32C3 regulator) supplies every load at its peak with 8.20 times the current needed",
+        "decision": "architecture.power_budget#3V3",
+        "discipline": "electrical",
+        "method": "hand_calc",
+        "kind": "power_rail",
+        "basis": "Sum of each load's datasheet peak current against the source's rated current (ELEC-2, PROOF-5: all loads at peak at once)",
+        "inputs": {
+          "loads_peak_mA": {
+            "esp32c3": 60.0,
+            "knob": 1.0
+          }
+        },
+        "result": {
+          "total_peak_mA": 61.0
+        },
+        "limit": {
+          "capacity_mA": 500
+        },
+        "margin": 8.197,
+        "required_margin": 1.3,
+        "evidence": "design/design_spec.json"
+      }
+    ]
   }
 }

@@ -55,7 +55,7 @@ A multirotor is a flying machine with exposed blades and a high-current battery.
 
 | Check | Tool | Pass when |
 |---|---|---|
-| Flight performance | `gates/multirotor_performance.py` (planned) | MR-2 to MR-7 hold, from the thrust data the spec cites |
+| Flight performance | `gates/multirotor_performance.py`, stage 2 | MR-1 to MR-7 hold, from `architecture.flight` and the maker's thrust table, rescaled to the pack's loaded voltage (thrust) and full charge (current, tip speed) |
 | Frame strength | `gates/fea_strength.py` (planned) | MR-10's load cases meet their margins |
 
 ## Your rules

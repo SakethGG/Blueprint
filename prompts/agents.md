@@ -128,11 +128,23 @@ TASK
      the blocks connect (architecture.links), a cost band (cost_inr), the
      build's time, skill and soldering (build), and the workflows you
      weighed and didn't choose (alternatives).
-  7. Write the concept with `python -m generators.concept_docs --spec
+  7. Prove your decisions in spec.proofs.2 (rules/proofs/common.md): one
+     proof per power rail (decision "architecture.power_budget#<rail>",
+     kind power_rail, margin = capacity / total peak), each with its kind,
+     method, basis and margin.
+       IF domain = multirotor: size from the payload outwards (MR-1 to
+       MR-9) and write architecture.flight: the itemised mass budget, the
+       chosen motor, prop, ESC and battery, and the motor maker's thrust
+       table for that motor and prop, looked up live (R3). Write one proof
+       for each kind thrust_to_weight, hover_throttle, flight_time,
+       battery_current, esc_current, motor_current and tip_speed, with the
+       margins gates/multirotor_performance.py computes (run it as you go).
+  8. Write the concept with `python -m generators.concept_docs --spec
      design/design_spec.json`: design/concept.md, concept.html and the
      block diagram. Read it as the user will.
 GATE: coverage, power_budget, workflow_fit, feasibility (ARCH-1 to ARCH-3,
-R10) and concept_current.
+R10), concept_current, proofs (PROOF-1 to PROOF-10), and for a multirotor
+flight_performance (MR-1 to MR-7).
 ```
 
 ## 3. Concept approval (human gate)

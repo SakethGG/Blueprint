@@ -108,7 +108,7 @@ class Walkthrough(unittest.TestCase):
 
     def through_approval(self) -> None:
         self.assertEqual(self.stage("1", "meta", "requirements", "assumptions", "intake"), PASS)
-        self.assertEqual(self.stage("2", "architecture", "interfaces"), PASS)
+        self.assertEqual(self.stage("2", "architecture", "interfaces", "proofs.2"), PASS)
         self.assertEqual(self.p("approve", "--note", "go"), PASS)
 
     # -- tests -----------------------------------------------------------------
@@ -127,7 +127,7 @@ class Walkthrough(unittest.TestCase):
     def test_happy_path_to_parallel_stages(self):
         self.assertEqual(self.stage("1", "meta", "requirements", "assumptions", "intake"), PASS)
         self.assertEqual(self.status()["2"], "ready")
-        self.assertEqual(self.stage("2", "architecture", "interfaces"), PASS)
+        self.assertEqual(self.stage("2", "architecture", "interfaces", "proofs.2"), PASS)
         self.assertEqual(self.status()["3"], "awaiting_approval")
         self.assertEqual(self.p("approve", "--note", "Approved: FDM + modules"), PASS)
         st = self.status()
@@ -231,7 +231,7 @@ class Walkthrough(unittest.TestCase):
 
     def test_change_at_approval_reopens_architect(self):
         self.assertEqual(self.stage("1", "meta", "requirements", "assumptions", "intake"), PASS)
-        self.assertEqual(self.stage("2", "architecture", "interfaces"), PASS)
+        self.assertEqual(self.stage("2", "architecture", "interfaces", "proofs.2"), PASS)
         self.assertEqual(self.p("change", "--note", "Use a bigger screen"), PASS)
         self.assertEqual(self.status()["2"], "repair")
         self.assertEqual(self.p("brief", "--stage", "2"), PASS)

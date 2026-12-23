@@ -243,7 +243,8 @@ class TestOpenIdeaFlow(unittest.TestCase):
         self.assertEqual(quiet("check", *self.p, "--stage", "1")[0], PASS)
         # the architect, then the concept the user reads
         self.assertEqual(quiet("brief", *self.p, "--stage", "2")[0], PASS)
-        self.write(architecture=self.ref["architecture"], interfaces=self.ref["interfaces"])
+        self.write(architecture=self.ref["architecture"], interfaces=self.ref["interfaces"],
+                   proofs={"2": self.ref["proofs"]["2"]})  # the architect proves its rails (PROOF-1)
         self.assertEqual(quiet("check", *self.p, "--stage", "2")[0], FAIL)   # no concept written yet
         from generators import concept_docs
         from generators.common import write

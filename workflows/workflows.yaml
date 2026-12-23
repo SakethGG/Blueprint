@@ -226,7 +226,12 @@ domains:
     label: Multirotor drone
     rules:
       - rules/domains/multirotor.md
-    stages: {}
+    stages:
+      2:
+        gates:
+          - id: flight_performance
+            script: gates/multirotor_performance.py
+            pass: mass budget, thrust-to-weight >= 2, hover <= 60%, flight time, battery, ESC and motor current, tip speed (MR-1 to MR-7)
 
 # ---------------------------------------------------------------------------
 # Stages that run the same way in every workflow, with tool limits
@@ -268,6 +273,10 @@ shared:
       - id: concept_current
         script: gates/concept_current.py
         pass: design/concept.md, .html and block_diagram.svg match the spec (ARCH-3)
+      - id: proofs
+        script: gates/proofs_complete.py
+        args: [--stage, "2"]
+        pass: every power rail (and the domain's sizing) has a proof whose margin meets PROOF-2 (PROOF-1 to PROOF-10)
   4c:
     gates:
       - id: firmware_pins

@@ -232,3 +232,241 @@ class TestElevatedHazards(unittest.TestCase):
         spec = self.drone_spec("multirotor")
         spec["requirements"]["functional"][0]["text"] = "Drop explosives on a target"
         self.assertIn("R9", [f.rule for f in self.run_safety(spec).findings if f.severity == "error"])
+
+
+# ---------------------------------------------------------------------------
+# Stage 2 proof gates
+# ---------------------------------------------------------------------------
+def rail_proof(rail: str, margin: float, **over) -> dict:
+    p = proof(id=f"P-ELEC-{abs(hash(rail)) % 90 + 10}", decision=f"architecture.power_budget#{rail}", kind="power_rail",
+              claim=f"The {rail} rail supplies its peak load with margin", margin=margin, required_margin=1.3)
+    p.update(over)
+    return p
+
+
+def with_rail_proofs(spec: dict) -> dict:
+    spec["proofs"] = {"2": [rail_proof("5V_USB", 500 / 371, id="P-ELEC-1"),
+                            rail_proof("3V3", 500 / 371, id="P-ELEC-2")]}
+    return spec
+
+
+def run_gate(gate, spec, **opts):
+    from argparse import Namespace
+    return gate.run(spec, EXAMPLE, Namespace(**opts))
+
+
+def errors(result) -> list[str]:
+    return [f.rule for f in result.findings if f.severity == "error"]
+
+
+class TestProofsComplete(unittest.TestCase):
+    def test_stage_with_its_proofs_passes(self):
+        from gates import proofs_complete
+        from gates.common import PASS
+        result = run_gate(proofs_complete, with_rail_proofs(example_spec()), stage="2")
+        self.assertEqual(result.status, PASS, result.render())
+
+    def test_a_rail_without_a_proof_fails(self):
+        from gates import proofs_complete
+        spec = with_rail_proofs(example_spec())
+        spec["proofs"]["2"].pop()
+        result = run_gate(proofs_complete, spec, stage="2")
+        self.assertIn("PROOF-1", errors(result))
+        self.assertIn("3V3", result.render())
+
+    def test_margin_under_the_required_one_fails(self):
+        from gates import proofs_complete
+        spec = with_rail_proofs(example_spec())
+        spec["proofs"]["2"][0]["margin"] = 1.1
+        self.assertIn("PROOF-2", errors(run_gate(proofs_complete, spec, stage="2")))
+
+    def test_required_margin_below_the_rule_fails(self):
+        from gates import proofs_complete
+        spec = with_rail_proofs(example_spec())
+        spec["proofs"]["2"][0]["required_margin"] = 1.0  # PROOF-2 says 1.3 for a power rail
+        self.assertIn("PROOF-2", errors(run_gate(proofs_complete, spec, stage="2")))
+
+    def test_a_proof_must_say_its_kind(self):
+        from gates import proofs_complete
+        spec = with_rail_proofs(example_spec())
+        del spec["proofs"]["2"][0]["kind"]
+        self.assertIn("PROOF-2", errors(run_gate(proofs_complete, spec, stage="2")))
+
+    def test_rail_proof_must_match_the_power_budget(self):
+        from gates import proofs_complete
+        spec = with_rail_proofs(example_spec())
+        spec["proofs"]["2"][0]["margin"] = 2.0  # the budget gives 500 / 371 = 1.35
+        self.assertIn("PROOF-9", errors(run_gate(proofs_complete, spec, stage="2")))
+
+    def test_simulation_needs_an_agreeing_hand_calc(self):
+        from gates import proofs_complete
+        from gates.common import PASS
+        spec = with_rail_proofs(example_spec())
+        fea = proof(id="P-MECH-1", decision="mechanical.parts", discipline="mechanical", method="fea", kind="strength",
+                    margin=2.4, required_margin=1.5, evidence="design/design_spec.json")
+        spec["proofs"]["4b"] = [fea]
+        self.assertIn("PROOF-3", errors(run_gate(proofs_complete, spec, stage="4b")))   # no cross-check
+        fea["cross_check"] = "P-MECH-1h"
+        hand = proof(id="P-MECH-1h", decision="mechanical.parts", discipline="mechanical", kind="strength",
+                     margin=1.5, required_margin=1.5)
+        spec["proofs"]["4b"].append(hand)
+        self.assertIn("PROOF-3", errors(run_gate(proofs_complete, spec, stage="4b")))   # 2.4 vs 1.5: 38% apart
+        hand["margin"] = 2.1                                                              # 12.5% apart
+        self.assertEqual(run_gate(proofs_complete, spec, stage="4b").status, PASS)
+
+    def test_evidence_file_must_exist(self):
+        from gates import proofs_complete
+        spec = with_rail_proofs(example_spec())
+        spec["proofs"]["2"][0]["evidence"] = "proofs/missing.txt"
+        self.assertIn("PROOF-4", errors(run_gate(proofs_complete, spec, stage="2")))
+
+    def test_decision_must_be_a_spec_path(self):
+        from gates import proofs_complete
+        spec = with_rail_proofs(example_spec())
+        spec["proofs"]["2"].append(proof(id="P-ELEC-7", decision="architecture.motors", kind="requirement",
+                                         required_margin=1.0))
+        self.assertIn("PROOF-9", errors(run_gate(proofs_complete, spec, stage="2")))
+
+    def test_high_risk_proof_needs_a_bench_test(self):
+        from gates import proofs_complete
+        spec = with_rail_proofs(example_spec())
+        p = proof(id="P-MECH-2", decision="mechanical.parts", discipline="mechanical", kind="strength_critical",
+                  margin=2.5, required_margin=2.0)
+        spec["proofs"]["4b"] = [p]
+        self.assertIn("PROOF-8", errors(run_gate(proofs_complete, spec, stage="4b")))
+        p["test"] = "Hang 1.5 x the limit load from the arm tip: no permanent bend"
+        self.assertNotIn("PROOF-8", errors(run_gate(proofs_complete, spec, stage="4b")))
+
+    def test_nothing_to_judge_is_not_checked(self):
+        from gates import proofs_complete
+        from gates.common import UNDECIDED
+        spec = example_spec()
+        del spec["architecture"]["power_budget"]
+        spec.pop("proofs", None)
+        self.assertEqual(run_gate(proofs_complete, spec, stage="2").status, UNDECIDED)
+
+    def test_multirotor_stage_2_needs_its_flight_proofs(self):
+        from gates import proofs_complete
+        spec = with_rail_proofs(example_spec())
+        spec["meta"]["domain"] = "multirotor"
+        result = run_gate(proofs_complete, spec, stage="2")
+        self.assertIn("PROOF-1", errors(result))
+        self.assertIn("thrust_to_weight", result.render())
+
+
+def flight(**over) -> dict:
+    """A plausible quadcopter: illustrative numbers for the tests, not a design."""
+    f = {
+        "motors": 4,
+        "cells": 6,
+        "mass_budget_g": {"frame": 900, "motors": 800, "escs": 160, "props": 120, "battery": 1600,
+                          "avionics": 350, "landing_gear": 200, "payload": 1000},
+        "contingency_pct": 10,
+        "mtow_g": 5643,
+        "payload_g": 1000,
+        "battery": {"capacity_mAh": 12000, "c_rating": 25},
+        "motor": {"max_current_A": 40},
+        "esc": {"continuous_A": 50, "burst_A": 60, "cells_max": 6},
+        "prop": {"diameter_in": 15},
+        "thrust_table": {"voltage_V": 22.2, "source": "https://example.com/motor-test",
+                         "points": [{"throttle_pct": 40, "thrust_g": 900, "current_A": 4.5},
+                                    {"throttle_pct": 50, "thrust_g": 1250, "current_A": 6.8},
+                                    {"throttle_pct": 60, "thrust_g": 1650, "current_A": 9.8},
+                                    {"throttle_pct": 70, "thrust_g": 2050, "current_A": 13.5},
+                                    {"throttle_pct": 80, "thrust_g": 2450, "current_A": 18.0},
+                                    {"throttle_pct": 90, "thrust_g": 2850, "current_A": 23.0},
+                                    {"throttle_pct": 100, "thrust_g": 3300, "current_A": 28.0, "rpm": 8000}]},
+        "avionics_current_A": 1.5,
+        "usable_fraction": 0.8,
+        "required_flight_time_min": 15,
+    }
+    f.update(over)
+    return f
+
+
+def drone(**over) -> dict:
+    spec = example_spec()
+    spec["meta"]["domain"] = "multirotor"
+    spec["architecture"]["flight"] = flight(**over)
+    return spec
+
+
+class TestMultirotorPerformance(unittest.TestCase):
+    def check(self, spec):
+        from gates import multirotor_performance
+        return run_gate(multirotor_performance, spec)
+
+    def test_a_sound_quad_passes(self):
+        from gates.common import PASS
+        result = self.check(drone())
+        self.assertEqual(result.status, PASS, result.render())
+
+    def test_numbers(self):
+        from gates import multirotor_performance
+        n = multirotor_performance.numbers(flight())
+        self.assertAlmostEqual(n["thrust_to_weight"], 2.093, places=2)   # 3300 x (21.0/22.2)^2 x 4 / 5643
+        self.assertAlmostEqual(n["hover_throttle_pct"], 58.2, places=1)
+        self.assertAlmostEqual(n["flight_time_min"], 16.3, places=1)    # 9.6 Ah over 35.4 A
+        self.assertAlmostEqual(n["max_current_A"], 36.08, places=1)     # 28 A x (25.2/22.2)^2, full charge
+        self.assertAlmostEqual(n["tip_speed_mps"], 181.2, places=0)
+
+    def test_too_little_thrust_fails(self):
+        f = flight()
+        f["thrust_table"]["points"][-1]["thrust_g"] = 2800
+        self.assertIn("MR-2", errors(self.check(drone(thrust_table=f["thrust_table"]))))
+
+    def test_hovering_too_high_on_the_throttle_fails(self):
+        f = flight()
+        f["thrust_table"]["points"][1]["thrust_g"] = 1000
+        f["thrust_table"]["points"][2]["thrust_g"] = 1300
+        self.assertIn("MR-3", errors(self.check(drone(thrust_table=f["thrust_table"]))))
+
+    def test_short_flight_fails(self):
+        self.assertIn("MR-4", errors(self.check(drone(battery={"capacity_mAh": 9000, "c_rating": 25}))))
+
+    def test_weak_battery_fails(self):
+        self.assertIn("MR-5", errors(self.check(drone(battery={"capacity_mAh": 12000, "c_rating": 15}))))
+
+    def test_small_esc_fails(self):
+        self.assertIn("MR-6", errors(self.check(drone(esc={"continuous_A": 40, "burst_A": 60, "cells_max": 6}))))
+
+    def test_fast_prop_tips_fail(self):
+        f = flight()
+        f["thrust_table"]["points"][-1]["rpm"] = 9500
+        self.assertIn("MR-7", errors(self.check(drone(thrust_table=f["thrust_table"]))))
+
+    def test_take_off_weight_must_match_the_mass_budget(self):
+        self.assertIn("MR-1", errors(self.check(drone(mtow_g=5000))))
+
+    def test_flight_proofs_must_match(self):
+        spec = drone()
+        spec["proofs"] = {"2": [proof(id="P-FLT-1", decision="architecture.flight", discipline="flight",
+                                      kind="thrust_to_weight", margin=2.5, required_margin=2.0)]}
+        self.assertIn("PROOF-9", errors(self.check(spec)))
+
+    def test_no_flight_data_is_not_checked(self):
+        from gates.common import UNDECIDED
+        spec = example_spec()
+        spec["meta"]["domain"] = "multirotor"
+        self.assertEqual(self.check(spec).status, UNDECIDED)
+
+
+@unittest.skipUnless(HAVE_YAML, "PyYAML not installed")
+class TestGateArgs(unittest.TestCase):
+    """A gate entry in workflows.yaml may pass arguments to its script (args: [...])."""
+
+    def test_args_reach_the_script(self):
+        import tempfile
+        from pathlib import Path
+        import yaml
+        from gates import run as runner
+        from gates.common import FAIL, PASS
+        with tempfile.TemporaryDirectory() as tmp:
+            wf = Path(tmp) / "workflows.yaml"
+            spec = str(EXAMPLE / "design" / "design_spec.json")
+            gate = {"id": "power", "script": "gates/power_budget.py"}
+            wf.write_text(yaml.safe_dump({"shared": {"2": {"gates": [gate]}}}))
+            self.assertEqual(runner.main(["--spec", spec, "--stage", "2", "--workflows", str(wf), "--no-log"]), PASS)
+            gate["args"] = ["--min-margin", "500"]
+            wf.write_text(yaml.safe_dump({"shared": {"2": {"gates": [gate]}}}))
+            self.assertEqual(runner.main(["--spec", spec, "--stage", "2", "--workflows", str(wf), "--no-log"]), FAIL)

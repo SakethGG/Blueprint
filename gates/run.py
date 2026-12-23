@@ -167,6 +167,7 @@ def main(argv: list[str] | None = None) -> int:
         gid = gate.get("id", "?")
         if gate.get("script"):
             extra = ["--offline"] if args.offline and Path(gate["script"]).stem in OFFLINE_GATES else []
+            extra += [str(a) for a in gate.get("args") or []]  # per-gate arguments from workflows.yaml
             res = run_script(gate["script"], spec_path, project, extra)
             status = res["status"]
             confirmation = None
