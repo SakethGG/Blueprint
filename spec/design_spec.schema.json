@@ -87,7 +87,7 @@
           "additionalProperties": {
             "type": "boolean"
           },
-          "description": "what the builder can do: fdm_printer, print_service, soldering, smd_soldering, cnc_service (R5)"
+          "description": "what the builder can do: fdm_printer, print_service, soldering, smd_soldering, cnc_service, factory_assembly (orders PCBs assembled by the fab) (R5)"
         }
       }
     },

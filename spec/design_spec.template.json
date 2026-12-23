@@ -7,7 +7,7 @@
     "summary": "",
     "functional": [ { "id": "F1", "text": "", "verify_by": "" } ],
     "constraints": { "max_size_mm": [0, 0, 0], "power": "", "environment": "", "report_pages": 5 },
-    "user_capabilities": { "fdm_printer": true, "soldering": true, "smd_soldering": false, "cnc_service": false }
+    "user_capabilities": { "fdm_printer": true, "soldering": true, "smd_soldering": false, "cnc_service": false, "factory_assembly": false }
   },
   "assumptions": [ { "id": "A1", "text": "", "reason": "", "owner": "intake" } ],
   "architecture": {

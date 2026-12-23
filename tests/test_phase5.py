@@ -123,6 +123,12 @@ class TestWorkflowFit(Timer):
         spec["pcb"] = {"assembly": "JLCPCB economic"}
         self.assertEqual(self.run_gate(workflow_fit, spec).status, PASS)
 
+    def test_intake_can_record_factory_assembly(self):
+        # Stage 1 may not write pcb: the builder's willingness to order assembled boards is a capability
+        spec = self.caps(fdm_printer=True, soldering=True, factory_assembly=True)
+        spec["meta"]["workflow"]["electronics_mode"] = "custom_pcb"
+        self.assertEqual(self.run_gate(workflow_fit, spec).status, PASS)
+
 
 class TestFeasibility(Timer):
     def test_reference_is_feasible(self):
