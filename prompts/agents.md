@@ -78,11 +78,20 @@ TASK
      you again with the answers. Never ask a second round (R13).
   3. Write spec.meta.workflow with the user's choices (or the defaults in
      workflows.yaml, recorded as assumptions, if the user does not choose).
+     Write spec.meta.domain: the kind of device, from the domains in
+     workflows.yaml (multirotor for any drone; general otherwise). A domain
+     brings its own rules: read its pack before writing requirements, and
+     turn its sizing rules into requirements (a multirotor's payload, flight
+     time and motor count, MR-1 to MR-9). If the user named a page limit for
+     the engineering report, write it to
+     requirements.constraints.report_pages (default 5).
   4. Write spec.requirements: numbered functional requirements, each with a
      "verify_by" (how a builder tests it after assembly).
   5. Fill spec.requirements.user_capabilities and spec.assumptions.
 REFUSE (and explain) mains-powered, weapon, medical-diagnostic or
-safety-critical designs.
+safety-critical designs. Aircraft, spinning blades and high-energy batteries
+are not refused (R17): set the domain, and the safety screen asks a person to
+confirm the hazards.
 GATE: requirements_testable, intake_complete (one round, both workflow
 questions, every answer settled and matching meta.workflow), safety_screen
 (R9) and workflow_fit (R5).

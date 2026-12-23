@@ -110,6 +110,11 @@ Safety
        and a fuse or PTC.
   R11. Flag any heat, pinch, sharp-edge or battery hazard in the assembly
        guide.
+  R17. Elevated hazards (aircraft, spinning blades, high-energy batteries)
+       are allowed, but only in a domain with its own safety rules
+       (meta.domain, e.g. multirotor), after a person confirms the hazards,
+       and with an engineering proof for every decision that carries load,
+       current, voltage or heat (rules/proofs/common.md).
 
 Process
   R12. A stage is done only when its gate passes (see Verification gates).

@@ -178,3 +178,57 @@ class TestDomainsAndProofPacks(unittest.TestCase):
         self.assertIn("rules/domains/multirotor.md", packs)
         for p in packs:
             self.assertTrue((REPO / p).exists(), f"workflows.yaml names {p}, which does not exist")
+
+
+class TestElevatedHazards(unittest.TestCase):
+    """Aircraft, spinning blades and big packs aren't refused: they get their domain's rules and a person's OK (R17)."""
+
+    def setUp(self):
+        from tests.test_phase5 import Timer
+        self.timer = Timer()
+        self.timer.setUp()
+
+    def tearDown(self):
+        self.timer.tearDown()
+
+    def run_safety(self, spec):
+        from gates import safety_screen
+        return self.timer.run_gate(safety_screen, spec)
+
+    def drone_spec(self, domain=None):
+        spec = self.timer.spec()
+        spec["requirements"]["summary"] = "A hexacopter drone that carries a 1 kg payload for 15 minutes"
+        if domain:
+            spec["meta"]["domain"] = domain
+        return spec
+
+    def test_hazard_classes_are_recognised(self):
+        from gates import safety_screen
+        self.assertEqual(safety_screen.elevated("A quadcopter with 15 inch propellers on a 6S LiPo pack"),
+                         ["aircraft", "spinning blades", "high-energy battery"])
+        self.assertEqual(safety_screen.elevated("A desk timer on USB with 4 s of buzzer"), [])
+        self.assertEqual(safety_screen.hits("A hexacopter drone that carries a 1 kg payload"), [])  # not refused
+
+    def test_a_drone_without_its_domain_fails(self):
+        result = self.run_safety(self.drone_spec())
+        self.assertIn("R17", [f.rule for f in result.findings if f.severity == "error"])
+        self.assertIn("meta.domain", result.render())
+
+    def test_a_drone_in_its_domain_waits_for_a_person(self):
+        from gates.common import UNDECIDED
+        result = self.run_safety(self.drone_spec("multirotor"))
+        self.assertEqual([f.rule for f in result.findings if f.severity == "error"], [])
+        self.assertEqual(result.status, UNDECIDED)
+        self.assertIn("orchestrator confirm --stage 1 --gate safety_screen", result.render())
+        self.assertIn("MR-21", result.render())
+
+    def test_the_users_own_words_count(self):
+        from gates.common import UNDECIDED
+        (self.timer.project / "design" / "idea.md").write_text("I want a drone that can carry 1 kg.\n")
+        result = self.run_safety(self.timer.spec())  # intake wrote a desk timer: the idea still says drone
+        self.assertIn("R17", [f.rule for f in result.findings if f.severity == "error"])
+
+    def test_still_refuses_weapons_on_a_drone(self):
+        spec = self.drone_spec("multirotor")
+        spec["requirements"]["functional"][0]["text"] = "Drop explosives on a target"
+        self.assertIn("R9", [f.rule for f in self.run_safety(spec).findings if f.severity == "error"])

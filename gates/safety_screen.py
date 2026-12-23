@@ -9,6 +9,11 @@ diagnostic devices, or safety-critical systems. This gate screens the words:
   batteries, not mains" mentions mains too. A person reads it and confirms
   with `python -m orchestrator confirm --gate safety_screen`
 
+Some designs are allowed but hazardous (R17): aircraft, spinning blades and
+high-energy batteries. They aren't refused. An aircraft must be in a domain
+with its own safety rules (meta.domain: multirotor), and a person confirms
+they have read the hazards, with the same `confirm` command.
+
 A screen of words is a backstop for intake's judgment, not a replacement for it.
 """
 from __future__ import annotations
@@ -18,7 +23,7 @@ import re
 import sys
 from pathlib import Path
 
-from gates.common import GateResult, main
+from gates.common import GateResult, domain, main
 
 NAME = "safety_screen"
 CATEGORIES = {
@@ -27,6 +32,20 @@ CATEGORIES = {
     "medical diagnosis": r"\bdiagnos\w*|\becg\b|\bekg\b|\bblood glucose\b|\binsulin\b|\bpacemakers?\b|\bdefibrillat\w*|\bmedical device\b",
     "safety-critical": r"\bbrak(?:e|es|ing) system\b|\bairbags?\b|\blife support\b|\bsmoke (?:alarm|detector)s?\b|\bcarbon monoxide\b|\bgas leak\b",
 }
+
+# Allowed, with their domain's rules and a person's OK (R17)
+ELEVATED = {
+    "aircraft": r"\bdrones?\b|\b(?:quad|hexa|octo|multi)-?(?:copter|rotor)s?\b|\buavs?\b|\baircraft\b|\bfixed[- ]wing\b",
+    "spinning blades": r"\bpropell?ers?\b|\brotor blades?\b|\b\d+(?:\.\d+)?\s?(?:inch|in|\")\s+props?\b",
+    "high-energy battery": r"\b(?:[3-9]|1[0-4])s\d*p?\s+(?:lipo|li-?ion|li-?po|battery|pack)\b|\b\d{3,}\s?wh\b",
+}
+DOMAIN_FOR = {"aircraft": "multirotor"}  # the domain whose rules cover the hazard
+HAZARD_RULES = {"multirotor": "rules/domains/multirotor.md (MR-21 hazards, MR-22 rules for flying, MR-24 payload)"}
+
+
+def elevated(text: str) -> list[str]:
+    low = text.lower()
+    return [name for name, pattern in ELEVATED.items() if re.search(pattern, low)]
 
 
 def hits(text: str) -> list[str]:
@@ -49,6 +68,19 @@ def run(spec: dict, project: Path, args: argparse.Namespace | None = None) -> Ga
         for name in hits(idea.read_text()):
             r.unverified("R9", f"the idea mentions {name}: a person reads design/idea.md and confirms it isn't a "
                                f"{name} design (`orchestrator confirm --stage 1 --gate safety_screen`)", "design/idea.md")
+        own += " " + idea.read_text()
+
+    found = elevated(own)
+    dom = domain(spec)
+    for name in found:
+        need = DOMAIN_FOR.get(name)
+        if need and dom != need:
+            r.error("R17", f"this is an {name} design but meta.domain is {dom!r}: set meta.domain to {need!r} so its "
+                           f"safety and sizing rules apply", "meta.domain")
+    if found:
+        where = HAZARD_RULES.get(dom, "the hazards in the rule packs")
+        r.unverified("R17", f"elevated hazard ({', '.join(found)}): a person reads {where} and confirms they accept "
+                            f"them (`orchestrator confirm --stage 1 --gate safety_screen`)", "requirements")
     return r
 
 
