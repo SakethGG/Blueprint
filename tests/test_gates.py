@@ -7,8 +7,10 @@ planted, to prove the gate catches it. Run from the repo root:
 """
 from __future__ import annotations
 
+import contextlib
 import copy
 import http.server
+import io
 import json
 import re
 import shutil
@@ -19,10 +21,10 @@ import unittest
 from argparse import Namespace
 from pathlib import Path
 
-from gates import (board_interfaces, cnc_drawings, coverage, module_listings, pin_map_match, power_budget,
+from gates import (board_interfaces, cnc_drawings, coverage, feasibility, module_listings, pin_map_match, power_budget,
                    requirements_testable, spec_schema, wiring_complete, wiring_pins)
 from gates.schema import SchemaError, validate
-from gates.common import FAIL, PASS, UNDECIDED, load_spec
+from gates.common import FAIL, PASS, UNDECIDED, USAGE, GateResult, load_spec, main
 from gates.kicad import parse_sexpr
 
 REPO = Path(__file__).resolve().parent.parent
@@ -106,6 +108,71 @@ class TestSpecSchema(unittest.TestCase):
         spec["interfaces"]["pin_map"]["BTN"]["dir"] = "input"
         self.assertEqual(self.faults(spec), ["interfaces.pin_map.BTN"])
 
+    JOINT = {"id": "lid", "parts": ["case_top", "case_bottom"], "screw": "M3x8", "count": 4, "into": "heat_set_insert",
+             "into_material": "PLA", "grip_mm": 2.5, "thread_length_mm": 5.7, "hole_depth_mm": 6.7,
+             "edge_distance_mm": 4.0, "longest_span_mm": 80, "clamped_thickness_mm": 2.5, "gasket": False,
+             "duty": "retention", "vibration": False, "located_by": "the lip", "hardware": ["M3x8 screw"]}
+    BEARING = {"id": "arm_near", "shaft": "arm", "kind": "ball", "designation": "608-2RS", "role": "locating",
+               "radial_N": 120, "axial_N": 5, "rpm": 300, "life_h": 3000, "branded": True, "sets": 4,
+               "hardware": "608-2RS"}
+    REGULATOR = {"id": "u2", "part": "AP2112K-3.3", "kind": "ldo", "rail": "3V3", "vin_min_V": 3.6, "vin_max_V": 4.2,
+                 "vin_abs_max_V": 6.5, "vout_V": 3.3, "dropout_V": 0.25, "i_avg_mA": 120, "i_max_mA": 600,
+                 "theta_ja_C_W": 184, "ambient_C": 40, "tj_max_C": 150}
+    BUS = {"id": "main", "speed_kHz": 400, "vdd_V": 3.3, "capacitance_pF": 90, "pullups_ohm": [4700, 10000],
+           "sda": "I2C_SDA", "scl": "I2C_SCL", "devices": [{"ref": "bme", "address": "0x76"}]}
+
+    def test_a_joint_and_its_faults(self):
+        self.check_records("mechanical", "joints", self.JOINT, [
+            ("screw", "M3 x 8 mm", "screw"), ("screw", "1/4-20", "screw"), ("into", "wood", "into"),
+            ("count", 0, "count"), ("count", 2.5, "count"), ("duty", "holds", "duty"), ("locking", "split washer", "locking"),
+            ("grip_mm", "2.5", "grip_mm"), ("hole_depth_mm", 0, "hole_depth_mm"), ("edge_mm", 4, "edge_mm"),
+            ("vibration", "no", "vibration"), ("proof", "MECH-1", "proof")], missing="grip_mm")
+
+    def test_a_bearing_and_its_faults(self):
+        self.check_records("mechanical", "bearings", self.BEARING, [
+            ("kind", "roller", "kind"), ("role", "fixed", "role"), ("rpm", -1, "rpm"), ("radial_N", "40", "radial_N"),
+            ("sets", 0, "sets"),
+            ("load_N", 40, "load_N")], missing="shaft")
+
+    def test_a_regulator_and_its_faults(self):
+        self.check_records("electronics", "regulators", self.REGULATOR, [
+            ("kind", "linear", "kind"), ("vin_max_V", "5", "vin_max_V"), ("efficiency", 90, "efficiency"),
+            ("theta_ja", 184, "theta_ja")], missing="kind")
+        charger = {**self.REGULATOR, "kind": "charger", "cell_mAh": 2000, "cell_min_V": 2.7, "cell_charge_max_mA": 1000}
+        self.check_records("electronics", "regulators", charger, [
+            ("cell_mAh", 0, "cell_mAh"), ("cell_min_V", "2.7", "cell_min_V"), ("cell_charge_max_mA", -1, "cell_charge_max_mA")],
+            missing="kind")
+
+    def test_an_i2c_bus_and_its_faults(self):
+        self.check_records("electronics", "i2c_buses", self.BUS, [
+            ("speed_kHz", 0, "speed_kHz"), ("pullups_ohm", [0], "pullups_ohm[0]"),
+            ("devices", [{"ref": "bme", "address": "76"}], "devices[0].address"),
+            ("devices", [{"ref": "bme"}], "devices[0]")], missing="devices")
+
+    def test_mcu_part_and_pins(self):
+        spec = example_spec()
+        spec["electronics"] = {**(spec.get("electronics") or {}), "mcu_part": "STM32G431KB",
+                               "mcu_pins": {"strapping": ["PB8"], "input_only": [], "reserved": ["PA13"],
+                                            "source": "datasheet, page 60"}}
+        self.assertEqual(self.faults(spec), [])
+        spec["electronics"]["mcu_pins"]["boot"] = ["PB8"]
+        del spec["electronics"]["mcu_pins"]["source"]
+        self.assertEqual(self.faults(spec), ["electronics.mcu_pins", "electronics.mcu_pins.boot"])
+
+    def check_records(self, section, field, good, bad, missing):
+        """`good` passes; each (key, value, fault path) breaks it at that path; so does leaving `missing` out."""
+        def faults(record):
+            spec = example_spec()
+            spec.setdefault(section, {})[field] = [record]
+            return self.faults(spec)
+
+        where = f"{section}.{field}[0]."
+        self.assertEqual(faults(good), [])
+        for key, value, path in bad:
+            with self.subTest(key=key, value=value):
+                self.assertEqual(faults({**good, key: value}), [where + path])
+        self.assertEqual(faults({k: v for k, v in good.items() if k != missing}), [where[:-1]])
+
     def test_bool_is_not_a_number(self):
         spec = example_spec()
         spec["wiring"]["modules"][0]["qty"] = True
@@ -165,6 +232,51 @@ class TestRequirements(unittest.TestCase):
         s = example_spec()
         s["requirements"]["functional"][1]["id"] = "F1"
         self.assertEqual(run(requirements_testable, s).status, FAIL)
+
+
+class TestMisshapenSpec(unittest.TestCase):
+    """A field of the wrong shape breaks a gate's reading, so the gate names the field and never prints a traceback."""
+
+    def call(self, gate, spec, *flags):
+        with tempfile.TemporaryDirectory() as tmp:
+            f = Path(tmp) / "design_spec.json"
+            f.write_text(json.dumps(spec))
+            out, err = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                code = main(gate, "feasibility", "doc", argv=["--spec", str(f), *flags])
+        return code, out.getvalue(), err.getvalue()
+
+    def test_it_names_the_field(self):
+        spec = example_spec()
+        spec["architecture"]["cost_inr"] = [900, 1600]
+        code, out, err = self.call(feasibility.run, spec)
+        self.assertEqual((code, out), (USAGE, ""))
+        self.assertIn("architecture.cost_inr", err)
+        self.assertIn("USAGE ERROR", err)
+        self.assertNotIn("Traceback", err)
+        code, out, _ = self.call(feasibility.run, spec, "--json")
+        self.assertEqual((code, json.loads(out)["status"]), (USAGE, USAGE))
+        self.assertIn("architecture.cost_inr", json.loads(out)["error"])
+
+    def test_a_generator_names_it_too(self):
+        from generators import wiring_docs
+        from generators.common import main as generator_main
+        spec = example_spec()
+        spec["wiring"]["harness"] = "mcu:GPIO21 to bme:SDA"
+        with tempfile.TemporaryDirectory() as tmp:
+            f = Path(tmp) / "design_spec.json"
+            f.write_text(json.dumps(spec))
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err):
+                code = generator_main(wiring_docs.generate, "wiring_docs", "doc", ["--spec", str(f)])
+        self.assertEqual(code, USAGE)
+        self.assertIn("wiring.harness", err.getvalue())
+
+    def test_a_gates_own_bug_still_shows(self):
+        def buggy(spec, project, args) -> GateResult:
+            return spec["no such key"]
+        with self.assertRaises(KeyError):
+            self.call(buggy, example_spec())
 
 
 class TestCoverage(unittest.TestCase):
@@ -316,6 +428,174 @@ class TestWiringComplete(unittest.TestCase):
         s["wiring"]["harness"].append({"from": "mcu:GPIO0", "to": "bme:SDA", "awg": 26, "current_mA": 1,
                                        "connector": "Dupont", "length_mm": 10})
         self.assertEqual(run(wiring_complete, s).status, FAIL)
+
+    # the reference harness: wires 4 and 5 carry 3.3 V to the sensor and on to the display, 6 and 7 bring it back
+    def harness(self, **wires):
+        s = example_spec()
+        for key, change in wires.items():
+            s["wiring"]["harness"][int(key[1:])].update(change)
+        return s
+
+    def test_a_long_thin_supply_wire_fails(self):
+        r = run(wiring_complete, self.harness(w4=dict(length_mm=3000, current_mA=200)))  # 80 mV of 3.3 V: 2.4%
+        self.assertEqual(sorted(set(rules(r))), ["WIRE-2"])
+        self.assertIn("24 AWG", r.render())  # says which gauge would do
+        self.assertEqual(run(wiring_complete, self.harness(w4=dict(length_mm=3000, current_mA=200, awg=22))).status, PASS)
+
+    def test_the_way_back_counts(self):
+        r = run(wiring_complete, self.harness(w6=dict(length_mm=3000, current_mA=200)))
+        self.assertEqual(sorted(set(rules(r))), ["WIRE-2"])
+        half = dict(length_mm=1500, current_mA=200)  # 1.2% each way
+        self.assertEqual(run(wiring_complete, self.harness(w4=half)).status, PASS)
+        self.assertEqual(run(wiring_complete, self.harness(w4=half, w6=half)).status, FAIL)
+
+    def test_a_load_down_the_chain_loses_the_most(self):
+        half = dict(length_mm=1500, current_mA=200)
+        r = run(wiring_complete, self.harness(w4=half, w5=half))
+        self.assertEqual([f.message.split()[0] for f in r.findings if f.rule == "WIRE-2"], ["oled:VCC"])
+
+    def test_a_ground_it_cannot_follow_counts_twice(self):
+        s = self.harness(w5=dict(length_mm=1500, current_mA=200))
+        module(s, "oled")["pins"] = [p for p in module(s, "oled")["pins"] if p["name"] != "GND"]
+        s["wiring"]["harness"].pop(7)
+        s["wiring"]["connections"][3]["pins"].remove("oled:GND")
+        self.assertIn("WIRE-2", rules(run(wiring_complete, s)))
+
+    def test_what_a_voltage_drop_needs(self):
+        for i in (4, 6):  # the supply's wire, and the ground's
+            s = self.harness()
+            del s["wiring"]["harness"][i]["length_mm"]
+            r = run(wiring_complete, s)
+            self.assertEqual((r.status, rules(r, "unverified")), (UNDECIDED, ["WIRE-2"]))
+        s = self.harness()
+        del pin(s, "mcu:3V3")["v"]
+        self.assertEqual(rules(run(wiring_complete, s), "unverified"), ["WIRE-2"])
+        s = self.harness()
+        del s["wiring"]["harness"][0]["length_mm"]  # a signal wire: a reminder, not a fault
+        self.assertEqual(run(wiring_complete, s).status, PASS)
+
+    def test_connector_over_its_rating(self):
+        r = run(wiring_complete, self.harness(w4=dict(awg=22, current_mA=600)))  # a Dupont contact takes 500
+        self.assertEqual(rules(r), ["WIRE-3"])
+        self.assertIn("JST-XH", r.render())  # the first that takes the current and the wire
+
+    def test_wire_too_thick_for_its_crimp(self):
+        self.assertEqual(rules(run(wiring_complete, self.harness(w4=dict(awg=22, connector="JST-PH")))), ["WIRE-3"])
+
+    def test_wires_thicker_than_22_awg(self):
+        motor = dict(awg=16, current_mA=8000, connector="XT30")
+        self.assertEqual(run(wiring_complete, self.harness(w4=motor)).status, PASS)
+        self.assertIn("MOD-6", rules(run(wiring_complete, self.harness(w4={**motor, "current_mA": 9000}))))
+
+    def test_two_plugs_on_one_pin(self):
+        s = self.harness()
+        del s["wiring"]["harness"][1]["from_end"]  # the display's SDA wire, soldered to the sensor's pin, gets a plug
+        r = run(wiring_complete, s)
+        self.assertEqual(rules(r), ["WIRE-13"])
+        self.assertIn("bme:SDA", r.render())
+        for how in ("soldered", "splice", "lever connector"):
+            s["wiring"]["harness"][1]["from_end"] = how
+            self.assertEqual(run(wiring_complete, s).status, PASS, how)
+
+    def test_a_board_with_several_pins_of_one_name(self):
+        s = self.harness()
+        s["wiring"]["harness"][7].update({"from": "mcu:GND", "to": "oled:GND"})  # the display's ground goes to the MCU as well
+        del s["wiring"]["harness"][7]["from_end"]
+        r = run(wiring_complete, s)
+        self.assertEqual(rules(r), ["WIRE-13"])
+        self.assertIn("count", r.render())  # how to say the board has more than one
+        pin(s, "mcu:GND")["count"] = 3
+        self.assertEqual(run(wiring_complete, s).status, PASS)
+
+    def test_wires_under_a_screw_or_solder_may_share(self):
+        s = example_spec()
+        for w in s["wiring"]["harness"]:
+            w.pop("from_end", None)
+            w["connector"] = "screw terminal"
+        self.assertEqual(run(wiring_complete, s).status, PASS)
+
+    # a load with no supply pin of its own takes all its current through what looks like a signal wire
+    def with_load(self, name="5 V mini pump", volts=5.0, supply=False, source="drv:OUT", **wire):
+        s = example_spec()
+        s["wiring"]["modules"] += [
+            {"id": "drv", "name": "DRV8833 board", "pins": [{"name": "OUT", "kind": "output", "v": volts}]},
+            {"id": "load", "name": name, "pins": [{"name": "IN", "kind": "input", "v": volts},
+                                                  *([{"name": "V+", "kind": "power_in"}, {"name": "GND", "kind": "gnd"}]
+                                                    if supply else [])]}]
+        s["wiring"]["connections"].append({"signal": "DRIVE", "pins": [source, "load:IN"]})
+        s["wiring"]["harness"].append({"from": source, "to": "load:IN", "signal": "DRIVE", "awg": 26, "connector": "JST-XH",
+                                       "length_mm": 100, **wire})
+        return s
+
+    def test_a_motors_wire_says_what_it_carries(self):
+        for name in ("5 V mini pump", "NEMA 17 stepper motor", "8 ohm speaker", "Cooling fan, 40 mm", "PTC heater"):
+            r = run(wiring_complete, self.with_load(name))
+            self.assertEqual((r.status, rules(r, "unverified")), (UNDECIDED, ["MOD-6"]), name)
+        self.assertEqual(run(wiring_complete, self.with_load(current_mA=400)).status, PASS)
+        r = run(wiring_complete, self.with_load(current_mA=1200, awg=28))
+        self.assertIn("MOD-6", rules(r))
+
+    def test_a_load_switched_in_its_ground_wire(self):
+        """Its + is a supply pin, but it has no ground pin: all its current comes back through the wire to the switch."""
+        for current, status in ((None, UNDECIDED), (400, PASS)):
+            s = self.with_load(**({"current_mA": current} if current else {}))
+            module(s, "load")["pins"].append({"name": "+", "kind": "power_in"})
+            self.assertEqual(run(wiring_complete, s).status, status)
+
+    def test_so_does_any_wire_over_logic_voltage(self):
+        self.assertEqual(rules(run(wiring_complete, self.with_load("Thing", volts=12.0)), "unverified"), ["MOD-6"])
+        self.assertEqual(run(wiring_complete, self.with_load("Thing", volts=5.0)).status, PASS)
+
+    def test_a_signal_to_a_load_is_still_a_signal(self):
+        self.assertEqual(run(wiring_complete, self.with_load("SG90 servo", supply=True)).status, PASS)  # it has its own V+
+        s = self.with_load("Buzzer", volts=3.3, source="mcu:GPIO25")  # what a pin can give is another gate's job
+        module(s, "mcu")["pins"].append({"name": "GPIO25", "kind": "io", "v": 3.3})
+        self.assertEqual(run(wiring_complete, s).status, PASS)
+
+    def test_a_net_in_pieces_names_them(self):
+        s = example_spec()
+        s["wiring"]["harness"] = [w for w in s["wiring"]["harness"] if w["to"] != "oled:SDA"]
+        s["wiring"]["modules"].append({"id": "rtc", "name": "Clock", "pins": [{"name": "SDA", "kind": "io", "v": 3.3}]})
+        next(c for c in s["wiring"]["connections"] if c["signal"] == "I2C_SDA")["pins"].append("rtc:SDA")
+        s["wiring"]["harness"].append({"from": "oled:SDA", "to": "rtc:SDA", "awg": 26, "current_mA": 1, "connector": "Dupont",
+                                       "length_mm": 50})
+        text = run(wiring_complete, s).render()
+        self.assertIn("2 separate pieces", text)
+        self.assertIn("mcu:GPIO21 + bme:SDA", text)
+        self.assertIn("oled:SDA + rtc:SDA", text)
+
+    def with_buck(self, name="MP1584EN buck module", ground="GND"):
+        """The display's ground comes from a buck converter's output side, and the MCU's goes to its input side."""
+        s = example_spec()
+        s["wiring"]["modules"].append({"id": "buck", "name": name, "pins": [{"name": "IN-", "kind": "gnd"},
+                                                                             {"name": "OUT-", "kind": "gnd"}]})
+        nets = {c["signal"]: c["pins"] for c in s["wiring"]["connections"]}
+        nets["GND"].append("buck:IN-")
+        if ground in nets:
+            nets[ground].append("buck:OUT-")
+        else:
+            nets["GND"].remove("oled:GND")
+            s["wiring"]["connections"].append({"signal": ground, "pins": ["buck:OUT-", "oled:GND"]})
+        plug = {"awg": 26, "current_mA": 20, "length_mm": 80, "connector": "soldered"}
+        s["wiring"]["harness"] = [w for w in s["wiring"]["harness"] if w["to"] != "oled:GND"]
+        s["wiring"]["harness"] += [{"from": "bme:GND", "to": "buck:IN-", **plug}, {"from": "buck:OUT-", "to": "oled:GND", **plug}]
+        return s
+
+    def test_a_modules_grounds_meet_on_its_board(self):
+        self.assertEqual(run(wiring_complete, self.with_buck()).status, PASS)
+        self.assertEqual(run(wiring_complete, self.with_buck("Non-isolated buck module")).status, PASS)
+        r = run(wiring_complete, self.with_buck("Isolated DC-DC module"))
+        self.assertEqual(rules(r), ["MOD-8"])
+        self.assertIn("oled:GND + buck:OUT-", r.render())
+
+    def test_two_ground_nets_that_meet_on_a_board_are_no_short(self):
+        self.assertEqual(run(wiring_complete, self.with_buck(ground="PGND")).status, PASS)
+
+    def test_a_connector_with_no_rating_here(self):
+        r = run(wiring_complete, self.harness(w4=dict(awg=22, current_mA=1500, connector="Molex SL")))
+        self.assertEqual((r.status, rules(r, "warning")), (PASS, ["WIRE-3"]))
+        r = run(wiring_complete, self.harness(w4=dict(awg=22, current_mA=1500, connector="soldered")))
+        self.assertEqual((r.status, rules(r, "warning")), (PASS, []))
 
 
 class _Handler(http.server.BaseHTTPRequestHandler):
