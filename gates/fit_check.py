@@ -8,6 +8,7 @@ boxes declared a fit with its own bodies. Each overlap is judged by what it is:
   module body vs case part        MECH-15: collision, or closer than the board's clearance
   module body vs another module   MECH-15: modules collide
   access box vs a case part or another module   MECH-10: a plug or a view is blocked
+  two boxes of one module                       nothing: one is drawn into the other
 
 A pair cad could not measure is NOT CHECKED. Needs `cad` and its server; the
 result is saved to logs/6_fit_check.txt.
@@ -56,6 +57,8 @@ def judge(r: GateResult, a: str, b: str, volume: float, grown: set[str]) -> None
         r.error("MECH-15", f"{ia}.{na} and {ib}: the module {why} ({v})", f"{a} / {b}")
     elif ka == "body" and kb == "body" and ia != ib:
         r.error("MECH-15", f"modules collide: {ia}.{na} and {ib}.{nb} ({v})", f"{a} / {b}")
+    elif ka != "part" and kb != "part":
+        r.info("MECH-15", f"{ia}'s own boxes {na} and {nb} overlap, which is no clash", f"{a} / {b}")
     # a module's own bodies against its own access boxes are declared fits and never reach here
 
 
@@ -116,9 +119,9 @@ def run(spec: dict, project: Path, args: argparse.Namespace | None = None) -> Ga
         judge(r, a, b2, float(row.get("volume_mm3") or 0), grown)
     for row in m.get("unmeasured") or []:
         r.unverified("MECH-15", f"pair not measured ({row.get('reason', '?')}): {' / '.join(row.get('between', []))}")
-    if result.get("status") == "failed" and not r.count("error"):
+    if result.get("status") == "failed" and not r.findings:
         r.error("MECH-15", f"cad reports overlaps the gate could not place: {result.get('summary')}")
-    if not r.count("error") and not r.count("unverified"):
+    if not r.findings:
         r.info("MECH-15", result.get("summary") or "no two parts share volume")
     return r
 

@@ -65,6 +65,14 @@ class TestFitCheck(Project):
     def test_case_parts_colliding_fail(self):
         self.assertEqual(rules(self.judge(("assembly/case_bottom", "assembly/case_top"))), ["MECH-11"])
 
+    def test_a_modules_own_boxes_may_overlap(self):
+        """A connector's box drawn into its board's component box is one module, not a clash."""
+        result = self.judge(("bme.components", "bme.header_wiring"))
+        self.assertEqual(result.status, PASS)
+        self.assertIn("bme", result.render())
+        result = self.judge(("bme.components", "bme.header_wiring"), ("assembly/case_bottom", "bme.pcb"))
+        self.assertEqual(rules(result), ["MECH-15"])
+
     def test_unmeasured_pair_is_not_checked(self):
         result = self.judge(status="not_checked", unmeasured=[("fit_check/mcu.pcb", "fit_check/assembly/case_bottom")])
         self.assertEqual(result.status, UNDECIDED)
