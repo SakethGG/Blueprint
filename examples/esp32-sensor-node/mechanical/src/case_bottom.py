@@ -9,9 +9,9 @@ from bd_materials.processes import fdm
 from cad import model
 
 from interfaces import ENCLOSURE, MODULES
-from layout import BOSS_D, BOSS_INSET, CORNER_R, FLOOR, H_BOTTOM, INSERT_D, INSERT_DEPTH, boss_positions, hole_positions
+from layout import (BOSS_D, BOSS_INSET, CORNER_R, FLOOR, H_BOTTOM, INSERT_D, INSERT_DEPTH, WALL, boss_positions,
+                    hole_positions)
 
-WALL = model.param("wall", 2.0, min=1.2, max=4, unit="mm")          # FDM-6: enclosure default 2.0
 LEDGE = model.param("ledge", 3.0, min=2, max=6, unit="mm")          # how far the dev board rests on each support
 SUPPORT_W = model.param("support_width", 16.0, min=8, max=20, unit="mm")  # between the header rows
 FIT = model.param("fit", 0.3, min=0.1, max=0.6, unit="mm")          # FDM-10
@@ -53,14 +53,16 @@ def case_bottom():
     # USB slot, open to the rim so it needs no bridge; the lid closes it
     part -= block(-X / 2 - 1, -ix + 0.01, p["y"] - USB_W / 2, p["y"] + USB_W / 2, top - 1.0, H_BOTTOM + 1)
 
-    # sensor: a post at each of its own holes (MOD-9) and a rest pad at the far end
+    # sensor: a post at each of its own holes (MOD-9), a rest pad at the far end, and a wall along the far
+    # edge that stops the board turning on its one screw (FAST-5)
     bme = MODULES["bme"]
     (bl, bw), bp = bme["outline"], bme["placement"]
     for hx, hy, _d in hole_positions(bme):
         part += bd.Pos(hx, hy, FLOOR - 0.5) * bd.Cylinder(POST_D / 2, bp["z"] - FLOOR + 0.5, align=BOTTOM_ALIGN)
         part -= bd.Pos(hx, hy, bp["z"] - 8.0) * bd.Cylinder(PILOT_D / 2, 8.1, align=BOTTOM_ALIGN)
     bx1 = bp["x"] + bl / 2
-    part += block(bx1 - 3.0, bx1, bp["y"] - bw / 4, bp["y"] + bw / 4, FLOOR - 0.5, bp["z"])
+    part += block(bx1 - 3.0, bx1 + FIT + 1.0, bp["y"] - bw / 4, bp["y"] + bw / 4, FLOOR - 0.5, bp["z"])
+    part += block(bx1 + FIT, bx1 + FIT + 2.0, bp["y"] - bw / 2, bp["y"] + bw / 2, FLOOR - 0.5, bp["z"] + 2.0)
 
     # vents in the right wall beside the sensor, away from the dev board's heat,
     # kept clear of the corner bosses so no slot cuts into a rounded corner

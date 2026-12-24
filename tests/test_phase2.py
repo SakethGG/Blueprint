@@ -11,6 +11,7 @@ import contextlib
 import io
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -179,6 +180,99 @@ class TestGenerators(Project):
         self.assertEqual(set(rules(result)), {"MOD-11"})
 
 
+class TestWiringDiagram(unittest.TestCase):
+    """The builder solders from this drawing, so every number, name and wire in it has to be readable."""
+
+    SVG = "{http://www.w3.org/2000/svg}"
+
+    def crowded(self) -> dict:
+        """A motor drive: supply and ground pins that several wires share, a chain between modules, long names."""
+        names = {"mcu": "Espressif ESP32-DevKitC V4", "jack": "Panel DC jack, 5.5 x 2.1 mm, with screw terminals",
+                 "buck": "MP1584EN buck converter module", "driver": "TMC2209 stepper driver module",
+                 "motor": "NEMA 17 stepper motor, 1.2 A", "knob": "10k linear potentiometer", "button": "Panel push button"}
+        nets = {"12V": ["jack:V+", "driver:VM", "buck:IN+"], "5V": ["buck:OUT+", "mcu:5V"],
+                "GND": ["jack:V-", "driver:GND", "buck:IN-"], "GND2": ["mcu:GND", "buck:OUT-", "knob:LOW", "button:B"],
+                "3V3": ["mcu:3V3", "driver:VIO", "knob:HIGH"], "STEP": ["mcu:GPIO26", "driver:STEP"],
+                "DIR": ["mcu:GPIO27", "driver:DIR"], "EN": ["mcu:GPIO25", "driver:EN"], "KNOB": ["mcu:GPIO34", "knob:WIPER"],
+                "BUTTON": ["mcu:GPIO32", "button:A"],
+                **{f"COIL_{n}": [f"driver:{n}", f"motor:{n}"] for n in ("A1", "A2", "B1", "B2")}}
+        return {"meta": {"name": "crowded"}, "interfaces": {"mcu": {"module": "mcu"}},
+                "wiring": {"modules": [{"id": i, "name": n} for i, n in names.items()],
+                           "harness": [{"from": pins[0], "to": to, "signal": s, "awg": 26, "colour": "red"}
+                                       for s, pins in nets.items() for to in pins[1:]]}}
+
+    def specs(self) -> dict[str, dict]:
+        return {"reference build": load_spec(EXAMPLE / "design" / "design_spec.json"),
+                "template": load_spec(REPO / "spec" / "design_spec.template.json"), "motor drive": self.crowded()}
+
+    def drawing(self, spec: dict) -> ET.Element:
+        return ET.fromstring(wiring_gen.generate(spec)["electronics/wiring_diagram.svg"])
+
+    def texts(self, svg: ET.Element) -> list[tuple[str, float, float, float, float]]:
+        """Each text with the box it fills: left, right, top, bottom. A letter is about 0.56 of its size wide."""
+        out = []
+        for e in svg.iter(f"{self.SVG}text"):
+            size = float(e.get("font-size") or svg.get("font-size"))
+            x, y, wide = float(e.get("x")), float(e.get("y")), 0.56 * size * len(e.text or "")
+            left = x - wide if e.get("text-anchor") == "end" else x
+            out.append((e.text or "", left, left + wide, y - 0.75 * size, y))
+        return out
+
+    def test_no_text_covers_another(self):
+        for name, spec in self.specs().items():
+            texts = self.texts(self.drawing(spec))
+            clashes = [(a[0], b[0]) for i, a in enumerate(texts) for b in texts[i + 1:]
+                       if min(a[2], b[2]) - max(a[1], b[1]) > 1 and min(a[4], b[4]) - max(a[3], b[3]) > 1]
+            with self.subTest(spec=name):
+                self.assertEqual(clashes, [])
+
+    def test_every_name_fits_its_box(self):
+        for name, spec in self.specs().items():
+            svg = self.drawing(spec)
+            boxes = [tuple(float(r.get(k)) for k in ("x", "y", "width", "height")) for r in svg.iter(f"{self.SVG}rect") if r.get("y")]
+            for text, left, right, top, bottom in self.texts(svg):
+                for x, y, w, h in boxes:
+                    if y < bottom < y + h and x < (left + right) / 2 < x + w:
+                        with self.subTest(spec=name, text=text):
+                            self.assertTrue(x < left and right < x + w, "it runs over the edge")
+
+    def test_two_wires_never_share_a_line(self):
+        """Where they do, nobody can tell which of the two goes where. Wires that leave one pin may start together."""
+        for name, spec in self.specs().items():
+            wires = [[tuple(map(float, p.split(","))) for p in e.get("points").split()]
+                     for e in self.drawing(spec).iter(f"{self.SVG}polyline")]
+            lines = [(i, a, b, {pts[0], pts[-1]} & {a, b}) for i, pts in enumerate(wires) for a, b in zip(pts, pts[1:])]
+            for n, (i, a, b, pin) in enumerate(lines):
+                for j, c, d, other in lines[n + 1:]:
+                    if i == j or pin & other:
+                        continue
+                    for along, across in ((0, 1), (1, 0)):
+                        if abs(a[across] - b[across]) + abs(c[across] - d[across]) + abs(a[across] - c[across]) >= 3:
+                            continue
+                        ends = [sorted((p[along], q[along])) for p, q in ((a, b), (c, d))]
+                        shared = min(ends[0][1], ends[1][1]) - max(ends[0][0], ends[1][0])
+                        with self.subTest(spec=name, wires=(f"W{i + 1}", f"W{j + 1}")):
+                            self.assertLessEqual(shared, 0)
+
+    def test_every_wire_is_numbered_at_both_ends(self):
+        """Wires that share a pin share a label: 'W8–W10', 'W1, W3'."""
+        for name, spec in self.specs().items():
+            seen: dict[int, int] = {}
+            for text in (e.text or "" for e in self.drawing(spec).iter(f"{self.SVG}text")):
+                for part in re.findall(r"W\d+(?:–W\d+)?", text if text.startswith("W") and not text.startswith("Wiring") else ""):
+                    first, _, last = part.replace("W", "").partition("–")
+                    for n in range(int(first), int(last or first) + 1):
+                        seen[n] = seen.get(n, 0) + 1
+            with self.subTest(spec=name):
+                self.assertEqual(seen, {n: 2 for n in range(1, len(spec["wiring"]["harness"]) + 1)})
+
+    def test_a_straight_run_stays_straight(self):
+        """The reference build's first module lines up with the board, so its four wires are straight lines."""
+        svg = self.drawing(self.specs()["reference build"])
+        flat = [e for e in svg.iter(f"{self.SVG}polyline") if len({p.split(",")[1] for p in e.get("points").split()}) == 1]
+        self.assertEqual(len(flat), 4)
+
+
 # --------------------------------------------------------------------------
 # Gates that run text-to-cad's cad
 # --------------------------------------------------------------------------
@@ -325,6 +419,7 @@ class TestConfirmation(Project):
         spec_file = proj / "design" / "design_spec.json"
         spec = json.loads(spec_file.read_text())
         spec["wiring"] = {k: self.spec()["wiring"][k] for k in ("modules", "connections")}
+        spec["electronics"] = self.spec()["electronics"]
         spec_file.write_text(json.dumps(spec))
         self.assertEqual(quiet(main, "check", *p, "--stage", "4a", "--offline"), UNDECIDED)
         self.assertEqual(quiet(main, "confirm", *p, "--stage", "4a", "--gate", "no_such_gate", "--note", "x"), USAGE)

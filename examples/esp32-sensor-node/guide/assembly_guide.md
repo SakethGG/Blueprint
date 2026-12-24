@@ -4,7 +4,7 @@
 
 A USB-powered desk sensor that shows temperature, humidity and pressure on a small screen.
 
-17 steps, about 75 minutes. Each step is one thing to do; the picture shows the build after it.
+18 steps, about 85 minutes. Each step is one thing to do; the picture shows the build after it.
 
 ## What you need
 
@@ -19,7 +19,7 @@ A USB-powered desk sensor that shows temperature, humidity and pressure on a sma
 | M3x8 socket head screws, SS304 | 1 pack of 25 | M3SCREW |
 | M2x4 self-tapping screws | 1 pack of 200 | M2SCREW |
 
-Tools: soldering iron, small Phillips screwdriver, 2.5 mm hex key, USB data cable, computer, USB phone charger.
+Tools: soldering iron, wire stripper, small Phillips screwdriver, 2.5 mm hex key, USB data cable, computer, USB phone charger.
 
 ## Safety
 
@@ -71,9 +71,26 @@ Push the 6-pin header through the sensor board from below, long pins down, and s
 
 > **⚠ Hot: a soldering iron is around 300 °C. Hold the part, never the tip, and put the iron back in its stand.**
 
-### Step 4: Screw the BME280 onto its post
+### Step 4: Solder the display's wires to the BME280
 
-![Step 4](renders/S4.png)
+![Step 4](renders/S3b.png)
+
+Cut one plug off a blue, a yellow, a red and a black jumper and bare 3 mm of wire. Solder each to the top of its pin: blue SDA, yellow SCL, red VIN, black GND.
+
+**Parts:**
+
+- 4 × Dupont female-female jumpers, 10 cm (WIRES)
+
+**Tools:**
+
+- soldering iron
+- wire stripper
+
+> **⚠ Hot: a soldering iron is around 300 °C. Hold the part, never the tip, and put the iron back in its stand.**
+
+### Step 5: Screw the BME280 onto its post
+
+![Step 5](renders/S4.png)
 
 Lay the sensor on its post by the vents, pins down, and fix it with one M2x4 screw.
 
@@ -85,9 +102,9 @@ Lay the sensor on its post by the vents, pins down, and fix it with one M2x4 scr
 
 - small Phillips screwdriver
 
-### Step 5: Fix the display into the lid
+### Step 6: Fix the display into the lid
 
-![Step 5](renders/S5.png)
+![Step 6](renders/S5.png)
 
 Lay the display face down on the lid's standoffs, glass in the window, and fix it with four M2x4 screws.
 
@@ -100,9 +117,9 @@ Lay the display face down on the lid's standoffs, glass in the window, and fix i
 
 - small Phillips screwdriver
 
-### Step 6: Connect wire W1 (I2C_SDA)
+### Step 7: Connect wire W1 (I2C_SDA)
 
-![Step 6](renders/S6.png)
+![Step 7](renders/S6.png)
 
 Plug a blue jumper onto the dev board's GPIO21 pin and its other end onto the BME280's SDA pin.
 
@@ -114,23 +131,19 @@ Plug a blue jumper onto the dev board's GPIO21 pin and its other end onto the BM
 
 - W1: mcu:GPIO21 → bme:SDA, blue wire, I2C_SDA
 
-### Step 7: Connect wire W2 (I2C_SDA)
+### Step 8: Connect wire W2 (I2C_SDA)
 
-![Step 7](renders/S7.png)
+![Step 8](renders/S7.png)
 
-Plug a blue jumper onto the BME280's SDA pin and its other end onto the display's SDA pin.
-
-**Parts:**
-
-- 1 × Dupont female-female jumpers, 10 cm (WIRES)
+Plug the loose end of the blue wire on the BME280's SDA pin onto the display's SDA pin.
 
 **Wires:**
 
-- W2: bme:SDA → oled:SDA, blue wire, I2C_SDA
+- W2: bme:SDA → oled:SDA, blue wire, I2C_SDA; soldered at bme:SDA
 
-### Step 8: Connect wire W3 (I2C_SCL)
+### Step 9: Connect wire W3 (I2C_SCL)
 
-![Step 8](renders/S8.png)
+![Step 9](renders/S8.png)
 
 Plug a yellow jumper onto the dev board's GPIO22 pin and its other end onto the BME280's SCL pin.
 
@@ -142,23 +155,19 @@ Plug a yellow jumper onto the dev board's GPIO22 pin and its other end onto the 
 
 - W3: mcu:GPIO22 → bme:SCL, yellow wire, I2C_SCL
 
-### Step 9: Connect wire W4 (I2C_SCL)
+### Step 10: Connect wire W4 (I2C_SCL)
 
-![Step 9](renders/S9.png)
+![Step 10](renders/S9.png)
 
-Plug a yellow jumper onto the BME280's SCL pin and its other end onto the display's SCL pin.
-
-**Parts:**
-
-- 1 × Dupont female-female jumpers, 10 cm (WIRES)
+Plug the loose end of the yellow wire on the BME280's SCL pin onto the display's SCL pin.
 
 **Wires:**
 
-- W4: bme:SCL → oled:SCL, yellow wire, I2C_SCL
+- W4: bme:SCL → oled:SCL, yellow wire, I2C_SCL; soldered at bme:SCL
 
-### Step 10: Connect wire W5 (3V3)
+### Step 11: Connect wire W5 (3V3)
 
-![Step 10](renders/S10.png)
+![Step 11](renders/S10.png)
 
 Plug a red jumper onto the dev board's 3V3 pin and its other end onto the BME280's VIN pin.
 
@@ -170,23 +179,19 @@ Plug a red jumper onto the dev board's 3V3 pin and its other end onto the BME280
 
 - W5: mcu:3V3 → bme:VIN, red wire, 3V3
 
-### Step 11: Connect wire W6 (3V3)
+### Step 12: Connect wire W6 (3V3)
 
-![Step 11](renders/S11.png)
+![Step 12](renders/S11.png)
 
-Plug a red jumper onto the BME280's VIN pin and its other end onto the display's VCC pin.
-
-**Parts:**
-
-- 1 × Dupont female-female jumpers, 10 cm (WIRES)
+Plug the loose end of the red wire on the BME280's VIN pin onto the display's VCC pin.
 
 **Wires:**
 
-- W6: bme:VIN → oled:VCC, red wire, 3V3
+- W6: bme:VIN → oled:VCC, red wire, 3V3; soldered at bme:VIN
 
-### Step 12: Connect wire W7 (GND)
+### Step 13: Connect wire W7 (GND)
 
-![Step 12](renders/S12.png)
+![Step 13](renders/S12.png)
 
 Plug a black jumper onto the dev board's GND pin and its other end onto the BME280's GND pin.
 
@@ -198,23 +203,19 @@ Plug a black jumper onto the dev board's GND pin and its other end onto the BME2
 
 - W7: mcu:GND → bme:GND, black wire, GND
 
-### Step 13: Connect wire W8 (GND)
+### Step 14: Connect wire W8 (GND)
 
-![Step 13](renders/S13.png)
+![Step 14](renders/S13.png)
 
-Plug a black jumper onto the BME280's GND pin and its other end onto the display's GND pin.
-
-**Parts:**
-
-- 1 × Dupont female-female jumpers, 10 cm (WIRES)
+Plug the loose end of the black wire on the BME280's GND pin onto the display's GND pin.
 
 **Wires:**
 
-- W8: bme:GND → oled:GND, black wire, GND
+- W8: bme:GND → oled:GND, black wire, GND; soldered at bme:GND
 
-### Step 14: Lay the dev board on its supports
+### Step 15: Lay the dev board on its supports
 
-![Step 14](renders/S14.png)
+![Step 15](renders/S14.png)
 
 Slide the USB end into the slot in the left wall, then lower the board onto both supports with its wires hanging below.
 
@@ -222,9 +223,9 @@ Slide the USB end into the slot in the left wall, then lower the board onto both
 
 - 1 × Espressif ESP32-DevKitC (MCU)
 
-### Step 15: Close the lid
+### Step 16: Close the lid
 
-![Step 15](renders/S15.png)
+![Step 16](renders/S15.png)
 
 Fold the lid over, tuck the wires in, and fix it with four M3x8 screws into the inserts.
 
@@ -238,9 +239,9 @@ Fold the lid over, tuck the wires in, and fix it with four M3x8 screws into the 
 
 > **⚠ Pinch point: keep fingers clear when the parts close.**
 
-### Step 16: Flash the firmware
+### Step 17: Flash the firmware
 
-![Step 16](renders/S16.png)
+![Step 17](renders/S16.png)
 
 Plug a USB cable into the board through the slot and run pio run -t upload, as FLASHING.md says.
 
@@ -249,9 +250,9 @@ Plug a USB cable into the board through the slot and run pio run -t upload, as F
 - USB data cable
 - computer
 
-### Step 17: Check the self-test
+### Step 18: Check the self-test
 
-![Step 17](renders/S17.png)
+![Step 18](renders/S17.png)
 
 Watch the screen for four seconds after power-on: it should say PASSED, then show the readings.
 

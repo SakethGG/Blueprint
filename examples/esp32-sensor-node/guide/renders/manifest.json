@@ -1,5 +1,5 @@
 {
-  "inputs": "bbd01106c87507ba",
+  "inputs": "d8d523a8397162fd",
   "size": [
     800,
     600
@@ -41,6 +41,22 @@
       "camera": "iso"
     },
     "S3": {
+      "display": {
+        "mode": "shaded",
+        "hidden": [
+          "*header_wiring*",
+          "access.*",
+          "assembly/case_top",
+          "mcu.*",
+          "oled.*"
+        ],
+        "isolated": [
+          "bme.*"
+        ]
+      },
+      "camera": "iso"
+    },
+    "S3b": {
       "display": {
         "mode": "shaded",
         "hidden": [

@@ -11,11 +11,12 @@ namespace {
 
 constexpr uint8_t OLED_ADDR = 0x3C;
 constexpr uint8_t BME_ADDRS[] = {0x76, 0x77};
+constexpr uint32_t I2C_HZ = 100000;  // the speed the pull-ups are checked for (electronics.i2c_buses, BUS-4)
 constexpr uint32_t READ_INTERVAL_MS = 60000;  // F1: every 60 s
 constexpr uint32_t SELF_TEST_SHOW_MS = 4000;  // FW-4: how long the result stays on screen
 
 Adafruit_BME280 bme;
-Adafruit_SSD1306 display(128, 64, &Wire, -1);
+Adafruit_SSD1306 display(128, 64, &Wire, -1, I2C_HZ, I2C_HZ);  // its own default is 400 kHz
 bool have_oled = false;
 bool have_bme = false;
 uint32_t last_read_ms = 0;
@@ -80,7 +81,7 @@ void show_reading() {
 
 void setup() {
   Serial.begin(115200);
-  Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL);
+  Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL, I2C_HZ);
   have_oled = i2c_present(OLED_ADDR) && display.begin(SSD1306_SWITCHCAPVCC, OLED_ADDR);
   for (uint8_t addr : BME_ADDRS) {
     if (i2c_present(addr) && bme.begin(addr, &Wire)) {

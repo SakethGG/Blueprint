@@ -171,7 +171,7 @@
       "high": 1600
     },
     "build": {
-      "time_min": 75,
+      "time_min": 85,
       "skill": "beginner",
       "soldering": "headers"
     },

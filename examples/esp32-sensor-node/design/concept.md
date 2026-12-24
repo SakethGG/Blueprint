@@ -20,7 +20,7 @@ A small USB-powered desk sensor that shows the room's temperature, humidity and 
 | Case | 3D printed (FDM) | fdm: you have a printer, and a desk case carries no load |
 | Electronics | Off-the-shelf modules | modules: one unit, no SMD soldering |
 
-Builder: beginner skill, about 75 minutes of hands-on work, soldering: headers.
+Builder: beginner skill, about 85 minutes of hands-on work, soldering: headers.
 
 ## Block diagram
 
@@ -80,6 +80,7 @@ Lead time: 2–7 days before you can build.
 - A8: Module bodies (wiring.modules[].bodies) are boxes around each board, its parts and the Dupont housings under its headers; access boxes are the USB plug's path and the display's view (From the assumed outlines (A3-A5) and a 14 mm Dupont housing plus wire bend; measure and adjust with the outlines)
 - A9: BOM links come from search results; no price or stock is recorded (robu.in blocks automated reads, and search snippets are not the live page (SRC-3). Open each link, record price, stock and checked_at, then regenerate the shopping list)
 - A10: The cost band ₹900-1,600 is an estimate from typical Indian shop prices (Not read from listings; stage 7 prices every line (SRC-3))
+- A11: The I2C bus counts only the 10 kΩ pull-ups on the sensor board; the display's own aren't counted (The OLED's listing and drawing don't give them. 10 kΩ is weak enough for any pull-ups the display adds, and holds at 100 kHz, so the firmware sets that speed (BUS-4))
 
 ## Decide
 

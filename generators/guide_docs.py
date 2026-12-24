@@ -75,8 +75,9 @@ def blocks(spec: dict) -> list[tuple]:
             for w in step["wires"]:
                 i = int(w[1:]) - 1
                 h = wires[i] if 0 <= i < len(wires) else {}
+                joined = "".join(f"; {h[f'{end}_end']} at {h.get(end)}" for end in ("from", "to") if h.get(f"{end}_end"))
                 wl.append(f"{w}: {h.get('from', '?')} → {h.get('to', '?')}, {h.get('colour', '')} wire, "
-                          f"{h.get('signal', '')}")
+                          f"{h.get('signal', '')}{joined}")
             out.append(("list", "Wires", wl))
         if step.get("tools"):
             out.append(("list", "Tools", step["tools"]))

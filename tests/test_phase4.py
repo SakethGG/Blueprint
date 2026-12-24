@@ -29,7 +29,7 @@ class TestGuide(Project):
     def test_reference_guide_passes(self):
         result = self.gate(self.spec())
         self.assertEqual(result.status, PASS, result.render())
-        self.assertEqual(result.checked, 17)
+        self.assertEqual(result.checked, 18)
 
     def test_unused_bom_line_and_short_hardware_fail(self):
         spec = self.spec()
@@ -121,11 +121,11 @@ class TestGuide(Project):
         out = guide_docs.generate(self.spec())
         md, html = out[guide_docs.MD], out[guide_docs.HTML]
         self.assertIn("## What you need", md)
-        self.assertIn("### Step 17: Check the self-test", md)
+        self.assertIn("### Step 18: Check the self-test", md)
         self.assertIn("W1: mcu:GPIO21 → bme:SDA, blue wire", md)
         self.assertIn("⚠ Hot", md)
         self.assertIn("## Troubleshooting", md)
-        self.assertEqual(html.count('<section class="step">'), 17)
+        self.assertEqual(html.count('<section class="step">'), 18)
 
 
 @unittest.skipUnless(HAVE_YAML, "PyYAML not installed")

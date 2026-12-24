@@ -109,6 +109,12 @@
       "text": "The cost band ₹900-1,600 is an estimate from typical Indian shop prices",
       "reason": "Not read from listings; stage 7 prices every line (SRC-3)",
       "owner": "architect"
+    },
+    {
+      "id": "A11",
+      "text": "The I2C bus counts only the 10 kΩ pull-ups on the sensor board; the display's own aren't counted",
+      "reason": "The OLED's listing and drawing don't give them. 10 kΩ is weak enough for any pull-ups the display adds, and holds at 100 kHz, so the firmware sets that speed (BUS-4)",
+      "owner": "electronics"
     }
   ],
   "architecture": {
@@ -219,7 +225,7 @@
       "high": 1600
     },
     "build": {
-      "time_min": 75,
+      "time_min": 85,
       "skill": "beginner",
       "soldering": "headers"
     },
@@ -284,6 +290,34 @@
         "face": "up"
       }
     }
+  },
+  "electronics": {
+    "mcu_part": "ESP32-DevKitC-VE (ESP32-WROVER-E module)",
+    "regulators": [],
+    "i2c_buses": [
+      {
+        "id": "main",
+        "speed_kHz": 100,
+        "vdd_V": 3.3,
+        "capacitance_pF": 44,
+        "pullups_ohm": [
+          10000
+        ],
+        "sda": "I2C_SDA",
+        "scl": "I2C_SCL",
+        "devices": [
+          {
+            "ref": "bme",
+            "address": "0x76"
+          },
+          {
+            "ref": "oled",
+            "address": "0x3C"
+          }
+        ]
+      }
+    ],
+    "status": "done"
   },
   "wiring": {
     "modules": [
@@ -469,6 +503,15 @@
             "d": 2.5,
             "z0": -18,
             "z1": 0
+          },
+          {
+            "name": "header_wiring_top",
+            "x": 0,
+            "y": 9,
+            "w": 15,
+            "d": 2.5,
+            "z0": 3.0,
+            "z1": 8
           }
         ]
       },
@@ -626,6 +669,7 @@
         "awg": 26,
         "current_mA": 1,
         "connector": "Dupont (clipped)",
+        "from_end": "soldered",
         "length_mm": 60
       },
       {
@@ -646,6 +690,7 @@
         "awg": 26,
         "current_mA": 1,
         "connector": "Dupont (clipped)",
+        "from_end": "soldered",
         "length_mm": 60
       },
       {
@@ -666,6 +711,7 @@
         "awg": 26,
         "current_mA": 20,
         "connector": "Dupont (clipped)",
+        "from_end": "soldered",
         "length_mm": 60
       },
       {
@@ -686,6 +732,7 @@
         "awg": 26,
         "current_mA": 20,
         "connector": "Dupont (clipped)",
+        "from_end": "soldered",
         "length_mm": 60
       }
     ],
@@ -697,12 +744,14 @@
         "id": "case_bottom",
         "process": "fdm",
         "material": "PLA",
+        "load": "none",
         "script": "mechanical/src/case_bottom.py"
       },
       {
         "id": "case_top",
         "process": "fdm",
         "material": "PLA",
+        "load": "none",
         "script": "mechanical/src/case_top.py"
       }
     ],
@@ -725,7 +774,74 @@
         "qty": 5,
         "for": "OLED (4) and BME280 (1), closed once (FDM-12)"
       }
-    ]
+    ],
+    "joints": [
+      {
+        "id": "lid",
+        "parts": [
+          "case_top",
+          "case_bottom"
+        ],
+        "screw": "M3x8",
+        "count": 4,
+        "into": "heat_set_insert",
+        "into_material": "PLA",
+        "grip_mm": 2.5,
+        "thread_length_mm": 5.7,
+        "hole_depth_mm": 6.7,
+        "edge_distance_mm": 4.0,
+        "longest_span_mm": 80,
+        "duty": "retention",
+        "vibration": false,
+        "located_by": "the lip under the lid, inside the long walls",
+        "hardware": [
+          "M3x8 screw",
+          "M3 heat-set insert"
+        ]
+      },
+      {
+        "id": "oled",
+        "parts": [
+          "oled",
+          "case_top"
+        ],
+        "screw": "M2x4",
+        "count": 4,
+        "into": "self_cut",
+        "into_material": "PLA",
+        "grip_mm": 1.6,
+        "hole_depth_mm": 3.5,
+        "edge_distance_mm": 2.25,
+        "duty": "retention",
+        "vibration": false,
+        "sized_by": "oled",
+        "hardware": [
+          "M2x4 self-tapping screw"
+        ]
+      },
+      {
+        "id": "bme",
+        "parts": [
+          "bme",
+          "case_bottom"
+        ],
+        "screw": "M2x4",
+        "count": 1,
+        "into": "self_cut",
+        "into_material": "PLA",
+        "grip_mm": 1.6,
+        "hole_depth_mm": 8.0,
+        "edge_distance_mm": 2.5,
+        "duty": "retention",
+        "vibration": false,
+        "sized_by": "bme",
+        "located_by": "the wall along its far edge",
+        "hardware": [
+          "M2x4 self-tapping screw"
+        ]
+      }
+    ],
+    "bearings": []
   },
   "firmware": {
     "platform": "espressif32",
@@ -899,6 +1015,30 @@
         }
       },
       {
+        "id": "S3b",
+        "kind": "solder",
+        "title": "Solder the display's wires to the BME280",
+        "text": "Cut one plug off a blue, a yellow, a red and a black jumper and bare 3 mm of wire. Solder each to the top of its pin: blue SDA, yellow SCL, red VIN, black GND.",
+        "parts": [
+          {
+            "bom": "WIRES",
+            "qty": 4
+          }
+        ],
+        "tools": [
+          "soldering iron",
+          "wire stripper"
+        ],
+        "hazards": [
+          "hot"
+        ],
+        "show": {
+          "isolate": [
+            "bme"
+          ]
+        }
+      },
+      {
         "id": "S4",
         "kind": "mount",
         "title": "Screw the BME280 onto its post",
@@ -971,15 +1111,9 @@
         "id": "S7",
         "kind": "wire",
         "title": "Connect wire W2 (I2C_SDA)",
-        "text": "Plug a blue jumper onto the BME280's SDA pin and its other end onto the display's SDA pin.",
+        "text": "Plug the loose end of the blue wire on the BME280's SDA pin onto the display's SDA pin.",
         "wires": [
           "W2"
-        ],
-        "parts": [
-          {
-            "bom": "WIRES",
-            "qty": 1
-          }
         ],
         "show": {
           "isolate": [
@@ -1013,15 +1147,9 @@
         "id": "S9",
         "kind": "wire",
         "title": "Connect wire W4 (I2C_SCL)",
-        "text": "Plug a yellow jumper onto the BME280's SCL pin and its other end onto the display's SCL pin.",
+        "text": "Plug the loose end of the yellow wire on the BME280's SCL pin onto the display's SCL pin.",
         "wires": [
           "W4"
-        ],
-        "parts": [
-          {
-            "bom": "WIRES",
-            "qty": 1
-          }
         ],
         "show": {
           "isolate": [
@@ -1055,15 +1183,9 @@
         "id": "S11",
         "kind": "wire",
         "title": "Connect wire W6 (3V3)",
-        "text": "Plug a red jumper onto the BME280's VIN pin and its other end onto the display's VCC pin.",
+        "text": "Plug the loose end of the red wire on the BME280's VIN pin onto the display's VCC pin.",
         "wires": [
           "W6"
-        ],
-        "parts": [
-          {
-            "bom": "WIRES",
-            "qty": 1
-          }
         ],
         "show": {
           "isolate": [
@@ -1097,15 +1219,9 @@
         "id": "S13",
         "kind": "wire",
         "title": "Connect wire W8 (GND)",
-        "text": "Plug a black jumper onto the BME280's GND pin and its other end onto the display's GND pin.",
+        "text": "Plug the loose end of the black wire on the BME280's GND pin onto the display's GND pin.",
         "wires": [
           "W8"
-        ],
-        "parts": [
-          {
-            "bom": "WIRES",
-            "qty": 1
-          }
         ],
         "show": {
           "isolate": [
@@ -1179,13 +1295,14 @@
     ],
     "tools": [
       "soldering iron",
+      "wire stripper",
       "small Phillips screwdriver",
       "2.5 mm hex key",
       "USB data cable",
       "computer",
       "USB phone charger"
     ],
-    "est_time_min": 75,
+    "est_time_min": 85,
     "troubleshooting": [
       {
         "problem": "The screen stays dark",
