@@ -1,8 +1,9 @@
 # Blueprint workflow options.
 #
 # Intake (stage 1) records the user's choices in design_spec.json -> meta.workflow.
-# The orchestrator reads this file to give each stage its rule packs, upstream
-# references, tools and gates. Change a workflow here, not in the prompts.
+# The orchestrator reads this file to give each stage its rule packs, design
+# skills, upstream references, tools and gates. Change a workflow here, not in
+# the prompts.
 #
 # `script:` gates are Blueprint's own, in gates/, and run by
 #   python -m gates.run --spec <project>/design/design_spec.json --stage <id>
@@ -49,6 +50,12 @@ mechanical_process:
         - id: mech_envelope
           script: gates/mech_envelope.py
           pass: the assembly fits requirements.constraints.max_size_mm (MECH-14)
+        - id: joints
+          script: gates/joints.py
+          pass: every screwed joint is in mechanical.joints and holds, with thread engagement, hole depth, edge distance, spacing, locking and a proof where it carries load (MECH-16, FAST-3 to FAST-15, R7)
+        - id: bearings
+          script: gates/bearings.py
+          pass: every bearing is in mechanical.bearings, two to a shaft, with one that locates; life, static load, side load and speed in range (MECH-16, BRG-1 to BRG-15)
         - id: fdm_slice
           run: OrcaSlicer CLI with the builder's presets (print3d skill)
           optional: true          # required once the builder's presets are known (FDM-15)
@@ -85,6 +92,12 @@ mechanical_process:
         - id: mech_envelope
           script: gates/mech_envelope.py
           pass: the assembly fits requirements.constraints.max_size_mm (MECH-14)
+        - id: joints
+          script: gates/joints.py
+          pass: every screwed joint is in mechanical.joints and holds, with thread engagement, hole depth, edge distance, spacing, locking and a proof where it carries load (MECH-16, FAST-3 to FAST-15, R7)
+        - id: bearings
+          script: gates/bearings.py
+          pass: every bearing is in mechanical.bearings, two to a shaft, with one that locates; life, static load, side load and speed in range (MECH-16, BRG-1 to BRG-15)
         - id: cnc_drawing
           script: gates/cnc_drawings.py
           pass: a PDF drawing per CNC part with material, finish, tolerance and thread callouts
@@ -125,6 +138,12 @@ electronics_mode:
           - id: pin_map
             script: gates/pin_map_match.py
             pass: schematic nets match spec.interfaces.pin_map
+          - id: power
+            script: gates/power_budget.py
+            pass: every rail has >= 30% margin at peak
+          - id: values
+            script: gates/electronics_values.py
+            pass: regulators run cool and in range, a charger suits its cell, I2C pull-ups and addresses fit, no signal on a memory, boot or input-only pin without a reason (ELEC-6, ELEC-8, PSU-3, PSU-13, PSU-14, BUS-4, BUS-5)
       5:
         name: PCB layout
         kicad_mcp:
@@ -140,6 +159,10 @@ electronics_mode:
           - id: interfaces
             script: gates/board_interfaces.py
             pass: outline, holes, connectors within 0.1 mm of spec.interfaces
+          - id: proofs
+            script: gates/proofs_complete.py
+            args: [--stage, "5"]
+            pass: the copper of every rail that peaks at 0.5 A or more is proved to stay cool, and every proof the stage wrote meets PROOF-2 (PROOF-1 to PROOF-10)
     outputs: [pcb/gerbers.zip, pcb/bom_fab.csv, pcb/cpl.csv, pcb/kicad/, pcb/schematic.pdf, pcb/board.step]
 
   modules:
@@ -163,6 +186,9 @@ electronics_mode:
           - id: power
             script: gates/power_budget.py
             pass: every rail has >= 30% margin at peak
+          - id: values
+            script: gates/electronics_values.py
+            pass: regulators run cool and in range, a charger suits its cell, I2C pull-ups and addresses fit, no signal on a memory, boot or input-only pin without a reason (ELEC-6, ELEC-8, PSU-3, PSU-13, PSU-14, BUS-4, BUS-5)
       5:
         name: Wiring plan
         kicad_mcp:            # optional: draw the wiring diagram in KiCad
@@ -171,7 +197,7 @@ electronics_mode:
         gates:
           - id: wiring_complete
             script: gates/wiring_complete.py
-            pass: every pin_map signal wired once; wire current within gauge
+            pass: every pin_map signal wired once; each wire's current within its gauge and connector; under 2% lost along it, there and back; one plug per pin (MOD-5 to MOD-7, WIRE-2, WIRE-3, WIRE-13)
           - id: wiring_docs
             script: gates/wiring_docs.py
             pass: harness.csv, wiring_diagram.svg and modules.md match spec.wiring (MOD-11)
@@ -212,6 +238,152 @@ proofs:
   label: Engineering proofs
   rules:
     - rules/proofs/common.md
+
+# ---------------------------------------------------------------------------
+# Design skills (skills/<name>/SKILL.md): how to reach a good design, where a rule
+# pack says what must be true of it. The brief lists a stage's skills with their
+# paths, and the agent opens them as the design needs them (skills/README.md).
+#   list    each skill: the prefix of its rule IDs, and when a design needs it
+#   stages  first: read before starting. if_needed: open when the design has it.
+#           last: go through before handing in
+#   modes   what the electronics mode adds to a stage
+# ---------------------------------------------------------------------------
+design_skills:
+  list:
+    # mechanical
+    hardware-design:
+      rules: HW
+      when: "Always first. What to base decisions on, the order of work, default loads, first-guess sizes"
+    layout:
+      rules: LAY
+      when: "Deciding where anything goes: boards, battery, motors, sensors, screws, wires"
+    structure:
+      rules: STR
+      when: "Something carries load: bracket, arm, plate, frame, rib, gusset"
+    materials:
+      rules: MAT
+      when: "Choosing what to make it from, or it gets hot, wet, worn or sunlit"
+    joints:
+      rules: JOIN
+      when: "Two parts meet: screw, clip, pin, press fit, glue, hinge, slide"
+    fasteners:
+      rules: FAST
+      when: "A screw: which size, how many, how long, where, what it bites into, how tight"
+    bearings:
+      rules: BRG
+      when: "Anything turns or slides"
+    shafts-and-drives:
+      rules: DRV
+      when: "Anything is driven: motor, belt, gear, lead screw, coupling, spring"
+    tolerances-and-fits:
+      rules: TOL
+      when: "Parts must fit, slide, press or line up"
+    enclosures:
+      rules: ENC
+      when: "A box, lid, button, display, port or vent"
+    environment:
+      rules: ENV
+      when: "Over 1 W in a closed box, or outdoors, wet, dusty, shaking or noisy"
+    edges:
+      rules: EDGE
+      when: "The shape is settled: where to fillet, where to chamfer, how big"
+    design-review:
+      rules: REV
+      when: "Always last. The questions a reviewer asks about a mechanical design"
+    # electronics
+    electronics-design:
+      rules: EE
+      when: "Always first. Loads, margins, the order of work, first-guess values, how to read a datasheet"
+    power:
+      rules: PSU
+      when: "The power budget, any regulator, battery, charger or USB-C input. Heat, run time"
+    components:
+      rules: CMP
+      when: "Choosing a resistor, capacitor, inductor, diode, MOSFET, crystal, chip or package"
+    microcontrollers:
+      rules: MCU
+      when: "The MCU, its pins, reset, boot, programming access, sleep"
+    digital-interfaces:
+      rules: BUS
+      when: "I²C, SPI, UART, USB, RS-485, CAN, or two different logic voltages"
+    analog-and-sensors:
+      rules: ANA
+      when: "Anything is measured, or a requirement states an accuracy"
+    loads-and-drivers:
+      rules: LOAD
+      when: "A motor, stepper, pump, servo, relay, heater, LED strip or speaker"
+    protection:
+      rules: PROT
+      when: "Every connector, battery and power input"
+    wiring:
+      rules: WIRE
+      when: "Modules, sensors or motors are joined by wires, or a cable leaves the board"
+    schematics:
+      rules: SCH
+      when: "Before you draw a schematic, and to check the drawing"
+    pcb-placement:
+      rules: PLACE
+      when: "A board's size, layers and planes, and where each part goes"
+    pcb-routing:
+      rules: ROUTE
+      when: "Track widths, vias, converter loops, USB, antenna, heat"
+    pcb-manufacturing:
+      rules: FAB
+      when: "Fab limits, footprints, assembly, files, checks before you order"
+    emc:
+      rules: EMI
+      when: "A radio, switching converter, motor, long cable or sensitive sensor"
+    bring-up:
+      rules: BRING
+      when: "Test points, the self-test, the first power-on, the test plan"
+    electronics-review:
+      rules: CHECK
+      when: "Always last. The questions a reviewer asks about a circuit and a board"
+  stages:
+    2:
+      first: [hardware-design, layout, electronics-design, power]
+      if_needed: [structure, materials, bearings, shafts-and-drives, environment, microcontrollers, analog-and-sensors, loads-and-drivers]
+    4a:
+      first: [electronics-design, power, protection]
+      if_needed: [components, microcontrollers, digital-interfaces, analog-and-sensors, loads-and-drivers, wiring, emc, bring-up]
+      last: [electronics-review]
+    4b:
+      first: [hardware-design, joints, fasteners]
+      if_needed: [layout, structure, materials, bearings, shafts-and-drives, tolerances-and-fits, enclosures, environment]
+      last: [edges, design-review]
+    4c:
+      first: [microcontrollers, bring-up]
+      if_needed: [digital-interfaces, analog-and-sensors, loads-and-drivers]
+    5:
+      if_needed: [protection, digital-interfaces, emc]
+      last: [electronics-review]
+    6:
+      first: [tolerances-and-fits]
+      if_needed: [layout, fasteners]
+      last: [design-review]
+    7:
+      if_needed: [components, fasteners]
+    8:
+      first: [bring-up]
+      if_needed: [fasteners]
+    9:
+      first: [design-review, electronics-review]
+      if_needed: [bring-up]
+  modes:
+    custom_pcb:
+      2:
+        if_needed: [pcb-placement]
+      4a:
+        first: [schematics]
+        if_needed: [pcb-manufacturing]
+      5:
+        first: [pcb-placement, pcb-routing, pcb-manufacturing]
+        if_needed: [wiring]
+      7:
+        if_needed: [pcb-manufacturing]
+    modules:
+      5:
+        first: [wiring]
 
 # ---------------------------------------------------------------------------
 # Domains: the kind of device, chosen at intake (spec.meta.domain, default general).
@@ -277,6 +449,18 @@ shared:
         script: gates/proofs_complete.py
         args: [--stage, "2"]
         pass: every power rail (and the domain's sizing) has a proof whose margin meets PROOF-2 (PROOF-1 to PROOF-10)
+  4a:
+    gates:
+      - id: proofs
+        script: gates/proofs_complete.py
+        args: [--stage, "4a"]
+        pass: the heat of every regulator the design adds is proved, and every proof the stage wrote meets PROOF-2 (PROOF-1 to PROOF-10)
+  4b:
+    gates:
+      - id: proofs
+        script: gates/proofs_complete.py
+        args: [--stage, "4b"]
+        pass: every part says what it carries, one that carries something is proved to hold it, and every proof the stage wrote meets PROOF-2 (PROOF-1 to PROOF-10)
   4c:
     gates:
       - id: firmware_pins
@@ -306,6 +490,9 @@ shared:
     kicad_mcp:
       operating_mode: readonly   # the reviewer can inspect the board but not change it
     gates:
+      - id: proofs
+        script: gates/proofs_complete.py   # every stage's
+        pass: every stage's proofs still hold against the finished spec (PROOF-1 to PROOF-10)
       - id: traceability
         script: gates/traceability.py
         pass: every requirement's evidence holds; every stage 1-8 passed and current (R12, R14)

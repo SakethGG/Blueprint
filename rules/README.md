@@ -20,18 +20,22 @@ rules/
     common.md        the assembly guide, in every workflow
   architecture/
     common.md        the system architecture and the concept, in every workflow
+  proofs/
+    common.md        what must be proven, and with what margin, in every workflow
+  domains/           rules for one kind of device, such as a multirotor
 ```
 
 ## Which rules an agent gets
 
 An agent receives, in this order:
 
-1. The [master prompt](../prompts/master_prompt.md) (hard rules R1–R16)
+1. The [master prompt](../prompts/master_prompt.md) (hard rules R1–R17)
 2. Its stage prompt from [agents.md](../prompts/agents.md)
 3. The rule packs [`workflows.yaml`](../workflows/workflows.yaml) lists for its stage and the project's workflow
-4. The upstream skill references listed there (text-to-cad's CAD skill, for example), read from `thirdparty/`
+4. The [design skills](../skills/README.md) `workflows.yaml` lists for its stage and electronics mode, as paths. The agent opens the ones the design needs
+5. The upstream skill references listed there (text-to-cad's CAD skill, for example), read from `thirdparty/`
 
-**When rules conflict, the earlier source wins:** hard rules beat rule packs, and rule packs beat the upstream references. Within a pack, a rule in **Your rules** beats one of the default rules above it.
+**When rules conflict, the earlier source wins:** hard rules beat rule packs, rule packs beat the design skills, and those beat the upstream references. Within a pack, a rule in **Your rules** beats one of the default rules above it.
 
 ## Adding your own rules
 
@@ -43,6 +47,7 @@ Every pack ends with a `## Your rules` section. Add rules there, one per bullet,
 
 - Use the pack's prefix and a `U` for your rules (`FDM-U1`, `CNC-U1`, `PCB-U1`, `MOD-U1`), so agents can cite them and you can see where yours were applied.
 - To change a default, add a rule in **Your rules** that names it: `FDM-U2. Replaces FDM-6: enclosure walls 2.4 mm.`
+- A size or value you always use for one kind of part (your insert's hole, your printer's clearances) can go in the matching skill's **Your rules** instead, so it's read when that part is designed.
 - A rule a script can check belongs in a gate too. A rule that only lives in a prompt is a suggestion; a rule a gate checks is enforced.
 
 ## Where the defaults come from

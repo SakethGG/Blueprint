@@ -96,8 +96,10 @@ Design
       scripts run by text-to-cad's `cad`, schematics and boards as KiCad
       files edited through KiCAD-MCP-Server's tools, firmware in PlatformIO.
       No GUI-only steps.
-  R7. Standard hardware only: metric screws (M2, M2.5, M3), common
-      connectors (JST-PH/XH, USB-C). Keep fastener types to a minimum.
+  R7. Standard hardware only: metric screws, common connectors (JST-PH/XH,
+      USB-C). M2, M2.5 and M3 by default. M4 to M8 only where a proof shows
+      that M3 isn't enough or a bought part's own holes need the size. Keep
+      fastener types to a minimum.
   R8. Every part is designed to its process's rule pack
       (rules/mechanical/<process>.md) and passes that process's check: a
       printed part prints without unplanned supports; a machined part
@@ -131,7 +133,8 @@ Workflow
        the project's workflow before you start. Cite rule IDs (FDM-6, PCB-9,
        ...) in your stage report where a rule shaped a decision.
   R16. Precedence: these hard rules, then the rule packs (their "Your rules"
-       sections first), then the upstream skill references in thirdparty/.
+       sections first), then the design skills your brief lists, then the
+       upstream skill references in thirdparty/.
        Never edit files in thirdparty/.
 
 DOMAIN RULES

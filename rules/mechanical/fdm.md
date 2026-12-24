@@ -24,7 +24,7 @@ FDM is cheap, fast and in the builder's home, but it's weak between layers and c
 ### Fits and fastening
 - **FDM-10. Fits after printing: 0.3 mm** clearance per side is the starting point (common practice; tune per printer in Your rules). Around a PCB or a module, leave 0.3–0.5 mm.
 - **FDM-11. Print-in-place fits need 0.76 mm** clearance, or the parts fuse.
-- **FDM-12. Screws go into heat-set inserts** (M2, M2.5, M3) for anything opened more than once. Self-tapping screws into plain bosses only for parts closed once. Size insert holes from the insert vendor's datasheet and record them in Your rules.
+- **FDM-12. Screws go into heat-set inserts** for anything opened more than once (M2 to M3, or M4 and M5 where R7 allows them). Self-tapping screws into plain bosses only for parts closed once. Size insert holes from the insert vendor's datasheet and record them in Your rules.
 - **FDM-13. Snap fits** where they remove screws, with a cantilever along the print layers, never across them.
 
 ### Material and printer

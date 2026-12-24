@@ -27,7 +27,7 @@ Every gate uses the same codes as text-to-cad's `cad model dfm`:
 |---|---|---|
 | 0 | PASSED | Nothing failed and everything was judged |
 | 1 | FAILED | At least one error |
-| 2 | USAGE ERROR | Bad arguments, or an unreadable spec or file |
+| 2 | USAGE ERROR | Bad arguments, an unreadable spec or file, or a spec field of the wrong shape (the message names it) |
 | 3 | NOT CHECKED | Something could not be judged. **Never a pass.** A gate that had nothing to judge is NOT CHECKED too |
 
 Each finding is an `error`, `warning`, `unverified` or `info` and names the rule it comes from (`ELEC-3`, `MOD-6`, `PCB-6`…), so the repair agent knows which rule to read.
@@ -44,16 +44,22 @@ Each finding is an `error`, `warning`, `unverified` or `info` and names the rule
 | `feasibility` | 2 | all | spec | The enclosure fits the size limit, the blocks fit and fill at most half of it, the cost, build and links are stated, lithium cells have a charger and protection (ARCH-1 to ARCH-3, R10) |
 | `concept_current` | 2 | all | `design/concept.*` | The concept the user approves matches the spec (ARCH-3) |
 | `coverage` | 2 | all | spec | Every requirement is in some block's `covers` |
-| `power_budget` | 2, 4a | all | spec | Every rail's `capacity_mA` ≥ peak load × 1.3 (`--min-margin`) |
+| `power_budget` | 2, 4a | all | spec | Every rail's `capacity_mA` ≥ peak load × 1.3 (`--min-margin`). It runs again at 4a, once the real parts are known |
+| `proofs_complete` | 2, 4a, 4b, 5 (custom PCB), 9 | all | spec | Every power rail and the domain's sizing (2), the heat of every regulator the design adds (4a), every part that carries something (4b) and the copper of every rail that peaks at 0.5 A or more (5) has a proof. Every part says what it carries. Each proof's margin meets PROOF-2, with its method, basis and evidence. Its inputs still match the spec, and no two share an id (PROOF-1 to PROOF-10). Stage 9 judges them all again |
+| `multirotor_performance` | 2 | multirotor | spec | The mass budget, thrust-to-weight, hover throttle, flight time, battery, ESC and motor current, and tip speed (MR-1 to MR-7) |
 | `module_listings` | 4a | modules | spec + the web | Every module's listing and pinout link answer and its recorded stock covers its quantity (`--offline` checks the records only) |
 | `wiring_pins` | 4a | modules | spec | Pins exist, none carries two signals, strapping pins have a reason, logic levels and supply voltages match, every module is grounded |
-| `wiring_complete` | 5 | modules | spec | The harness makes every connection and nothing else; every wire's current is within its gauge |
+| `electronics_values` | 4a | all | spec | The MCU's pins suit their signals (ELEC-6). Each regulator the design adds regulates at its lowest input, survives its highest and stays cool (PSU-3, PSU-13, PROOF-2), and the rail it draws from keeps its margin (ELEC-2). Each battery charger suits its cell (PSU-14). Each I²C bus's pull-ups and addresses work (BUS-4, BUS-5) |
+| `wiring_complete` | 5 | modules | spec | The harness makes every connection and nothing else. Every wire's current is within its gauge and its connector (MOD-6, WIRE-3), under 2% of the voltage is lost there and back (WIRE-2), and no pin gets two plugs (WIRE-13). A power wire, or one to a motor or another load, that doesn't give its current is NOT CHECKED |
 | `pin_map_match` | 4a | custom PCB | KiCad netlist | Every pin map signal's net reaches the MCU pin the spec names |
 | `board_interfaces` | 5 | custom PCB | `.kicad_pcb` | Outline, mounting holes and connectors within 0.1 mm of `spec.interfaces` (`--tol`) |
 | `mech_interfaces` | 4b | all | `mechanical/src/interfaces.py` | The file matches what `generators.interfaces_py` makes from the spec (MECH-3) |
 | `fdm_dfm` | 4b | FDM parts | `cad` | Each printed part builds and text-to-cad's printability check says OK (R8) |
 | `cnc_dfm` | 4b | CNC parts | `cad` | Each machined part builds and text-to-cad's CNC check says OK (R8) |
+| `cnc_drawings` | 4b | CNC parts | drawing PDFs | Each CNC part's drawing names its material, finish, a general tolerance and every thread |
 | `mech_envelope` | 4b | all | `cad` | The assembly's bounds fit `max_size_mm` (MECH-14) |
+| `joints` | 4b | all | spec | Every screwed joint is listed and holds: a size and length shops stock, enough thread, a tip that doesn't bottom out, edge distance, spacing, locking, and a proof where it carries load (MECH-16, MECH-8, R7, FAST-3 to FAST-15). The hardware list has as many screws, inserts and nuts as the joints use (SRC-1) |
+| `bearings` | 4b | all | spec | Every bearing and bushing is listed: two to a shaft with one that holds it endways, and life, static load, side load and speed in range (MECH-16, BRG-1 to BRG-15). The hardware list agrees (SRC-1) |
 | `firmware_pins` | 4c | all | `firmware/include/pins.h` | The header matches the pin map (FW-1) |
 | `firmware_build` | 4c | all | PlatformIO | `pio run` (after a clean) exits 0 with no warning in the project's own code (FW-3) |
 | `wiring_docs` | 5 | modules | `electronics/` | `harness.csv`, `wiring_diagram.svg` and `modules.md` match the spec (MOD-11) |
@@ -63,9 +69,10 @@ Each finding is an `error`, `warning`, `unverified` or `info` and names the rule
 | `guide_complete` | 8 | all | spec + `guide/` | Every part, BOM line, screw and wire used in an order that can be built; warnings on hot and sharp steps; a current render per step; ends with flashing and the self-test (GUIDE-1 to GUIDE-8) |
 | `traceability` | 9 | all | spec, gate log, run record | Every requirement's evidence holds (a passed gate, a guide step, a file); every stage 1–8 passed and current in the orchestrator's record (R12, R14) |
 | `package_complete` | 9 | all | the project | Every output the workflow promises exists; the README has its known limitations |
-| `cnc_drawings` | 4b | CNC parts | drawing PDFs | Each CNC part's drawing names its material, finish, a general tolerance and every thread |
 
 The KiCad readers in [`kicad.py`](kicad.py) parse KiCad's files directly, so these gates run without KiCad installed. `cnc_drawings` uses `pdftotext` (poppler) to read PDFs.
+
+`joints`, `bearings`, `electronics_values` and `wiring_complete` do their sums with the tables and formulas in [`calc/`](../calc/README.md), and so does the calculator an agent runs while it designs (`python3 -m calc screw`). So a number that passes in the calculator passes in the gate. They judge the numbers in the spec. Whether the CAD and the board really have those numbers is for `fit_check`, the DFM checks and the reviews.
 
 The gates that run `cad` and PlatformIO find them on PATH, in `~/.local/bin` (cad) or beside this Python (pio), or at `$CAD_BIN` / `$PIO_BIN`. Without them, or without the cad server, they are NOT CHECKED. The tests run them against fake tools that print what the real ones print; `BLUEPRINT_REAL_TOOLS=1` also runs the real tools on the reference build.
 
@@ -110,11 +117,13 @@ A required external gate with no result is **PENDING**, and the stage stays NOT 
 
 ## What the spec needs
 
-The fields each gate reads are in [`spec/design_spec.template.json`](../spec/design_spec.template.json). [`examples/esp32-sensor-node`](../examples/esp32-sensor-node/design/design_spec.json) is a complete spec that passes every spec gate. The conventions:
+[`spec/design_spec.template.json`](../spec/design_spec.template.json) is a small example design with every field a gate reads, and it passes the gates that read only the spec. [`examples/esp32-sensor-node`](../examples/esp32-sensor-node/design/design_spec.json) is a complete spec that passes every spec gate. The conventions:
 
 - **Pins** are `module:pin` (`bme:SDA`). A bare pin (`GPIO21`) is on the MCU module (`interfaces.mcu.module`, or the module with `"role": "mcu"`).
-- **Pin kinds:** `io`, `input`, `output`, `analog_in`, `power_in`, `power_out`, `gnd`. `v` is the logic level or supply voltage, `max_v` the most an input tolerates, and `strapping: true` marks a boot pin.
+- **Pin kinds:** `io`, `input`, `output`, `analog_in`, `power_in`, `power_out`, `gnd`. `v` is the logic level or supply voltage, `max_v` the most an input tolerates, and `strapping: true` marks a boot pin. Knobs, buttons and motors have pins too: the [wiring](../skills/wiring/SKILL.md#record-it) skill shows how to record them.
 - **Connections** (stage 4a) are the nets the design needs. **Harness** wires (stage 5) are how they're made.
+- **Wire ends:** each end of a harness wire is a plug on its pin unless `from_end` or `to_end` says otherwise (`soldered`, `splice`). A name that's printed at more than one pin of a board, such as `GND`, gives its `count`.
+- **Joints and bearings** (stage 4b) are in `mechanical.joints` and `mechanical.bearings`. **Regulators, battery chargers and I²C buses** (stage 4a) are in `electronics.regulators` and `electronics.i2c_buses`, and `electronics.mcu_part` names the MCU. Each has a "Record it" section in its [design skill](../skills/README.md). `[]` says the design has none. A missing list is NOT CHECKED, because nobody has said.
 - **Board coordinates** are mm from the outline's bottom-left corner, +x right, +y up. A connector's `pos_mm` runs along its edge: from the bottom on the left and right edges, from the left on the top and bottom edges.
 
 ## Tests
