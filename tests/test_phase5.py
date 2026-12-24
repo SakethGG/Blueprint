@@ -186,6 +186,23 @@ class TestConcept(Timer):
         labels = {t.text for t in svg.iter("{http://www.w3.org/2000/svg}text")}
         self.assertTrue({"mcu", "leds", "level", "knob", "buzzer"} <= labels)
 
+    def test_a_link_between_two_blocks_of_one_column(self):
+        """Power feeds the motor driver, and both hang off the MCU: the line runs between them, whichever is on top."""
+        from generators import concept_docs
+        for order in (("power", "driver"), ("driver", "power")):
+            with self.subTest(top=order[0]):
+                spec = {"architecture": {
+                    "blocks": [{"id": b, "function": b} for b in ("mcu", *order)],
+                    "links": [{"from": "mcu", "to": "power"}, {"from": "mcu", "to": "driver"},
+                              {"from": "power", "to": "driver", "signal": "12 V"}]}}
+                svg = ET.fromstring(concept_docs.diagram(spec))
+                ns = "{http://www.w3.org/2000/svg}"
+                x1, y1, x2, y2 = (float(list(svg.iter(f"{ns}line"))[-1].get(k)) for k in ("x1", "y1", "x2", "y2"))
+                boxes = {float(b.get("y")): float(b.get("height")) for b in svg.iter(f"{ns}rect") if b.get("y")}
+                upper, lower = min(boxes), max(boxes)  # the MCU sits in its own column, halfway between them
+                self.assertEqual(x1, x2)
+                self.assertEqual((min(y1, y2), max(y1, y2)), (upper + boxes[upper], lower))
+
     def test_reference_concept_is_current(self):
         from gates import concept_current
         self.assertEqual(self.run_gate(concept_current).status, PASS)

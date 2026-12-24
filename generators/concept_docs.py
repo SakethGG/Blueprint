@@ -77,8 +77,10 @@ def diagram(spec: dict) -> str:
     parts = []
     for l in links:
         (ax, ay), (bx, by) = pos[l["from"]], pos[l["to"]]
-        if ax == bx:   # same column: top to bottom
-            (x1, y1), (x2, y2) = (ax + w / 2, ay + h), (bx + w / 2, by) if by > ay else ((ax + w / 2, ay), (bx + w / 2, by + h))
+        if ax == bx:   # same column: between the edges that face each other
+            if ay > by:
+                (ax, ay), (bx, by) = (bx, by), (ax, ay)
+            x1, y1, x2, y2 = ax + w / 2, ay + h, bx + w / 2, by
         else:
             if ax > bx:
                 (ax, ay), (bx, by) = (bx, by), (ax, ay)
