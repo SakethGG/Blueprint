@@ -72,10 +72,12 @@ These are the user's decisions. Ask in chat, then run the command with **the use
 
 | Path | What it holds |
 |---|---|
-| [`prompts/master_prompt.md`](prompts/master_prompt.md) | Project description and the hard rules R1–R16 (included in every brief) |
+| [`prompts/master_prompt.md`](prompts/master_prompt.md) | Project description and the hard rules R1–R17 (included in every brief) |
 | [`prompts/agents.md`](prompts/agents.md) | One prompt per stage (included in its brief) |
-| [`workflows/workflows.yaml`](workflows/workflows.yaml) | For each workflow option: the rule packs, tools and gates for each stage |
+| [`workflows/workflows.yaml`](workflows/workflows.yaml) | For each workflow option: the rule packs, design skills, tools and gates for each stage |
 | [`rules/`](rules/README.md) | Design rule packs. Cite rule IDs in the spec |
+| [`skills/`](skills/README.md) | How to design hardware and electronics: loads, layout, fasteners, bearings, fits, power, schematics, PCB layout and more. Read the ones your stage's brief names |
+| [`calc/`](calc/README.md) | The sums: `python3 -m calc` lists the calculators. Run one before you pick a screw, bearing, beam, regulator or wire size |
 | [`spec/`](spec/) | The `design_spec.json` template and schema |
 | [`examples/esp32-sensor-node`](examples/esp32-sensor-node/README.md) | A finished reference build to compare against |
 | [`orchestrator/README.md`](orchestrator/README.md) | Every command and status, in detail |
@@ -87,7 +89,7 @@ This part is for work on the repository: gates, generators, the orchestrator, ru
 ## How work is done here
 
 1. **Plan big changes first.** Anything that touches more than one area (schema + gate + prompt, a new stage, a new workflow option) or more than a handful of files starts as a plan in [`plans/`](plans/README.md), copied from [`plans/TEMPLATE.md`](plans/TEMPLATE.md). Show it to the user and get a yes before writing code. A small fix needs no plan.
-2. **Follow the recipe when one exists.** Repeated integrations (add a gate, add a generator, change the spec, add a rule, add a workflow option) are written down step by step in [`docs/dev-workflows/`](docs/dev-workflows/README.md). Follow the recipe rather than working it out again. If you do something repeated that has no recipe, write one when you finish.
+2. **Follow the recipe when one exists.** Repeated integrations (add a gate, add a generator, change the spec, add a rule, add a design skill, add a workflow option) are written down step by step in [`docs/dev-workflows/`](docs/dev-workflows/README.md). Follow the recipe rather than working it out again. If you do something repeated that has no recipe, write one when you finish.
 3. **Tests first.** Write the failing test before the code (see [Testing](#testing)). Run it, see it fail for the right reason, then make it pass.
 4. **Finish clean.** The full suite passes, the docs that describe what you changed are updated (see [Keep docs in step](#keep-docs-in-step)), and the plan's checklist is ticked.
 
@@ -97,7 +99,8 @@ This part is for work on the repository: gates, generators, the orchestrator, ru
 - Give every finding a rule ID (`ELEC-2`, `MOD-6`, `R14`) so the repair agent knows which rule to read.
 - Return NOT CHECKED (`r.unverified(...)`, exit 3) whenever something can't be judged, including when a gate had nothing to judge (`r.checked == 0`).
 - Make files that must match the spec with a generator in `generators/`, and have the gate call the generator's `--check` rather than parse the file again.
-- Keep `workflows/workflows.yaml` the single place that says which rules, tools and gates a stage gets. Prompts and code read it. They don't copy it.
+- Keep `workflows/workflows.yaml` the single place that says which rules, design skills, tools and gates a stage gets. Prompts and code read it. They don't copy it.
+- Keep a design table or formula in `calc/` only. Gates and calculators import it, and a test compares it with the skill that prints it.
 - Keep the reference build ([`examples/esp32-sensor-node`](examples/esp32-sensor-node/)) passing every spec gate. When you add a spec field or a gate, update it in the same change.
 - Run commands from the repo root, as `python3 -m gates.<name>`, `python3 -m generators.<name>` and `python3 -m orchestrator ...`.
 - Write commit messages as one short imperative line that says what changed for the user ("Add the feasibility gate for the architect"), with one change per commit.
@@ -121,6 +124,7 @@ Match the code around you. In short:
 - Use type hints on public functions, `pathlib.Path` for paths, and `dataclass` for records. Imports go stdlib first, then `gates.*` / `generators.*` / `orchestrator.*`.
 - Keep lines to about 120 characters.
 - Keep each gate in one file with `NAME = "<gate>"`, `run(spec, project, args) -> GateResult`, an optional `_args(parser)`, and `sys.exit(main(run, NAME, __doc__, _args))`. Shared code goes in [`gates/common.py`](gates/common.py), not copied between gates.
+- Keep each calculator to one function in [`calc/calculators.py`](calc/calculators.py): keyword arguments with their unit in the name, and a `Result` with numbers and checks. [`calc/README.md`](calc/README.md#add-a-calculator) has the steps.
 - Keep each generator to `generate(spec) -> {project-relative path: content}`, with no side effects. [`generators/common.py`](generators/common.py) handles writing and `--check`.
 - Name things plainly and comment why, not what. Messages say what is wrong and what number would fix it ("peak 410 mA against 500 mA is 22% margin, under 30% (needs 533 mA)").
 - Write docs and messages in plain English: short sentences, no hype, numbers with units.
@@ -138,7 +142,7 @@ CI runs the suite on every push and pull request ([`.github/workflows/tests.yml`
 
 **The pattern for a gate test:** run the gate on a design that should pass (the reference build or a fixture) and assert PASSED. Then, for each fault the gate exists to catch, deep-copy the spec, plant that one fault, and assert FAILED with the expected rule ID. Add one test for the NOT CHECKED path: missing input, or a tool that isn't there. Tests that need project files copy the reference build into a temp folder (`tests.test_phase2.Project`) and use the fake `cad` and `pio` there. They never touch the network or the real tools.
 
-**Test-driven development:** for a new gate or behaviour, write the tests first: the passing case, every planted fault and the NOT CHECKED case. Use the strongest model available for this step, since good fault cases are the hard part. Then write the code until they pass, without changing the tests to fit the code. Put new tests in the test file for the area (`test_gates.py` for spec-only gates, `test_orchestrator.py` for the orchestrator, `test_phaseN.py` for the gates and generators of that phase), or a new `test_<area>.py`.
+**Test-driven development:** for a new gate or behaviour, write the tests first: the passing case, every planted fault and the NOT CHECKED case. Use the strongest model available for this step, since good fault cases are the hard part. Then write the code until they pass, without changing the tests to fit the code. Put new tests in the test file for the area (`test_gates.py` for spec-only gates, `test_design_gates.py` for joints, bearings and electronics values, `test_calc.py` for calculators, `test_skills.py` for the skills, `test_orchestrator.py` for the orchestrator, `test_phaseN.py` for the gates and generators of that phase), or a new `test_<area>.py`.
 
 ## Keep docs in step
 
@@ -147,6 +151,8 @@ CI runs the suite on every push and pull request ([`.github/workflows/tests.yml`
 | A gate | The table in [`gates/README.md`](gates/README.md), and the README's [Verification gates](README.md#verification-gates) if the stage list changes |
 | A generator | The list in [`gates/README.md`](gates/README.md#generators) |
 | A spec field | [`spec/design_spec.schema.json`](spec/design_spec.schema.json), [`spec/design_spec.template.json`](spec/design_spec.template.json), the reference build's spec, and the stage prompt in [`prompts/agents.md`](prompts/agents.md) that writes it |
-| A rule | Its pack in [`rules/`](rules/README.md). Cite the new ID in the gate that enforces it |
+| A rule | Its pack in [`rules/`](rules/README.md). Cite the new ID in the gate that enforces it. If a [design skill](skills/README.md) or a table in [`calc/`](calc/README.md) has the same number, change it too |
+| A design skill | [`workflows/workflows.yaml`](workflows/workflows.yaml) → `design_skills`, the tables in [`skills/README.md`](skills/README.md), and the matching table in [`calc/`](calc/README.md) |
+| A calculator | The table in [`calc/README.md`](calc/README.md) and the skill that shows its command |
 | A command or status | [`orchestrator/README.md`](orchestrator/README.md), and Part 1 of this file if agents use it |
 | The repository layout | The [Repository layout](README.md#repository-layout) block in the README |

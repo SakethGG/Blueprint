@@ -25,7 +25,7 @@
 
 4. **Accept the value everywhere it is checked:** the `choices` options in `workflows.yaml`, the enum in `gates/common.py`, and the schema enums.
 
-5. **Add the option's entry in `workflows.yaml`:** `label`, `lead_time_days`, `cost_note`, `engine` or `backend`, `rules`, `upstream` references (paths under `thirdparty/`), `gates` per stage, `outputs`, `sourcing`, and for a process `guide_hazards`. Copy the layout of an existing option in the same family.
+5. **Add the option's entry in `workflows.yaml`:** `label`, `lead_time_days`, `cost_note`, `engine` or `backend`, `rules`, `upstream` references (paths under `thirdparty/`), `gates` per stage, `outputs`, `sourcing`, and for a process `guide_hazards`. Copy the layout of an existing option in the same family. An electronics mode also gets its own entry under `design_skills` → `modes`, with the [design skills](../../skills/README.md) only it needs.
 
 6. **Write the new gates**, then extend [`gates/workflow_fit.py`](../../gates/workflow_fit.py) and [`gates/package_complete.py`](../../gates/package_complete.py) if the option needs new builder capabilities or produces new outputs.
 

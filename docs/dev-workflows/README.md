@@ -10,6 +10,7 @@ These are about **changing Blueprint**. The design workflow options a project pi
 | [add-a-generator.md](add-a-generator.md) | A project file must always match the spec (a header, a CSV, a drawing) |
 | [change-the-spec.md](change-the-spec.md) | You add, rename or remove a field in `design_spec.json` |
 | [add-a-rule.md](add-a-rule.md) | A design rule goes into a rule pack, with or without a gate to enforce it |
+| [add-a-design-skill.md](add-a-design-skill.md) | An agent should learn how to design something new, or a number in a skill changes |
 | [add-a-workflow-option.md](add-a-workflow-option.md) | A new mechanical process (laser-cut, sheet metal) or electronics mode |
 
 A change bigger than one recipe (a new stage, several gates and fields at once) starts with a plan in [`plans/`](../../plans/README.md). The plan's checklist then points at these recipes.

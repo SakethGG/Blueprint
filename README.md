@@ -59,9 +59,9 @@ By default Blueprint assumes the builder has a home FDM 3D printer, a basic sold
 | BOM | Every line has a live, orderable source and an alternative |
 | Assembly guide | Illustrated, one action per step, ending with flashing and the self-test |
 
-Three steps from the [17-step sensor assembly guide](examples/esp32-sensor-node/guide/assembly_guide.md) show how the CAD becomes instructions a builder can follow.
+Three steps from the [18-step sensor assembly guide](examples/esp32-sensor-node/guide/assembly_guide.md) show how the CAD becomes instructions a builder can follow.
 
-| Step 1: print the two case parts | Step 14: lay the dev board on its supports | Step 15: close the lid |
+| Step 1: print the two case parts | Step 15: lay the dev board on its supports | Step 16: close the lid |
 |:---:|:---:|:---:|
 | ![Exploded view of the printed case and its lid](examples/esp32-sensor-node/guide/renders/S1.png) | ![The ESP32 dev board and sensor sitting inside the open case](examples/esp32-sensor-node/guide/renders/S14.png) | ![The closed case with the display showing through the lid](examples/esp32-sensor-node/guide/renders/S15.png) |
 
@@ -99,7 +99,20 @@ All four combinations work, and a project can mix processes per part (a CNC base
 | Mechanical CAD | **[text-to-cad](https://github.com/earthtojake/text-to-cad)** (`cad` + build123d) | Each part is a Python build123d script the agent writes, runs, inspects and checks with `cad model dfm`. [Integration guide](integrations/text-to-cad/README.md) |
 | PCB design | **[KiCAD-MCP-Server](https://github.com/mixelpixx/KiCAD-MCP-Server)** | Each stage gets only the KiCad toolboxes it needs; ERC, DRC, routing and fab exports are its tools. [Integration guide](integrations/kicad-mcp/README.md) |
 
-Both are pinned upstream code, cloned into `thirdparty/` (gitignored) by [`scripts/setup_thirdparty.sh`](scripts/setup_thirdparty.sh) and never edited. Blueprint's own layer is the rules, workflows, prompts and gates in this repo.
+Both are pinned upstream code, cloned into `thirdparty/` (gitignored) by [`scripts/setup_thirdparty.sh`](scripts/setup_thirdparty.sh) and never edited. Blueprint's own layer is the rules, design skills, calculators, workflows, prompts and gates in this repo.
+
+### Design skills and calculators
+
+An agent that can draw a bracket doesn't always know which screw it needs, how many, or how far from the edge. [`skills/`](skills/README.md) teaches it. There's a skill for each subject, from loads, layout, fasteners, bearings, fits, fillets and chamfers to power, schematics, PCB layout, EMC and bring-up. Each one says what to base the choice on, what size, how many and where, with the numbers and a worked example. Every stage's brief names the ones it needs.
+
+[`calc/`](calc/README.md) does the sums, so nobody works them out in their head:
+
+```bash
+python3 -m calc screw --size M3 --grip 2.5 --into heat_set_insert   # length, thread engaged, hole depth, boss size
+python3 -m calc bearing --help                                      # inputs and an example
+```
+
+The gates use the same tables and formulas. A screw that's too short, a shaft on one bearing, a regulator that runs too hot or two I²C devices on one address stops at its stage, before anything is ordered.
 
 ---
 
@@ -189,18 +202,21 @@ Every gate is a script that returns pass or fail with a log. **The LLM never gra
 | Stage | Check | Tool | Pass when |
 |---|---|---|---|
 | 1 Intake | Requirements testable | Schema validation + reviewer agent | Every requirement has `verify_by` |
-| 2 Architect | Coverage and power | Script over spec | Every requirement maps to a block; every rail has ≥ 30% margin |
+| 2 Architect | Coverage, power and proofs | Script over spec | Every requirement maps to a block; every rail has ≥ 30% margin and a proof |
 | 3 Approval | User decision | Chat | Explicit approve recorded |
 | 4a Electronics (PCB) | Electrical rules | KiCAD-MCP `run_erc`, ngspice | Zero ERC errors; sims meet targets |
 | 4a Electronics (PCB) | Parts real | KiCAD-MCP `get_jlcpcb_part` / distributor APIs | MPN found, stock > qty, footprint + 3D model exist |
 | 4a Electronics (modules) | Modules, pins, levels, power | Gate scripts over the spec | Live listings; no pin used twice; levels compatible; 30% power margin |
+| 4a Electronics | Regulators, chargers, I²C buses, MCU pins | Script over the spec | Regulators run cool and in range; a charger suits its cell; pull-ups and addresses fit; no signal on a pin the chip needs for itself |
 | 4b Mechanical (FDM) | Printability | `cad model dfm --process printing`, OrcaSlicer CLI | `OK`; slices with no unplanned supports |
 | 4b Mechanical (CNC) | Machinability | `cad model dfm --process cnc`, drawing check | `OK`; a drawing per part |
+| 4b Mechanical | Screws and bearings | Scripts over the spec | Every joint has enough thread, depth, edge distance and screws; every shaft has two bearings that last |
+| 4a, 4b, 5 PCB | Proofs | Script over the spec | Each added regulator's heat, each part that carries something and each power rail's copper is proved, with the margin its kind needs |
 | 4b Mechanical | Strength | text-to-cad fea skill (CalculiX) | Safety factor ≥ 2 by default (load-bearing parts only) |
 | 4c Firmware | Builds and runs | `pio run`, Wokwi | Zero errors and warnings; self-test passes |
 | 5 PCB | Design rules | KiCAD-MCP `run_drc`, `get_ratsnest` | Zero DRC errors, zero unrouted nets |
 | 5 PCB | Interface match | Script: outline, holes, connectors vs spec | Within 0.1 mm |
-| 5 Wiring (modules) | Wiring complete | Gate script over the harness | Every signal wired once; current within wire gauge |
+| 5 Wiring (modules) | Wiring complete | Gate script over the harness | Every signal wired once; current within the wire and its connector; under 2% of the voltage lost; one plug per pin |
 | 6 Fit check | Interference | `cad model interference` | No interfering pairs; clearances ≥ the process minimum |
 | 7 BOM | Orderable | Distributor APIs + link check | Every line in stock, link returns 200, total within budget |
 | 8 Guide | Completeness | Script: BOM refs vs step parts | Every BOM line used; every step has a render |
@@ -220,7 +236,7 @@ Every agent follows these. The full text is in [`prompts/master_prompt.md`](prom
 - **Source of truth:** `design_spec.json` is the only shared state. Each agent writes only its own section and records every assumption with a reason.
 - **Parts:** never invent a part number. Every part comes from a live distributor lookup. Prefer parts with stock > 500 and a second source. Match the build to the builder: modules, through-hole or factory assembly for anyone who can't solder SMD.
 - **Design:** everything as code or tool-edited files (build123d via `cad`, KiCad via KiCAD-MCP-Server, PlatformIO). Standard metric hardware, a minimum of fastener types. Every part follows its process's rule pack.
-- **Workflow:** each stage reads the rule packs its workflow selects and cites rule IDs. Precedence: hard rules, then rule packs (your rules first), then upstream references. `thirdparty/` is never edited.
+- **Workflow:** each stage reads the rule packs its workflow selects and cites rule IDs. Precedence: hard rules, then rule packs (your rules first), then design skills, then upstream references. `thirdparty/` is never edited.
 - **Safety:** no mains-voltage designs. Lithium cells need a charger IC and protection. Hazards are flagged in the guide on the step where they happen.
 - **Process:** a stage is done only when its gate passes. One round of clarifying questions at intake, never more. Never claim a check passed unless the tool output says so.
 
@@ -286,7 +302,7 @@ Every tool runs from a command line or MCP, so any coding agent can drive it as 
 | Sourcing | LCSC/JLCPCB, DigiKey, Mouser, Nexar (Octopart) APIs | Live stock and price; a curated local catalogue for Indian shops without an API |
 | Assembly renders | Blender (bpy) driven from the STEP tree | Exploded views with the part highlighted per step |
 | Guide PDF | HTML templates to PDF | IKEA-style layout, easy to restyle |
-| Domain knowledge | Rules files + retrieval over datasheets and notes | Works on day one; fine-tune later on logged runs |
+| Domain knowledge | Rule packs, [design skills](skills/README.md) and calculators, plus datasheets looked up live | Works on day one; fine-tune later on logged runs |
 
 **On tuning:** expertise goes into the rule packs' **Your rules** sections, gate scripts and a library of reviewed reference designs first. Fine-tuning becomes worth it once there are a few hundred logged runs with gate results to train on.
 
@@ -346,6 +362,8 @@ rules/
   electronics/                     common.md, custom_pcb.md, modules.md
   firmware/                        common.md
   sourcing/                        common.md
+skills/                            how to design hardware (layout, fasteners, bearings, fits...) and electronics (power, schematics, PCB...)
+calc/                              the sums behind the skills and the gates: tables, formulas, calculators (python -m calc)
 integrations/
   text-to-cad/                     how the mechanical stages use cad + build123d
   kicad-mcp/                       how the PCB stages use KiCAD-MCP-Server
@@ -357,12 +375,12 @@ presets/                           fixed architectures (stages 1-2 done)
 examples/
   esp32-sensor-node/               reference build (FDM + modules): spec, case, firmware, wiring, guide
   desk-timer/                      an open idea through intake, architecture and the concept (stages 1-3)
-tests/                             gate, orchestrator and Phase 2 tests: passing designs and planted faults
+tests/                             tests for the gates, orchestrator, generators, calculators and skills: passing designs and planted faults
 scripts/
   setup_thirdparty.sh              clones the pinned engines into thirdparty/
 thirdparty/                        upstream engines (gitignored, not committed)
 docs/
-  dev-workflows/                   recipes for repeated changes: add a gate, a generator, a spec field, a rule, a workflow option
+  dev-workflows/                   recipes for repeated changes: add a gate, a generator, a spec field, a rule, a design skill, a workflow option
   pipeline.png, pipeline.svg       pipeline diagram
   make_pipeline.py                 script that draws the diagram
   images/                          README illustrations and CAD renders
@@ -373,12 +391,12 @@ prompts/
   master_prompt.md                 project description + hard rules (orchestrator system prompt)
   agents.md                        per-stage agent prompts
 spec/
-  design_spec.template.json        skeleton for the shared design spec
+  design_spec.template.json        a small example design with every field; each brief shows its stage's part
   design_spec.schema.json          JSON Schema the spec is checked against at every stage
 ```
 
 ### Using the prompts
 
-The **master prompt** is the project description plus the hard rules. Your agent gets, for every stage, the master prompt, its own stage prompt from `prompts/agents.md`, the rule packs `workflows/workflows.yaml` selects for its stage, and the current `design_spec.json`. The [orchestrator](orchestrator/README.md) assembles all of that into one brief per stage (`python -m orchestrator brief --print`), so neither you nor your agent pastes prompts by hand.
+The **master prompt** is the project description plus the hard rules. Your agent gets, for every stage, the master prompt, its own stage prompt from `prompts/agents.md`, the rule packs and design skills `workflows/workflows.yaml` selects for its stage, and the current `design_spec.json`. The [orchestrator](orchestrator/README.md) assembles all of that into one brief per stage (`python -m orchestrator brief --print`), so neither you nor your agent pastes prompts by hand.
 
 The prompts set roles and rules; the verification gates make the output trustworthy. **Build the checks before tuning the prompts.**

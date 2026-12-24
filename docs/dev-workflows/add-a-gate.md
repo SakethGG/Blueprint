@@ -84,6 +84,7 @@ If the gate's job is "this file matches the spec", write a generator and a three
    - Raise `SpecError` from `gates.common` for an unreadable spec (exit 2).
    - Options go in `_args(parser)`, passed as `main(run, NAME, __doc__, _args)`. Read them with `getattr(args, "x", None)` so tests can pass a bare `Namespace`.
    - Standard library only. Shared helpers (`pin_map`, `workflow`, `part_process`, the pin kinds) are in `gates/common.py`.
+   - Design tables and formulas (screws, bearings, wire, regulators) are in [`calc/`](../../calc/README.md). Import them: a gate that has its own copy will drift from the skill and the calculator.
    - A gate that runs `cad` uses the helpers in [`gates/cad.py`](../../gates/cad.py), and one that runs `pio` follows [`gates/firmware_build.py`](../../gates/firmware_build.py). Both return NOT CHECKED when the tool is missing.
    - A gate that opens URLs takes `--offline` and is added to `OFFLINE_GATES` in `gates/run.py`.
 

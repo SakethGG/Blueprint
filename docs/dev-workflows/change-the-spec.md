@@ -29,7 +29,7 @@ The spec is the contract between stages, so a field change touches the schema, e
 
 3. **Edit `spec/design_spec.schema.json`.** Objects use `"additionalProperties": false`, so a field missing from the schema fails every spec that has it. Use only the keywords [`gates/schema.py`](../../gates/schema.py) supports: `type`, `properties`, `required`, `additionalProperties`, `propertyNames`, `items`, `minItems`, `maxItems`, `enum`, `const`, `pattern`, `minimum`, `maximum`, `exclusiveMinimum`, `$ref`, `anyOf`, plus annotations like `description`. Any other keyword raises an error rather than being skipped. Add a `description` that says what the field means and its unit.
 
-4. **Add it to `spec/design_spec.template.json`** with an empty or example value, so `init` gives new projects the field.
+4. **Add it to `spec/design_spec.template.json`** with a value that fits its small example design. That's how an agent learns the field's shape: the brief shows each stage its own fields from the template. The example has to keep passing the gates that read the spec (`tests/test_skills.py` runs them), and its links go to `example.com` only. If only one electronics mode uses the field, add it to `NOT_USED` in [`orchestrator/brief.py`](../../orchestrator/brief.py).
 
 5. **Fill it in the reference build** and any other spec in the repo that would now be incomplete. `test_template_example_and_fixture_pass` checks the template, the reference build and the PCB fixture.
 

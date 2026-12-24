@@ -7,10 +7,11 @@
 - `rules/<area>/<pack>.md`
 - the gate that enforces the rule, if one can (see [add-a-gate.md](add-a-gate.md))
 - `prompts/agents.md`, only if a stage must do something new to follow it
+- `skills/<name>/SKILL.md` and its table in `calc/`, if a [design skill](../../skills/README.md) covers the same subject (see [add-a-design-skill.md](add-a-design-skill.md))
 
 ## Steps
 
-1. **Check it isn't there already.** `grep -rn "<key words>" rules/ prompts/master_prompt.md`. The hard rules R1–R16 in the master prompt beat any pack rule, so don't restate one.
+1. **Check it isn't there already.** `grep -rn "<key words>" rules/ skills/ prompts/master_prompt.md`. The hard rules R1–R17 in the master prompt beat any pack rule, so don't restate one.
 
 2. **Pick the pack and the ID.** Packs are listed in [`rules/README.md`](../../rules/README.md): `common.md` for every workflow, or the option's own pack (`fdm.md`, `modules.md`...). Take the next free number in the pack's prefix (`ELEC-8` after `ELEC-7`). Never renumber or reuse an ID: gates, specs and logs cite them.
 
@@ -36,4 +37,4 @@ python3 -m unittest discover -s tests -t .
 ## Pitfalls
 
 - A rule without a number, such as "keep enough margin", which neither an agent nor a gate can apply the same way twice.
-- A rule that contradicts a rule in another pack the same stage gets. The earlier source wins (hard rules, then packs, then upstream references), but the agent shouldn't have to resolve it.
+- A rule that contradicts a rule in another pack the same stage gets. The earlier source wins (hard rules, then packs, then design skills, then upstream references), but the agent shouldn't have to resolve it.
