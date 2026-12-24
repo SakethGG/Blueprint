@@ -623,7 +623,7 @@ def build_parser() -> argparse.ArgumentParser:
     p = project_cmd("run", "optional: run stage agents with the Claude Agent SDK")
     p.add_argument("--until", choices=pipeline.ORDER, help="stop once this stage passes")
     p.add_argument("--parallel", action="store_true", help="run 4a, 4b and 4c at the same time")
-    p.add_argument("--model", default="claude-opus-5-5")
+    p.add_argument("--model", default="claude-opus-5-6")
     p.add_argument("--max-turns", type=int, default=200)
     p.add_argument("--offline", action="store_true")
     p.set_defaults(fn=cmd_run)

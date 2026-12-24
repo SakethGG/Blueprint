@@ -4,8 +4,8 @@ The SDK is imported only when a stage actually runs, so the rest of the
 orchestrator works without it. Each agent:
 
   - gets Claude Code's system prompt with the stage brief appended
-  - works in the project folder and may read the Blueprint repo (rules, gates,
-    thirdparty references)
+  - works in the project folder and may read the Blueprint repo (rules, skills,
+    gates, thirdparty references) and run its calculators
   - runs in `dontAsk` mode: only the tools listed for its stage are allowed,
     anything else is refused rather than prompted for
   - loads no user or project settings, so runs are reproducible
@@ -22,12 +22,14 @@ from orchestrator import pipeline
 
 REPO = Path(__file__).resolve().parent.parent
 KICAD_ENTRY = REPO / "thirdparty" / "KiCAD-MCP-Server" / "dist" / "index.js"
-DEFAULT_MODEL = "claude-opus-5-5"
+DEFAULT_MODEL = "claude-opus-5-6"
 DEFAULT_MAX_TURNS = 200
 
 BASE_TOOLS = ["Read", "Write", "Edit", "Glob", "Grep", "TodoWrite",
               "Bash(python -m gates.*)", "Bash(python3 -m gates.*)",
-              "Bash(python -m generators.*)", "Bash(python3 -m generators.*)", "Bash(mkdir *)", "Bash(ls *)"]
+              "Bash(python -m generators.*)", "Bash(python3 -m generators.*)",
+              "Bash(python -m calc)", "Bash(python -m calc *)", "Bash(python3 -m calc)", "Bash(python3 -m calc *)",
+              "Bash(mkdir *)", "Bash(ls *)"]
 COMMAND_TOOLS = {
     "cad": ["Bash(cad *)"],
     "pio": ["Bash(pio *)", "Bash(platformio *)"],
