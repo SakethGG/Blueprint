@@ -298,6 +298,21 @@ class TestProofsComplete(unittest.TestCase):
         spec["proofs"]["2"][0]["margin"] = 2.0  # the budget gives 500 / 371 = 1.35
         self.assertIn("PROOF-9", errors(run_gate(proofs_complete, spec, stage="2")))
 
+    def test_a_battery_rails_run_time_is_its_own_proof(self):
+        """PROOF-1 asks for both: what the cell can give at the peak, and how long it lasts."""
+        from gates import proofs_complete
+        from gates.common import PASS
+        spec = with_rail_proofs(example_spec())
+        rail = spec["architecture"]["power_budget"][0]["rail"]
+        run_time = proof(id="P-ELEC-8", decision=f"architecture.power_budget#{rail}", kind="requirement", margin=8.66,
+                         required_margin=1.0)
+        spec["proofs"]["2"].append(run_time)
+        self.assertEqual(run_gate(proofs_complete, spec, stage="2").status, PASS)
+        spec["proofs"]["2"] = [p for p in spec["proofs"]["2"] if p is run_time or not p["decision"].endswith(f"#{rail}")]
+        result = run_gate(proofs_complete, spec, stage="2")
+        self.assertEqual(errors(result), ["PROOF-1"], "how long it lasts doesn't show that it carries the peak")
+        self.assertIn("power_rail", result.render())
+
     def test_simulation_needs_an_agreeing_hand_calc(self):
         from gates import proofs_complete
         from gates.common import PASS
@@ -327,6 +342,81 @@ class TestProofsComplete(unittest.TestCase):
                                          required_margin=1.0))
         self.assertIn("PROOF-9", errors(run_gate(proofs_complete, spec, stage="2")))
 
+    def decided(self, path, record, name=None, **inputs):
+        """The findings on a proof about one record of the spec, that was worked out from these inputs."""
+        from gates import proofs_complete
+        spec = with_rail_proofs(example_spec())
+        section, key = path.split(".")
+        records = record if isinstance(record, list) else [record]
+        spec[section][key] = records
+        spec["proofs"]["5"] = [proof(id="P-MECH-9", decision=f"{path}#{name or records[0]['id']}", kind="requirement",
+                                     required_margin=1.0, inputs=inputs)]
+        return run_gate(proofs_complete, spec, stage="5")
+
+    def test_a_decision_names_something_that_is_there(self):
+        arm = {"id": "arm", "material": "PETG"}
+        self.assertEqual(errors(self.decided("mechanical.parts", arm)), [])
+        result = self.decided("mechanical.parts", arm, name="armm")
+        self.assertEqual(errors(result), ["PROOF-9"])
+        self.assertIn("mechanical.parts has no 'armm'", result.render())
+
+    def test_a_proof_goes_stale_when_the_spec_changes(self):
+        """Its inputs repeat the record it's about, so a number that differs there was changed since."""
+        regulator = {"id": "u2", "vin_max_V": 5.0, "vout_V": 3.3, "theta_ja_C_W": 184, "kind": "ldo", "i_avg_mA": 120}
+        bearing = {"id": "top", "designation": "608-2RS", "radial_N": 80, "kind": "ball", "shaft": "spindle", "length_mm": 7}
+        joint = {"id": "lid", "into": "nut", "grip_mm": 2.5}
+        arm = {"id": "arm", "material": "PETG, black"}
+        for path, record, inputs, stale in (
+            ("electronics.regulators", regulator, {"vin_max_V": 5.0, "vout_V": 3.3, "theta_ja_C_W": 184.0}, None),
+            ("electronics.regulators", regulator, {"vin_max_V": 4.95}, None),  # rounding
+            ("electronics.regulators", regulator, {"vin_max_V": 4.2}, "vin_max_V 4.2"),
+            ("electronics.regulators", regulator, {"load_A": 0.12}, None),
+            ("electronics.regulators", regulator, {"load_A": 0.3}, None),  # proved for more than it carries
+            ("electronics.regulators", regulator, {"load_A": 0.1}, "load_A 0.1"),
+            ("electronics.regulators", dict(regulator, kind="charger"), {"charge_A": 0.1}, "charge_A 0.1"),
+            ("mechanical.bearings", bearing, {"designation": "608", "radial_N": 80}, None),
+            ("mechanical.bearings", bearing, {"designation": "608", "radial_N": 40}, "radial_N 40"),
+            ("mechanical.bearings", bearing, {"designation": "625"}, "designation 625"),
+            # the same word for something else: a motor's kind, a fit's shaft, a beam's length
+            ("mechanical.bearings", bearing, {"kind": "steady", "shaft": "g6", "length_mm": 40}, None),
+            ("mechanical.joints", joint, {"into": "nut", "grip_mm": 2.5}, None),
+            ("mechanical.joints", joint, {"into": "heat_set_insert"}, "into heat_set_insert"),
+            ("mechanical.parts", arm, {"material": "petg", "load_N": 10}, None),
+            ("mechanical.parts", arm, {"material": "PLA"}, "material PLA"),
+            ("mechanical.parts", {"id": "arm", "material": "PA12"}, {"material": "nylon"}, None),  # no data on PA12
+            ("electronics.i2c_buses", {"id": "main", "devices": ["imu", "display"]}, {"devices": 2}, None),
+        ):
+            with self.subTest(path=path, inputs=inputs):
+                result = self.decided(path, record, **inputs)
+                self.assertEqual(errors(result), ["PROOF-9"] if stale else [], result.render())
+                self.assertIn(stale or "PASSED", result.render())
+
+    def test_a_board_with_two_jobs_has_two_records(self):
+        """A charger and a boost on one ready-made board share its id. A proof is about the one its numbers fit."""
+        board = [{"id": "power", "kind": "charger", "vin_max_V": 5.5, "i_avg_mA": 500},
+                 {"id": "power", "kind": "boost", "vin_max_V": 4.2, "i_avg_mA": 100}]
+        for inputs, stale in (({"vin_max_V": 5.5, "charge_A": 0.5}, None), ({"vin_max_V": 4.2, "load_A": 0.1}, None),
+                              ({"vin_max_V": 12}, "vin_max_V 12"), ({"vin_max_V": 5.5, "charge_A": 0.2}, "charge_A 0.2")):
+            with self.subTest(inputs=inputs):
+                result = self.decided("electronics.regulators", board, **inputs)
+                self.assertEqual(errors(result), ["PROOF-9"] if stale else [], result.render())
+                self.assertIn(stale or "PASSED", result.render())
+
+    def test_an_id_names_one_proof(self):
+        """A cross-check finds its proof by id, and a calculator numbers on from whatever id it's given."""
+        from gates import proofs_complete
+        from gates.common import PASS
+        spec = with_rail_proofs(example_spec())
+        taken = spec["proofs"]["2"][0]
+        spec["proofs"]["4a"] = [dict(taken, decision="electronics")]
+        result = run_gate(proofs_complete, spec, stage="4a")
+        self.assertEqual(errors(result), ["PROOF-9"])
+        self.assertIn(f"{taken['id']} is already a proof of stage 2", result.render())
+        self.assertIn("P-ELEC-3", result.render())  # the next free number
+        self.assertEqual(run_gate(proofs_complete, spec, stage="2").status, PASS, "the stage that had it first keeps it")
+        spec["proofs"]["4a"] = [dict(taken, id="P-ELEC-3", decision="electronics")] * 2
+        self.assertEqual(errors(run_gate(proofs_complete, spec, stage="4a")), ["PROOF-9"], "twice in one stage")
+
     def test_high_risk_proof_needs_a_bench_test(self):
         from gates import proofs_complete
         spec = with_rail_proofs(example_spec())
@@ -336,6 +426,133 @@ class TestProofsComplete(unittest.TestCase):
         self.assertIn("PROOF-8", errors(run_gate(proofs_complete, spec, stage="4b")))
         p["test"] = "Hang 1.5 x the limit load from the arm tip: no permanent bend"
         self.assertNotIn("PROOF-8", errors(run_gate(proofs_complete, spec, stage="4b")))
+
+    # -- stage 4a: the heat of each regulator the design adds
+    LDO = {"id": "u2", "part": "AP2112K-3.3", "kind": "ldo", "vin_min_V": 3.6, "vin_max_V": 4.2, "vout_V": 3.3, "theta_ja_C_W": 184}
+
+    def at_4a(self, regulators, *proofs):
+        from gates import proofs_complete
+        spec = with_rail_proofs(example_spec())
+        spec["electronics"]["regulators"] = regulators
+        spec["proofs"]["4a"] = list(proofs)
+        return run_gate(proofs_complete, spec, stage="4a")
+
+    def test_a_regulators_heat_needs_a_proof(self):
+        from gates.common import PASS
+        result = self.at_4a([self.LDO])
+        self.assertEqual(errors(result), ["PROOF-1"])
+        self.assertIn("electronics.regulators#u2", result.render())
+        self.assertIn("calc ldo", result.render())
+        heat = proof(id="P-ELEC-3", decision="electronics.regulators#u2", kind="junction_temp", margin=4.2,
+                     required_margin=1.0, test="Run it at full load and measure it: under 115 °C")
+        self.assertEqual(self.at_4a([self.LDO], heat).status, PASS)
+
+    def test_a_switching_regulators_heat_has_its_own_calculator(self):
+        """And a proof about its inductor says nothing about its heat."""
+        buck = dict(self.LDO, kind="buck", efficiency=0.9)
+        inductor = proof(id="P-ELEC-3", decision="electronics.regulators#u2", kind="requirement", margin=1.5, required_margin=1.0)
+        result = self.at_4a([buck], inductor)
+        self.assertEqual(errors(result), ["PROOF-1"])
+        self.assertIn("calc junction", result.render())
+        self.assertIn("junction_temp", result.render())
+
+    def test_a_chargers_heat_has_its_own_calculator(self):
+        charger = {"id": "u4", "kind": "charger", "theta_ja_C_W": 130}
+        result = self.at_4a([charger])
+        self.assertEqual(errors(result), ["PROOF-1"])
+        self.assertIn("calc charger", result.render())
+
+    def test_a_ready_made_converter_is_covered_by_its_rail(self):
+        from gates.common import PASS
+        module = {k: v for k, v in self.LDO.items() if k != "theta_ja_C_W"} | {"kind": "buck"}
+        self.assertEqual(self.at_4a([module]).status, PASS)
+
+    def test_a_design_that_adds_no_regulator_says_so(self):
+        from gates.common import PASS, UNDECIDED
+        self.assertEqual(self.at_4a([]).status, PASS)
+        self.assertEqual(self.at_4a(None).status, UNDECIDED)
+
+    # -- stage 4b: every part says what it carries, and one that carries something is proved to hold it
+    def at_4b(self, load, material="PETG", **over):
+        from gates import proofs_complete
+        spec = example_spec()
+        spec["mechanical"]["parts"] = [{"id": "case", "material": "PLA", "load": "none"},
+                                       {"id": "arm", "material": material, **({"load": load} if load else {})}]
+        spec["proofs"] = {"4b": [proof(**{"id": "P-MECH-1", "decision": "mechanical.parts#arm", "discipline": "mechanical",
+                                          "test": "Hang 1.5 kg on it: it springs back", **over})] if over else []}
+        return run_gate(proofs_complete, spec, stage="4b")
+
+    LAMP = "the lamp, 10 N at the tip"
+
+    def test_a_part_that_carries_something_needs_a_proof(self):
+        from gates.common import PASS
+        self.assertEqual(self.at_4b("none").status, PASS)
+        self.assertEqual(self.at_4b("None: it only covers the board").status, PASS)
+        result = self.at_4b(self.LAMP)
+        self.assertEqual(errors(result), ["PROOF-1"])
+        self.assertIn("mechanical.parts#arm", result.render())
+        self.assertEqual(errors(self.at_4b(self.LAMP, kind="deflection", margin=1.2, required_margin=1.0)), ["PROOF-1"],
+                         "how far it sags doesn't show that it holds")
+        self.assertEqual(self.at_4b(self.LAMP, kind="brittle", margin=4.0, required_margin=3.0).status, PASS)
+
+    def test_plastic_is_proved_as_brittle(self):
+        from gates.common import PASS
+        metal = {"kind": "strength", "margin": 2.0, "required_margin": 1.5}
+        self.assertEqual(self.at_4b(self.LAMP, "6061-T6", **metal).status, PASS)
+        self.assertEqual(errors(self.at_4b(self.LAMP, "PETG", **metal)), ["PROOF-2"])
+
+    def test_a_part_that_does_not_say_what_it_carries_is_not_checked(self):
+        from gates.common import UNDECIDED
+        result = self.at_4b("")
+        self.assertEqual(result.status, UNDECIDED)
+        self.assertIn("PROOF-6", result.render())
+        self.assertIn("arm", result.render())
+
+    # -- stage 5 with a custom PCB: the copper of each rail that carries real current
+    def at_5(self, peak_mA, mode="custom_pcb", **over):
+        from gates import proofs_complete
+        spec = example_spec()
+        spec["meta"]["workflow"]["electronics_mode"] = mode
+        spec["architecture"]["power_budget"] = [{"rail": "5V", "source": "USB", "capacity_mA": 3000,
+                                                 "loads_mA": {"motor": {"peak": peak_mA, "avg": 100}}}]
+        spec["proofs"] = {"5": [proof(**{"id": "P-ELEC-9", "decision": "architecture.power_budget#5V", "kind": "pcb_copper",
+                                         "required_margin": 1.0, **over})] if over else []}
+        return run_gate(proofs_complete, spec, stage="5")
+
+    def test_a_rail_that_carries_real_current_needs_its_copper_proved(self):
+        from gates.common import PASS
+        result = self.at_5(2000)
+        self.assertEqual(errors(result), ["PROOF-1"])
+        self.assertIn("architecture.power_budget#5V", result.render())
+        self.assertIn("calc trace", result.render())
+        self.assertEqual(self.at_5(2000, inputs={"load_A": 2.0, "width_mm": 1.5}).status, PASS)
+        self.assertEqual(self.at_5(499).status, PASS)
+        self.assertEqual(errors(self.at_5(2000, kind="power_rail", margin=1.5, required_margin=1.3)), ["PROOF-1"],
+                         "what the source can give says nothing about the track")
+
+    def test_the_copper_is_proved_at_the_rails_peak(self):
+        result = self.at_5(2000, inputs={"load_A": 0.5, "width_mm": 0.5})
+        self.assertEqual(errors(result), ["PROOF-9"])
+        self.assertIn("2 A", result.render())
+
+    def test_wires_are_the_wiring_gates_job(self):
+        from gates.common import UNDECIDED
+        self.assertEqual(self.at_5(2000, mode="modules").status, UNDECIDED)
+
+    def test_under_that_current_any_track_will_do(self):
+        from calc.electrical import track_rise_C
+        from gates.proofs_complete import COPPER_MA
+        self.assertLess(track_rise_C(COPPER_MA / 1000, 0.127, 1.0), 10)
+        self.assertGreater(track_rise_C(2 * COPPER_MA / 1000, 0.127, 1.0), 20)
+
+    def test_the_final_review_judges_every_stage(self):
+        """Stage 9 names no stage: a stage that wrote no proofs is judged too."""
+        from gates import proofs_complete
+        from gates.common import PASS
+        spec = with_rail_proofs(example_spec())
+        self.assertEqual(run_gate(proofs_complete, spec).status, PASS)
+        spec["mechanical"]["parts"][0]["load"] = self.LAMP
+        self.assertEqual(errors(run_gate(proofs_complete, spec)), ["PROOF-1"])
 
     def test_nothing_to_judge_is_not_checked(self):
         from gates import proofs_complete
