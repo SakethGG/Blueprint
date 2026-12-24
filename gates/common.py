@@ -32,6 +32,8 @@ LOGIC_KINDS = ("io", "input", "output", "analog_in")
 POWER_KINDS = ("power_in", "power_out")
 PIN_KINDS = LOGIC_KINDS + POWER_KINDS + ("gnd",)
 
+LITHIUM = r"\blithium\b|\bli-?ion\b|\bli-?po\b|\blipo\b|\b18650\b|\b14500\b|\bli-?polymer\b"  # R10
+
 
 class SpecError(Exception):
     """The spec cannot be read or is missing something the gate needs to start."""
@@ -128,6 +130,30 @@ def project_dir_for(spec_path: str | Path) -> Path:
     return p.parent if p.name == "design" else p
 
 
+def number(record: dict, key: str) -> float | None:
+    """A record's field as a float; None when it's missing or isn't a number."""
+    value = record.get(key)
+    return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else None
+
+
+def absent(record: dict, *keys: str) -> list[str]:
+    """Which of these numbers a record doesn't give."""
+    return [k for k in keys if number(record, k) is None]
+
+
+def peak_mA(load: Any) -> float | None:
+    """A load's peak in the power budget: a plain number, or {"peak": mA, "avg": mA}."""
+    if isinstance(load, (int, float)):
+        return float(load)
+    return number(load, "peak") if isinstance(load, dict) else None
+
+
+def total_peak_mA(rail: dict) -> float | None:
+    """Every load on a rail at its peak at once. None when a load has no number."""
+    peaks = [peak_mA(v) for v in (rail.get("loads_mA") or {}).values()]
+    return None if not peaks or None in peaks else sum(peaks)
+
+
 def workflow(spec: dict) -> dict[str, str]:
     wf = dict(DEFAULT_WORKFLOW)
     wf.update((spec.get("meta") or {}).get("workflow") or {})
@@ -217,6 +243,29 @@ class ModulePins:
 GateFn = Callable[[dict, Path, argparse.Namespace], GateResult]
 
 
+def misshapen(spec: dict) -> str:
+    """What the schema says is wrong with a spec a gate couldn't read, or "" when its shape is right."""
+    from gates.schema import validate          # imported here: spec_schema is a gate, so it imports this module
+    from gates.spec_schema import load_schema
+    faults = validate(spec, load_schema())
+    if not faults:
+        return ""
+    first = "; ".join(f"{where}: {message}" for where, message in faults[:3])
+    more = f"; and {len(faults) - 3} more" if len(faults) > 3 else ""
+    return f"a field of the spec has the wrong shape, so it can't be read. {first}{more}"
+
+
+def reading(spec: dict, work: Callable[[], Any]) -> Any:
+    """Do work that reads the spec. A field of the wrong shape becomes a SpecError that names it, not a traceback."""
+    try:
+        return work()
+    except (AttributeError, IndexError, KeyError, TypeError, ValueError) as e:
+        fault = misshapen(spec)
+        if not fault:
+            raise  # the spec is fine, so the code has a bug: show where
+        raise SpecError(fault) from e
+
+
 def main(gate_fn: GateFn, name: str, doc: str, add_args: Callable[[argparse.ArgumentParser], None] | None = None,
          argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog=f"python -m gates.{name}", description=doc)
@@ -229,7 +278,7 @@ def main(gate_fn: GateFn, name: str, doc: str, add_args: Callable[[argparse.Argu
     try:
         spec = load_spec(args.spec)
         project = Path(args.project).resolve() if args.project else project_dir_for(args.spec)
-        result = gate_fn(spec, project, args)
+        result = reading(spec, lambda: gate_fn(spec, project, args))
     except SpecError as e:
         if args.json:
             print(json.dumps({"gate": name, "status": USAGE, "verdict": VERDICT[USAGE], "error": str(e)}))

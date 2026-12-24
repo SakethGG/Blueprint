@@ -17,12 +17,11 @@ import re
 import sys
 from pathlib import Path
 
-from gates.common import GateResult, main, workflow
+from gates.common import LITHIUM, GateResult, main, workflow
 
 NAME = "feasibility"
 WALL_MM = 2.0
 FILL = 0.5
-LITHIUM = r"\blithium\b|\bli-?ion\b|\bli-?po\b|\blipo\b|\b18650\b|\b14500\b|\bli-?polymer\b"
 
 
 def run(spec: dict, project: Path, args: argparse.Namespace | None = None) -> GateResult:

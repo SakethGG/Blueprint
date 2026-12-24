@@ -168,7 +168,8 @@
                 "type": "string"
               },
               "source": {
-                "type": "string"
+                "type": "string",
+                "description": "what feeds the rail: the outside source (18650 cell, USB-C adapter), or the part that makes it (AP2112K-3.3 LDO, the dev board's regulator)"
               },
               "capacity_mA": {
                 "type": "number",
@@ -651,6 +652,59 @@
               }
             }
           }
+        },
+        "mcu_part": {
+          "type": "string",
+          "description": "stage 4a: the MCU's full module or board name, e.g. ESP32-S3-WROOM-1-N16R8 (ELEC-8)"
+        },
+        "mcu_pins": {
+          "type": "object",
+          "description": "the MCU's special pins, for a chip Blueprint has no table for (ELEC-6)",
+          "required": [
+            "source"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "strapping": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "read at reset to choose how it boots"
+            },
+            "input_only": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "can't drive an output"
+            },
+            "reserved": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "used by the memory or the board itself"
+            },
+            "source": {
+              "type": "string",
+              "description": "the datasheet, with its page"
+            }
+          }
+        },
+        "regulators": {
+          "type": "array",
+          "description": "stage 4a: every regulator the design adds (ELEC-8); empty when it adds none",
+          "items": {
+            "$ref": "#/$defs/regulator"
+          }
+        },
+        "i2c_buses": {
+          "type": "array",
+          "description": "stage 4a: every I2C bus (ELEC-8); empty when it has none",
+          "items": {
+            "$ref": "#/$defs/i2c_bus"
+          }
         }
       }
     },
@@ -746,10 +800,20 @@
               },
               "current_mA": {
                 "type": "number",
-                "minimum": 0
+                "minimum": 0,
+                "description": "the most that flows in it: on every supply and ground wire, and every wire to a motor or another load (MOD-6)"
               },
               "connector": {
-                "type": "string"
+                "type": "string",
+                "description": "the plug at both ends, unless from_end or to_end says otherwise: JST-XH"
+              },
+              "from_end": {
+                "type": "string",
+                "description": "how it joins at `from` when that isn't the connector: soldered, splice, screw terminal (WIRE-13)"
+              },
+              "to_end": {
+                "type": "string",
+                "description": "the same, at `to`"
               },
               "length_mm": {
                 "type": "number",
@@ -787,7 +851,7 @@
             "properties": {
               "id": {
                 "type": "string",
-                "description": "also the part's label in the assembly tree (MECH-11)"
+                "description": "also the part's label in the assembly tree (MECH-4)"
               },
               "process": {
                 "enum": [
@@ -795,6 +859,10 @@
                   "cnc"
                 ],
                 "description": "overrides meta.workflow.mechanical_process for this part"
+              },
+              "load": {
+                "type": "string",
+                "description": "what the part carries in use, with the force: 'the lamp, 10 N at the tip'. 'none' when it only covers or locates something. A part that carries something needs a proof in proofs.4b with the decision mechanical.parts#<id> (PROOF-1)"
               },
               "material": {
                 "type": "string"
@@ -911,6 +979,20 @@
                 "description": "the proof id this study backs"
               }
             }
+          }
+        },
+        "joints": {
+          "type": "array",
+          "description": "stage 4b: every screwed joint (MECH-16); empty when the design has none",
+          "items": {
+            "$ref": "#/$defs/joint"
+          }
+        },
+        "bearings": {
+          "type": "array",
+          "description": "stage 4b: every bearing and bushing (MECH-16); empty when nothing turns or slides on one",
+          "items": {
+            "$ref": "#/$defs/bearing"
           }
         }
       }
@@ -1296,7 +1378,13 @@
             "power_in",
             "power_out",
             "gnd"
-          ]
+          ],
+          "description": "which way a signal or a current goes, seen from this part: an input takes one, an output gives one, io does both. Knobs, buttons and motors have kinds too (skills/wiring, Record it)"
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "how many pins on the board carry this name (default 1): three GND pins take three plugs (WIRE-13)"
         },
         "v": {
           "type": "number",
@@ -1470,7 +1558,8 @@
       "properties": {
         "id": {
           "type": "string",
-          "pattern": "^S[0-9]+$"
+          "pattern": "^S[0-9]+[a-z]?$",
+          "description": "S1, S2, ...; a letter fits a step in between (S3b), so the others keep their ids and renders"
         },
         "kind": {
           "enum": [
@@ -1699,6 +1788,442 @@
         },
         "notes": {
           "type": "string"
+        }
+      }
+    },
+    "joint": {
+      "type": "object",
+      "description": "one screwed joint: a pattern of the same screw between the same parts (MECH-16). The joints gate checks it; skills/fasteners says what goes in each field",
+      "required": [
+        "id",
+        "parts",
+        "screw",
+        "count",
+        "into",
+        "grip_mm"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]+$"
+        },
+        "parts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "description": "what the screws join: mechanical.parts ids, module ids, a motor"
+        },
+        "screw": {
+          "type": "string",
+          "pattern": "^M[0-9]+(\\.[0-9]+)?x[0-9]+(\\.[0-9]+)?$",
+          "description": "thread and length: M3x8"
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "screws in this joint"
+        },
+        "into": {
+          "enum": [
+            "heat_set_insert",
+            "nut",
+            "tapped",
+            "self_cut"
+          ],
+          "description": "what the thread bites into"
+        },
+        "into_material": {
+          "type": "string",
+          "description": "what the far part is made of: PLA, 6061-T6"
+        },
+        "grip_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "everything clamped between the head and the thread: lid, washer, spacer"
+        },
+        "thread_length_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "the insert's length, the nut's height, or the depth of full thread"
+        },
+        "hole_depth_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "from the mating face to the bottom of the hole in the far part"
+        },
+        "through": {
+          "type": "boolean",
+          "description": "the hole goes right through, so the tip can't bottom out"
+        },
+        "edge_distance_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "hole centre to the nearest free edge, the boss's own side included"
+        },
+        "longest_span_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "the longest gap between neighbouring screws"
+        },
+        "clamped_thickness_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "thickness of the plate that could gape between screws (default: grip_mm)"
+        },
+        "gasket": {
+          "type": "boolean",
+          "description": "a seal sits under the plate, so the screws go closer (FAST-9)"
+        },
+        "duty": {
+          "enum": [
+            "retention",
+            "structural"
+          ],
+          "description": "retention holds something in place; structural carries load and needs a proof (default: structural)"
+        },
+        "vibration": {
+          "type": "boolean",
+          "description": "the joint shakes: a motor, a vehicle, anything that flies"
+        },
+        "locking": {
+          "enum": [
+            "none",
+            "threadlocker",
+            "nylon_insert_nut",
+            "nylon_patch",
+            "safety_wire"
+          ],
+          "description": "what stops it loosening (FAST-14)"
+        },
+        "proof": {
+          "type": "string",
+          "pattern": "^P-[A-Z]+-[0-9]+[a-z]?$",
+          "description": "the proof in proofs.4b that its screws hold the load"
+        },
+        "sized_by": {
+          "type": "string",
+          "description": "the bought part whose own holes set the size: a module id, a motor. The size then doesn't count against MECH-8"
+        },
+        "located_by": {
+          "type": "string",
+          "description": "the lip, pin or wall that sets the position and stops rotation (FAST-4, FAST-5)"
+        },
+        "hardware": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "the mechanical.hardware items it uses, one of each per screw; list an item twice for two per screw"
+        }
+      }
+    },
+    "bearing": {
+      "type": "object",
+      "description": "one bearing or bushing (MECH-16). The bearings gate checks it; skills/bearings says what goes in each field",
+      "required": [
+        "id",
+        "shaft",
+        "kind",
+        "role"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]+$"
+        },
+        "shaft": {
+          "type": "string",
+          "description": "the shaft, wheel or axle it carries; bearings with the same name work together"
+        },
+        "kind": {
+          "enum": [
+            "ball",
+            "bushing",
+            "thrust"
+          ]
+        },
+        "designation": {
+          "type": "string",
+          "description": "the bearing's number: 608-2RS, 6800ZZ"
+        },
+        "role": {
+          "enum": [
+            "locating",
+            "floating",
+            "trapped"
+          ],
+          "description": "locating holds the shaft endways, floating lets it slide, trapped is both of a pair held between shoulders (BRG-3)"
+        },
+        "radial_N": {
+          "type": "number",
+          "minimum": 0,
+          "description": "sideways load on this bearing, shock included"
+        },
+        "axial_N": {
+          "type": "number",
+          "minimum": 0,
+          "description": "load along the shaft on this bearing"
+        },
+        "rpm": {
+          "type": "number",
+          "minimum": 0,
+          "description": "speed; 0 for one that only swings or stands still"
+        },
+        "life_h": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "hours it must last"
+        },
+        "branded": {
+          "type": "boolean",
+          "description": "a known maker's, so its full rating counts (else 70%)"
+        },
+        "C_kN": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "dynamic rating, for a bearing that isn't in the skill's table"
+        },
+        "C0_kN": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "static rating, for a bearing that isn't in the skill's table"
+        },
+        "limit_rpm": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "speed limit, for a bearing that isn't in the skill's table"
+        },
+        "bore_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "bushing: bore"
+        },
+        "length_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "bushing: length"
+        },
+        "max_p_MPa": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "bushing: the maker's pressure limit"
+        },
+        "max_v_m_s": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "bushing: the maker's speed limit"
+        },
+        "max_pv": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "bushing: the maker's limit on pressure x speed, MPa x m/s"
+        },
+        "source": {
+          "type": "string",
+          "description": "the datasheet the ratings or limits come from"
+        },
+        "sets": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "how many identical shafts the design has (default 1): four wheels alike are one shaft with sets 4"
+        },
+        "why_not_two": {
+          "type": "string",
+          "description": "the reason, when a shaft has one bearing or more than two (BRG-1)"
+        },
+        "hardware": {
+          "type": "string",
+          "description": "its item in mechanical.hardware"
+        }
+      }
+    },
+    "regulator": {
+      "type": "object",
+      "description": "one regulator the design adds; a module's own isn't listed (ELEC-8). The electronics_values gate checks it; skills/power says what goes in each field",
+      "required": [
+        "id",
+        "part",
+        "kind",
+        "vin_min_V",
+        "vin_max_V",
+        "vout_V"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]+$",
+          "description": "the module id, or the reference on a custom board"
+        },
+        "part": {
+          "type": "string",
+          "description": "full part number"
+        },
+        "kind": {
+          "enum": [
+            "ldo",
+            "buck",
+            "boost",
+            "buck_boost",
+            "charger"
+          ],
+          "description": "charger: a battery charger, on your board, a module or the dev board"
+        },
+        "rail": {
+          "type": "string",
+          "description": "the rail in architecture.power_budget it feeds; a charger's is its cell's"
+        },
+        "vin_min_V": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "lowest input: the end of the battery's charge, or the source's tolerance and cable drop"
+        },
+        "vin_max_V": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "highest input it can see"
+        },
+        "vin_abs_max_V": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "the datasheet's absolute maximum input"
+        },
+        "vout_V": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "output; a charger's is the full cell's voltage: 4.2 for Li-ion, 3.65 for LiFePO4"
+        },
+        "rail_min_V": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "the lowest voltage the loads accept (default: vout_V)"
+        },
+        "dropout_V": {
+          "type": "number",
+          "minimum": 0,
+          "description": "ldo: the datasheet's largest dropout at this current; charger: what it needs over the full cell to go on charging"
+        },
+        "cell_mAh": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "charger: the capacity of its cell, or of all the cells in parallel"
+        },
+        "cell_min_V": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "charger: the emptiest cell it charges at full current, from its datasheet: a linear one is hottest there"
+        },
+        "cell_charge_max_mA": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "charger: the most the cell's datasheet allows (default: half its capacity in an hour, PSU-14)"
+        },
+        "i_avg_mA": {
+          "type": "number",
+          "minimum": 0,
+          "description": "average load current, for the heat; charger: the charge current it's set to"
+        },
+        "i_max_mA": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "the datasheet's rated output current"
+        },
+        "theta_ja_C_W": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "the package's junction-to-air thermal resistance"
+        },
+        "ambient_C": {
+          "type": "number",
+          "description": "hottest air round it, inside the case (default 40)"
+        },
+        "tj_max_C": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "the datasheet's highest junction temperature"
+        },
+        "efficiency": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "description": "a switching regulator's, from the datasheet's curve at this load: 0.9, not 90"
+        },
+        "source": {
+          "type": "string",
+          "description": "the datasheet, with its page"
+        }
+      }
+    },
+    "i2c_bus": {
+      "type": "object",
+      "description": "one I2C bus (ELEC-8). The electronics_values gate checks it; skills/digital-interfaces says what goes in each field",
+      "required": [
+        "id",
+        "speed_kHz",
+        "vdd_V",
+        "devices"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]+$"
+        },
+        "speed_kHz": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "the fastest clock the firmware sets, its libraries included"
+        },
+        "vdd_V": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "the voltage the lines are pulled up to"
+        },
+        "capacitance_pF": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "of one line: about 10 pF for each chip and 1 pF for each cm"
+        },
+        "pullups_ohm": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "description": "every pull-up on one line, the ones on the modules too"
+        },
+        "sda": {
+          "$ref": "#/$defs/signal"
+        },
+        "scl": {
+          "$ref": "#/$defs/signal"
+        },
+        "devices": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "ref",
+              "address"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "ref": {
+                "type": "string",
+                "description": "the module's id, or the chip's reference"
+              },
+              "address": {
+                "type": "string",
+                "pattern": "^0x[0-9A-Fa-f]{2}$",
+                "description": "7-bit address: 0x76"
+              }
+            }
+          }
         }
       }
     }

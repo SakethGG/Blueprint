@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 from typing import Callable
 
-from gates.common import SpecError, load_spec, project_dir_for
+from gates.common import SpecError, load_spec, project_dir_for, reading
 
 Outputs = dict[str, str]  # project-relative path -> content
 Generator = Callable[[dict], Outputs]
@@ -52,7 +52,7 @@ def main(gen: Generator, name: str, doc: str, argv: list[str] | None = None) -> 
     args = ap.parse_args(argv)
     try:
         spec = load_spec(args.spec)
-        outputs = gen(spec)
+        outputs = reading(spec, lambda: gen(spec))
     except SpecError as e:
         print(f"generators.{name}: {e}", file=sys.stderr)
         return 2

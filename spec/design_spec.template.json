@@ -1,61 +1,248 @@
 {
   "meta": {
-    "name": "", "version": 1, "region": "IN", "budget_inr": 0, "domain": "general",
+    "name": "lamp-arm", "version": 1, "region": "IN", "budget_inr": 4000, "domain": "general",
     "workflow": { "mechanical_process": "fdm", "electronics_mode": "modules" }
   },
-  "requirements": {
-    "summary": "",
-    "functional": [ { "id": "F1", "text": "", "verify_by": "" } ],
-    "constraints": { "max_size_mm": [0, 0, 0], "power": "", "environment": "", "report_pages": 5 },
-    "user_capabilities": { "fdm_printer": true, "soldering": true, "smd_soldering": false, "cnc_service": false, "factory_assembly": false }
-  },
-  "assumptions": [ { "id": "A1", "text": "", "reason": "", "owner": "intake" } ],
-  "architecture": {
-    "blocks": [ { "id": "mcu", "function": "", "choice": "", "covers": ["F1"] } ],
-    "power_budget": [
-      { "rail": "3V3", "source": "", "capacity_mA": 0, "loads_mA": { "mcu": { "peak": 0, "avg": 0 } }, "margin_pct": 0 }
+  "intake": {
+    "restated": "A desk arm that holds a small lamp and shows the room's temperature on an LED. It runs from a rechargeable cell.",
+    "questions": [
+      { "id": "Q1", "topic": "mechanical_process", "question": "3D printed or CNC machined?", "why": "Sets the cost, the strength and the lead time",
+        "recommended": "fdm: you have a printer, and the load is light", "answer": "fdm", "answered_by": "user" },
+      { "id": "Q2", "topic": "electronics_mode", "question": "Off-the-shelf modules or a custom PCB?", "why": "Sets the size, the cost and the soldering",
+        "recommended": "modules: you're building one", "answer": "modules", "answered_by": "user" },
+      { "id": "Q3", "topic": "load", "question": "How heavy is the lamp?", "why": "Sizes the arm, its bearings and its screws",
+        "recommended": "1 kg", "answer": "under a kilo", "answered_by": "user" }
     ]
+  },
+  "requirements": {
+    "summary": "Holds a 1 kg lamp 150 mm out, and shows the temperature by colour",
+    "functional": [
+      { "id": "F1", "text": "Holds 1 kg at 150 mm, sagging under 1 mm", "verify_by": "Hang 1 kg from the tip for an hour and measure how far it drops" },
+      { "id": "F2", "text": "The LED turns red over 30 °C", "verify_by": "Warm the sensor with a hand and watch the LED" },
+      { "id": "F3", "text": "A button turns the LED off and on", "verify_by": "Press it twice" }
+    ],
+    "constraints": { "max_size_mm": [140, 100, 60], "power": "one rechargeable cell, charged over USB-C", "environment": "Indoors, 5 to 35 °C", "report_pages": 5 },
+    "user_capabilities": { "fdm_printer": true, "soldering": true, "smd_soldering": false, "cnc_service": true, "factory_assembly": false }
+  },
+  "assumptions": [ { "id": "A1", "text": "The arm swings by hand a few times a day", "reason": "Sizes the bearings; the user didn't say", "owner": "intake" } ],
+  "architecture": {
+    "blocks": [
+      { "id": "mcu", "function": "Reads the sensor and the button, drives the LED", "choice": "ESP32-S3 dev board", "covers": ["F2", "F3"], "size_mm": [60, 28, 12] },
+      { "id": "sensor", "function": "Measures the temperature", "choice": "BME280 I2C breakout", "covers": ["F2"], "size_mm": [15, 12, 3] },
+      { "id": "structure", "function": "Base and arm", "choice": "Printed enclosure on a machined plate", "covers": ["F1"] },
+      { "id": "ui", "function": "LED and button", "choice": "RGB LED module and a panel button", "covers": ["F2", "F3"], "size_mm": [30, 15, 15] },
+      { "id": "power", "function": "Rechargeable Li-ion cell, its charger and its protection", "choice": "18650 and a USB-C charger module with protection", "covers": ["F2"], "size_mm": [77, 22, 22] },
+      { "id": "regulator", "function": "3.3 V from the cell", "choice": "AP2112K-3.3 breakout", "covers": ["F2"], "size_mm": [15, 10, 4] }
+    ],
+    "links": [
+      { "from": "power", "to": "regulator", "signal": "3.6 to 4.2 V" }, { "from": "regulator", "to": "mcu", "signal": "3.3 V" },
+      { "from": "mcu", "to": "sensor", "signal": "I2C" }, { "from": "mcu", "to": "ui", "signal": "LED data, button" }
+    ],
+    "power_budget": [
+      { "rail": "VUSB", "source": "USB-C adapter, 5 V 2 A", "capacity_mA": 2000, "loads_mA": { "power": { "peak": 1000, "avg": 1000 } }, "margin_pct": 100 },
+      { "rail": "VBAT", "source": "18650 cell", "capacity_mA": 2000, "loads_mA": { "reg": { "peak": 390, "avg": 120 } }, "margin_pct": 412 },
+      { "rail": "3V3", "source": "AP2112K-3.3 breakout", "capacity_mA": 600, "margin_pct": 53,
+        "loads_mA": { "mcu": { "peak": 350, "avg": 100 }, "bme": { "peak": 1, "avg": 1 }, "led": { "peak": 39, "avg": 19 } } }
+    ],
+    "cost_inr": { "low": 2200, "high": 3600 },
+    "build": { "time_min": 90, "skill": "beginner", "soldering": "headers" },
+    "alternatives": [
+      { "workflow": { "mechanical_process": "fdm", "electronics_mode": "custom_pcb" }, "cost_inr": { "low": 3500, "high": 5500 },
+        "why": "Neater and smaller, but a PCB order for one unit costs more and takes 1 to 2 weeks" }
+    ],
+    "flight": {
+      "motors": 4, "cells": 6, "mass_budget_g": { "frame": 900, "motors": 800, "escs": 160, "props": 120, "battery": 1600, "avionics": 350, "payload": 1000 },
+      "contingency_pct": 10, "mtow_g": 5423, "payload_g": 1000, "battery": { "capacity_mAh": 12000, "c_rating": 25 }, "motor": { "max_current_A": 40 },
+      "esc": { "continuous_A": 50, "burst_A": 60, "cells_max": 6 }, "prop": { "diameter_in": 15 },
+      "thrust_table": { "voltage_V": 22.2, "source": "the motor maker's test page for this motor and prop",
+        "points": [ { "throttle_pct": 50, "thrust_g": 1250, "current_A": 6.8 }, { "throttle_pct": 75, "thrust_g": 2250, "current_A": 15.8 },
+                    { "throttle_pct": 100, "thrust_g": 3300, "current_A": 28.0, "rpm": 8000 } ] },
+      "avionics_current_A": 1.5, "usable_fraction": 0.8, "required_flight_time_min": 15
+    }
   },
   "interfaces": {
     "mcu": { "module": "mcu", "ref": "U1" },
-    "board_outline_mm": { "shape": "rect", "w": 0, "h": 0, "thickness": 1.6 },
-    "mounting_holes": [ { "x": 0, "y": 0, "d": 3.2 } ],
-    "connectors": [ { "ref": "J1", "type": "USB-C", "edge": "left", "pos_mm": 0 } ],
+    "enclosure_mm": { "x": 120, "y": 90, "z": 45 },
+    "placements": {
+      "mcu": { "part": "case_top", "x": -20, "y": 10, "z": 24, "rot_deg": 0, "face": "up" },
+      "bme": { "part": "case_top", "x": 35, "y": -25, "z": 24, "rot_deg": 0, "face": "up" }
+    },
+    "board_outline_mm": { "shape": "rect", "w": 60, "h": 40, "thickness": 1.6 },
+    "mounting_holes": [ { "x": 3.5, "y": 3.5, "d": 3.2 }, { "x": 56.5, "y": 36.5, "d": 3.2 } ],
+    "connectors": [ { "ref": "J1", "type": "USB-C", "edge": "left", "pos_mm": 20 } ],
     "keepouts": [],
-    "pin_map": { "LED_DATA": { "pin": "GPIO5", "dir": "out" } },
-    "pin_notes": {}
+    "pin_map": {
+      "I2C_SDA": { "pin": "GPIO8", "dir": "io" }, "I2C_SCL": { "pin": "GPIO9", "dir": "out" }, "LED_DATA": { "pin": "GPIO5", "dir": "out" },
+      "BUTTON": { "pin": "GPIO0", "dir": "in" }
+    },
+    "pin_notes": { "BUTTON": "GPIO0 is a boot pin. The button only pulls it low when pressed, so it boots normally unless held down" }
   },
-  "electronics": { "source_files": [], "netlist": "", "simulations": [], "status": "todo" },
-  "pcb": { "used_when": "custom_pcb", "layers": 2, "fab": "JLCPCB", "assembly": "none", "files": [], "status": "todo" },
+  "electronics": {
+    "mcu_part": "ESP32-S3-WROOM-1-N16R8",
+    "regulators": [
+      { "id": "reg", "part": "AP2112K-3.3", "kind": "ldo", "rail": "3V3", "vin_min_V": 3.6, "vin_max_V": 4.2, "vin_abs_max_V": 6.5,
+        "vout_V": 3.3, "dropout_V": 0.25, "i_avg_mA": 120, "i_max_mA": 600, "theta_ja_C_W": 184, "ambient_C": 40, "tj_max_C": 150,
+        "source": "the datasheet and its page" },
+      { "id": "power", "part": "TP4056 charger module with protection", "kind": "charger", "rail": "VBAT", "vin_min_V": 4.5, "vin_max_V": 5.5,
+        "vin_abs_max_V": 8, "vout_V": 4.2, "dropout_V": 0.14, "cell_mAh": 2600, "cell_min_V": 2.8, "i_avg_mA": 1000, "i_max_mA": 1000,
+        "source": "the module's page and its chip's datasheet" }
+    ],
+    "i2c_buses": [
+      { "id": "main", "speed_kHz": 100, "vdd_V": 3.3, "capacitance_pF": 50, "pullups_ohm": [4700], "sda": "I2C_SDA", "scl": "I2C_SCL",
+        "devices": [ { "ref": "bme", "address": "0x76" } ] }
+    ],
+    "source_files": [], "netlist": "", "simulations": [], "status": "todo"
+  },
+  "pcb": { "used_when": "custom_pcb", "layers": 2, "fab": "JLCPCB", "assembly": "none", "files": [ "pcb/kicad/board.kicad_pcb" ], "status": "todo" },
   "wiring": {
     "used_when": "modules",
     "modules": [
-      { "id": "mcu", "role": "mcu", "name": "", "qty": 1, "stock": 0, "checked_at": "",
-        "url": "", "pinout_url": "", "outline_mm": [0, 0], "holes": [ { "x": 0, "y": 0, "d": 0 } ],
-        "supply_v": [0, 0], "current_mA": 0, "step_model": "",
+      { "id": "mcu", "role": "mcu", "name": "ESP32-S3 dev board", "qty": 1, "stock": 25, "checked_at": "2026-01-31",
+        "url": "https://example.com/the-live-listing", "pinout_url": "https://example.com/the-makers-pinout",
+        "outline_mm": [60, 28], "holes": [], "supply_v": [3.0, 3.6], "current_mA": 350,
         "pins": [
-          { "name": "3V3", "kind": "power_out", "v": 3.3 },
-          { "name": "GND", "kind": "gnd" },
-          { "name": "GPIO5", "kind": "io", "v": 3.3, "max_v": 3.6, "strapping": true }
-        ] }
+          { "name": "3V3", "kind": "power_in" },
+          { "name": "GND", "kind": "gnd", "count": 4 },
+          { "name": "GPIO0", "kind": "io", "v": 3.3, "max_v": 3.6, "strapping": true },
+          { "name": "GPIO5", "kind": "io", "v": 3.3, "max_v": 3.6 },
+          { "name": "GPIO8", "kind": "io", "v": 3.3, "max_v": 3.6 },
+          { "name": "GPIO9", "kind": "io", "v": 3.3, "max_v": 3.6 }
+        ],
+        "bodies": [
+          { "name": "pcb", "x": 0, "y": 0, "w": 60, "d": 28, "z0": 0, "z1": 1.6, "grow": 0.3 },
+          { "name": "components", "x": 0, "y": 2.5, "w": 60, "d": 23, "z0": 1.6, "z1": 4.8 },
+          { "name": "header_wiring", "x": 3, "y": 0, "w": 54, "d": 2.54, "z0": -20, "z1": 0 }
+        ],
+        "access": [ { "name": "usb_plug", "x": -25, "y": 8.5, "w": 25, "d": 11, "z0": -1, "z1": 7 } ] },
+      { "id": "bme", "name": "BME280 breakout", "qty": 1, "url": "https://example.com/the-live-listing", "outline_mm": [15, 12],
+        "holes": [ { "x": 2.5, "y": 6, "d": 3.0 } ], "supply_v": [1.8, 3.6], "current_mA": 1,
+        "pins": [ { "name": "VIN", "kind": "power_in" }, { "name": "SDA", "kind": "io", "v": 3.3, "max_v": 3.6 },
+                  { "name": "SCL", "kind": "input", "v": 3.3, "max_v": 3.6 }, { "name": "GND", "kind": "gnd" } ] },
+      { "id": "button", "name": "Panel push button", "qty": 1, "url": "https://example.com/the-live-listing",
+        "pins": [ { "name": "A", "kind": "output", "v": 3.3 }, { "name": "B", "kind": "gnd" } ] },
+      { "id": "led", "name": "RGB LED module", "qty": 1, "supply_v": [3.0, 5.0], "current_mA": 39,
+        "pins": [ { "name": "VDD", "kind": "power_in" }, { "name": "DIN", "kind": "input", "v": 3.3 }, { "name": "GND", "kind": "gnd" } ] },
+      { "id": "reg", "name": "AP2112K-3.3 breakout", "qty": 1, "supply_v": [3.6, 6.0],
+        "pins": [ { "name": "VIN", "kind": "power_in" }, { "name": "VOUT", "kind": "power_out", "v": 3.3 }, { "name": "GND", "kind": "gnd" } ] },
+      { "id": "power", "name": "18650 holder and USB-C charger module with protection", "qty": 1,
+        "pins": [ { "name": "OUT+", "kind": "power_out", "v": 3.7 }, { "name": "OUT-", "kind": "gnd" } ] }
     ],
-    "connections": [ { "signal": "LED_DATA", "pins": ["mcu:GPIO5", "led:DIN"] } ],
-    "harness": [ { "from": "mcu:GPIO5", "to": "led:DIN", "signal": "LED_DATA", "colour": "", "awg": 26, "current_mA": 0, "connector": "JST-XH", "length_mm": 0 } ],
+    "connections": [
+      { "signal": "I2C_SDA", "pins": ["mcu:GPIO8", "bme:SDA"] },
+      { "signal": "3V3", "pins": ["reg:VOUT", "mcu:3V3", "bme:VIN", "led:VDD"] },
+      { "signal": "GND", "pins": ["power:OUT-", "reg:GND", "mcu:GND", "bme:GND", "led:GND", "button:B"] },
+      { "signal": "VBAT", "pins": ["power:OUT+", "reg:VIN"] },
+      { "signal": "I2C_SCL", "pins": ["mcu:GPIO9", "bme:SCL"] },
+      { "signal": "LED_DATA", "pins": ["mcu:GPIO5", "led:DIN"] },
+      { "signal": "BUTTON", "pins": ["mcu:GPIO0", "button:A"] }
+    ],
+    "harness": [
+      { "from": "mcu:GPIO8", "to": "bme:SDA", "signal": "I2C_SDA", "colour": "blue", "awg": 26, "current_mA": 1, "connector": "JST-XH", "length_mm": 110 },
+      { "from": "reg:VOUT", "to": "mcu:3V3", "signal": "3V3", "colour": "red", "awg": 24, "current_mA": 350, "connector": "JST-XH", "length_mm": 80 },
+      { "from": "reg:VOUT", "to": "bme:VIN", "signal": "3V3", "colour": "red", "awg": 26, "current_mA": 40, "connector": "JST-XH", "from_end": "soldered", "length_mm": 120 },
+      { "from": "bme:VIN", "to": "led:VDD", "signal": "3V3", "colour": "red", "awg": 26, "current_mA": 39, "connector": "JST-XH", "from_end": "soldered", "length_mm": 90 },
+      { "from": "power:OUT+", "to": "reg:VIN", "signal": "VBAT", "colour": "orange", "awg": 22, "current_mA": 390, "connector": "JST-XH", "length_mm": 60 },
+      { "from": "power:OUT-", "to": "reg:GND", "signal": "GND", "colour": "black", "awg": 22, "current_mA": 390, "connector": "JST-XH", "length_mm": 60 },
+      { "from": "reg:GND", "to": "mcu:GND", "signal": "GND", "colour": "black", "awg": 24, "current_mA": 390, "connector": "JST-XH", "from_end": "soldered", "length_mm": 80 },
+      { "from": "mcu:GND", "to": "bme:GND", "signal": "GND", "colour": "black", "awg": 26, "current_mA": 1, "connector": "JST-XH", "length_mm": 110 },
+      { "from": "mcu:GND", "to": "led:GND", "signal": "GND", "colour": "black", "awg": 26, "current_mA": 39, "connector": "JST-XH", "length_mm": 130 },
+      { "from": "mcu:GND", "to": "button:B", "signal": "GND", "colour": "black", "awg": 26, "current_mA": 1, "connector": "JST-XH", "length_mm": 130 },
+      { "from": "mcu:GPIO9", "to": "bme:SCL", "signal": "I2C_SCL", "colour": "yellow", "awg": 26, "current_mA": 1, "connector": "JST-XH", "length_mm": 110 },
+      { "from": "mcu:GPIO5", "to": "led:DIN", "signal": "LED_DATA", "colour": "green", "awg": 26, "current_mA": 1, "connector": "JST-XH", "length_mm": 130 },
+      { "from": "mcu:GPIO0", "to": "button:A", "signal": "BUTTON", "colour": "white", "awg": 26, "current_mA": 1, "connector": "JST-XH", "length_mm": 130 }
+    ],
     "gauge_table_mA": { "22": 2000, "24": 1000, "26": 500, "28": 250 },
     "status": "todo"
   },
   "mechanical": {
     "parts": [
-      { "id": "case_top", "process": "fdm", "material": "PLA", "script": "mechanical/src/case_top.py", "model_id": "" },
-      { "id": "base_plate", "process": "cnc", "material": "Aluminium 6061-T6", "finish": "Bead blast", "threads": ["M3x0.5"],
+      { "id": "case_top", "process": "fdm", "material": "PLA", "load": "none", "script": "mechanical/src/case_top.py", "model_id": "" },
+      { "id": "arm", "process": "fdm", "material": "PETG", "load": "the lamp, 10 N at the tip", "script": "mechanical/src/arm.py", "model_id": "" },
+      { "id": "base_plate", "process": "cnc", "material": "Aluminium 6061-T6", "load": "none: it lies flat on the desk", "finish": "Bead blast", "threads": ["M3x0.5"],
         "drawing": "mechanical/drawings/base_plate.pdf", "script": "mechanical/src/base_plate.py", "model_id": "" }
     ],
-    "assembly_step": "", "studies": [], "status": "todo"
+    "assembly": "mechanical/src/assembly.py",
+    "hardware": [ { "item": "M3x8 screw", "qty": 4, "for": "case to base plate" }, { "item": "608-2RS ball bearing", "qty": 2, "for": "arm" } ],
+    "joints": [
+      { "id": "lid", "parts": ["case_top", "base_plate"], "screw": "M3x8", "count": 4, "into": "tapped", "into_material": "6061-T6",
+        "grip_mm": 2.5, "hole_depth_mm": 8, "thread_length_mm": 6.5, "edge_distance_mm": 6, "longest_span_mm": 70, "duty": "retention",
+        "vibration": false, "locking": "none", "located_by": "the lip on case_top", "hardware": ["M3x8 screw"] }
+    ],
+    "bearings": [
+      { "id": "arm_near", "shaft": "arm", "kind": "ball", "designation": "608-2RS", "role": "locating", "radial_N": 110, "axial_N": 5,
+        "rpm": 10, "life_h": 3000, "hardware": "608-2RS ball bearing" },
+      { "id": "arm_far", "shaft": "arm", "kind": "ball", "designation": "608-2RS", "role": "floating", "radial_N": 100, "axial_N": 0,
+        "rpm": 10, "life_h": 3000, "hardware": "608-2RS ball bearing" }
+    ],
+    "studies": [], "status": "todo"
   },
-  "firmware": { "platform": "", "framework": "", "files": [], "status": "todo" },
-  "bom": [ { "ref": "", "mpn": "", "qty": 0, "supplier": "", "url": "", "unit_price_inr": 0, "stock": 0, "alt_mpn": "" } ],
-  "assembly": { "steps": [], "tools": [], "est_time_min": 0 },
-  "proofs": {},
-  "gates": [ { "stage": "", "check": "", "passed": false, "log": "" } ],
-  "change_requests": [ { "from": "", "field": "", "proposed": "", "reason": "", "status": "open" } ]
+  "firmware": { "platform": "espressif32", "framework": "arduino", "dir": "firmware", "env": "esp32-s3-devkitc-1",
+                "files": [ "firmware/platformio.ini", "firmware/src/main.cpp", "firmware/include/pins.h" ], "status": "todo" },
+  "bom": [
+    { "ref": "MCU", "item": "ESP32-S3 dev board", "mpn": "", "qty": 1, "pack_qty": 1, "supplier": "the shop", "url": "https://example.com/the-live-listing",
+      "unit_price_inr": 900, "stock": 25, "checked_at": "2026-01-31", "alt_url": "https://example.com/another-shop", "covers": ["module:mcu"] },
+    { "ref": "SCREWS", "item": "M3x8 socket cap screw, A2-70", "qty": 1, "pack_qty": 50, "supplier": "the shop", "url": "https://example.com/the-live-listing",
+      "unit_price_inr": 120, "stock": 40, "checked_at": "2026-01-31", "alt_url": "https://example.com/another-shop", "covers": ["hardware:M3x8 screw"] }
+  ],
+  "assembly": {
+    "steps": [
+      { "id": "S1", "kind": "print", "title": "Print the case and the arm", "text": "Print case_top and arm with the settings in mechanical/print_settings.md.",
+        "parts": [ { "bom": "PLA", "qty": 1 } ], "show": { "isolate": ["case_top", "arm"] } },
+      { "id": "S2", "kind": "wire", "title": "Connect wire W1 (I2C_SDA)", "text": "Plug the blue wire onto the dev board's GPIO8 pin and the sensor's SDA pin.",
+        "wires": ["W1"], "parts": [ { "bom": "WIRES", "qty": 1 } ], "show": { "isolate": ["mcu", "bme"] } },
+      { "id": "S3", "kind": "close", "title": "Screw the case to the base plate", "text": "Turn four M3x8 screws until snug, then an eighth of a turn, corner to corner.",
+        "adds": ["case_top"], "parts": [ { "bom": "SCREWS", "qty": 4 } ], "tools": ["2.5 mm hex key"], "hazards": ["pinch"], "checks": ["F1"] }
+    ],
+    "tools": ["2.5 mm hex key", "soldering iron"], "est_time_min": 90,
+    "troubleshooting": [ { "problem": "The LED stays dark", "fix": "Check that the red wire is on VDD, not on DIN" } ]
+  },
+  "proofs": {
+    "2": [
+      { "id": "P-ELEC-1", "claim": "The 3.3 V regulator can give 1.5 times what every load draws at once", "decision": "architecture.power_budget#3V3",
+        "discipline": "electrical", "method": "hand_calc", "kind": "power_rail", "basis": "Sum of each load's peak current from its datasheet, against the regulator's rating (ELEC-2)",
+        "inputs": { "loads_peak_mA": { "mcu": 350, "bme": 1, "led": 39 } }, "result": { "total_peak_mA": 390 }, "limit": { "capacity_mA": 600, "source": "ELEC-2" },
+        "margin": 1.538, "required_margin": 1.3 },
+      { "id": "P-ELEC-2", "claim": "The cell can give 5.12 times what the regulator draws with every load at its peak", "decision": "architecture.power_budget#VBAT",
+        "discipline": "electrical", "method": "hand_calc", "kind": "power_rail", "basis": "Every load's datasheet peak at once, against what the source can give (ELEC-2)",
+        "inputs": { "capacity_mA": 2000, "loads_peak_mA": { "reg": 390 } }, "result": { "total_peak_mA": 390 }, "limit": { "total_peak_max_mA": 2000, "source": "ELEC-2" },
+        "margin": 5.128, "required_margin": 1.3 },
+      { "id": "P-ELEC-3", "claim": "The USB adapter can give twice what the battery charger draws", "decision": "architecture.power_budget#VUSB",
+        "discipline": "electrical", "method": "hand_calc", "kind": "power_rail", "basis": "Every load's datasheet peak at once, against what the source can give (ELEC-2)",
+        "inputs": { "capacity_mA": 2000, "loads_peak_mA": { "power": 1000 } }, "result": { "total_peak_mA": 1000 }, "limit": { "total_peak_max_mA": 2000, "source": "ELEC-2" },
+        "margin": 2.0, "required_margin": 1.3 }
+    ],
+    "4a": [
+      { "id": "P-ELEC-4", "claim": "On a 40 °C day the regulator's chip runs at 60 °C, 65 °C under its limit", "decision": "electronics.regulators#reg",
+        "discipline": "thermal", "method": "hand_calc", "kind": "junction_temp", "basis": "Tj = Ta + (Vin - Vout) x I x theta_JA, with the datasheet's theta_JA (PROOF-2)",
+        "inputs": { "vin_max_V": 4.2, "vout_V": 3.3, "load_A": 0.12, "theta_ja_C_W": 184, "ambient_C": 40, "tj_max_C": 150 }, "result": { "junction_C": 59.87 },
+        "limit": { "junction_max_C": 125, "source": "PROOF-2" }, "margin": 4.277, "required_margin": 1.0,
+        "test": "Run it at full load for 30 minutes and measure the top of the package: under 115 °C" }
+    ],
+    "4b": [
+      { "id": "P-MECH-1", "claim": "The arm holds 30 times the lamp's weight before it bends or breaks for good", "decision": "mechanical.parts#arm",
+        "discipline": "mechanical", "method": "hand_calc", "kind": "brittle", "basis": "Elastic beam theory (Roark's Formulas for Stress and Strain) (STR-2)",
+        "inputs": { "case": "arm_tip", "load_N": 10, "length_mm": 150, "material": "PETG", "width_mm": 20, "depth_mm": 17, "inner_mm": 0, "sag_mm": 1 },
+        "result": { "holds_MPa": 47 }, "limit": { "holds_min_MPa": 1.557, "source": "STR-2" }, "margin": 30.184, "required_margin": 3.0,
+        "test": "Hang 1.5 kg on it for ten minutes: it springs back to within 0.2 mm" }
+    ],
+    "5": [
+      { "id": "P-ELEC-5", "claim": "The wires lose 0.14% of the supply, and 2% is allowed", "decision": "wiring.harness",
+        "discipline": "electrical", "method": "hand_calc", "kind": "pcb_copper", "basis": "Copper at 1.72e-8 ohm m; Blueprint's current limits by gauge (MOD-6) (WIRE-2)",
+        "inputs": { "awg": 24, "load_A": 0.35, "length_mm": 80, "supply_V": 3.3 }, "result": { "lost_pct": 0.1426 }, "limit": { "lost_max_pct": 2, "source": "WIRE-2" },
+        "margin": 14.028, "required_margin": 1.0 },
+      { "id": "P-ELEC-6", "claim": "The 3.3 V rail's 0.5 mm track warms by 1.3 °C at 0.5 A, and 10 °C is allowed", "decision": "architecture.power_budget#3V3",
+        "discipline": "electrical", "method": "hand_calc", "kind": "pcb_copper", "basis": "IPC-2152, by Brooks and Adam's fit to its curves (2015) (ROUTE-2)",
+        "inputs": { "load_A": 0.5, "rise_C": 10, "oz": 1, "plane": "none", "length_mm": 40, "width_mm": 0.5 }, "result": { "warms_C": 1.269 }, "limit": { "warms_max_C": 10, "source": "ROUTE-2" },
+        "margin": 7.879, "required_margin": 1.0 }
+    ],
+    "6": [
+      { "id": "P-MECH-2", "claim": "The 0.7 mm gap round the dev board stays open even if every part is off by its full tolerance", "decision": "interfaces.enclosure_mm",
+        "discipline": "mechanical", "method": "hand_calc", "kind": "clearance", "basis": "Worst case is the plain sum of the tolerances, likely is the root of the sum of squares (TOL-8)",
+        "inputs": { "tolerances_mm": [0.2, 0.2, 0.1], "gap_mm": 0.7 }, "result": { "gap_mm": 0.7 }, "limit": { "gap_min_mm": 0.5, "source": "TOL-8" },
+        "margin": 1.4, "required_margin": 1.0 }
+    ]
+  },
+  "traceability": { "F1": ["gate:bearings", "step:S3"], "F2": ["gate:firmware_build", "step:S2"], "F3": ["gate:firmware_build", "file:firmware/src/main.cpp"] },
+  "gates": [ { "stage": "3", "check": "concept approval", "passed": true, "log": "the user: go ahead" } ],
+  "change_requests": [ { "from": "4b", "field": "interfaces.enclosure_mm.z", "proposed": 48, "reason": "The cell needs 3 mm more", "status": "open" } ]
 }

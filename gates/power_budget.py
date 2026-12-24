@@ -11,18 +11,10 @@ import argparse
 import sys
 from pathlib import Path
 
-from gates.common import GateResult, main
+from gates.common import GateResult, main, peak_mA
 
 NAME = "power_budget"
 DEFAULT_MARGIN_PCT = 30.0
-
-
-def _peak(load) -> float | None:
-    if isinstance(load, (int, float)):
-        return float(load)
-    if isinstance(load, dict) and isinstance(load.get("peak"), (int, float)):
-        return float(load["peak"])
-    return None
 
 
 def run(spec: dict, project: Path, args: argparse.Namespace | None = None) -> GateResult:
@@ -45,7 +37,7 @@ def run(spec: dict, project: Path, args: argparse.Namespace | None = None) -> Ga
             r.warn("ELEC-2", f"rail {name}: no loads listed", where)
         peaks = {}
         for load_name, load in loads.items():
-            p = _peak(load)
+            p = peak_mA(load)
             if p is None:
                 r.unverified("ELEC-2", f"rail {name}: load {load_name!r} has no peak current", where)
             else:
