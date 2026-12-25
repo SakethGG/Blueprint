@@ -3,15 +3,18 @@
 The outputs workflows.yaml lists for each mechanical process in use and for
 the electronics mode, plus what every kit has: the README with its known
 limitations, the assembly guide, the BOM and shopping list, and the firmware
-with its flashing guide. A folder must hold at least one file. Needs PyYAML
-(for workflows.yaml).
+with its flashing guide. A folder must hold at least one file, and every file
+of the project that the README links to or shows must exist. Needs PyYAML (for
+workflows.yaml).
 """
 from __future__ import annotations
 
 import argparse
+import os.path
 import re
 import sys
 from pathlib import Path
+from urllib.parse import unquote
 
 from gates.common import GateResult, SpecError, main, part_process, workflow
 
@@ -20,6 +23,7 @@ REPO = Path(__file__).resolve().parent.parent
 ALWAYS = ["README.md", "guide/assembly_guide.md", "guide/assembly_guide.html", "sourcing/BOM.csv",
           "sourcing/shopping_list.md", "design/design_spec.json"]
 README_SECTIONS = ["known limitations"]
+LINK = re.compile(r"""\]\(\s*<?([^)\s>]+)|\b(?:src|href)=["']([^"']+)["']""")
 
 
 def expected(spec: dict) -> list[str]:
@@ -39,6 +43,21 @@ def expected(spec: dict) -> list[str]:
     return list(dict.fromkeys(out))
 
 
+def readme_files(project: Path) -> list[str]:
+    """The project's own files that README.md links to or shows, as project-relative paths."""
+    readme, out = project / "README.md", []
+    if not readme.is_file():
+        return out
+    for m in LINK.finditer(readme.read_text()):
+        target = unquote((m.group(1) or m.group(2)).split("#")[0])
+        if not target or re.match(r"[a-z][a-z0-9+.-]*:|/", target, re.I):   # a heading, or a web or mail address
+            continue
+        rel = os.path.normpath(target)
+        if not rel.startswith(".."):                                        # Blueprint's own files aren't the kit's
+            out.append(rel)
+    return list(dict.fromkeys(out))
+
+
 def run(spec: dict, project: Path, args: argparse.Namespace | None = None) -> GateResult:
     r = GateResult(NAME)
     for rel in expected(spec):
@@ -55,6 +74,10 @@ def run(spec: dict, project: Path, args: argparse.Namespace | None = None) -> Ga
         for section in README_SECTIONS:
             if not any(section in h for h in headings):
                 r.error("PKG", f"README.md has no '{section.title()}' section", "README.md")
+        for rel in readme_files(project):
+            r.checked += 1
+            if not (project / rel).exists():
+                r.error("PKG", f"README.md links to {rel}, which isn't there", "README.md")
     return r
 
 

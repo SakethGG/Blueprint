@@ -68,7 +68,7 @@ Each finding is an `error`, `warning`, `unverified` or `info` and names the rule
 | `bom_docs` | 7 | all | `sourcing/` | `BOM.csv` and `shopping_list.md` match the spec (SRC-7) |
 | `guide_complete` | 8 | all | spec + `guide/` | Every part, BOM line, screw and wire used in an order that can be built; warnings on hot and sharp steps; a current render per step; ends with flashing and the self-test (GUIDE-1 to GUIDE-8) |
 | `traceability` | 9 | all | spec, gate log, run record | Every requirement's evidence holds (a passed gate, a guide step, a file); every stage 1–8 passed and current in the orchestrator's record (R12, R14) |
-| `package_complete` | 9 | all | the project | Every output the workflow promises exists; the README has its known limitations |
+| `package_complete` | 9 | all | the project | Every output the workflow promises exists; the README has its known limitations, and its links to the project's files work |
 
 The KiCad readers in [`kicad.py`](kicad.py) parse KiCad's files directly, so these gates run without KiCad installed. `cnc_drawings` uses `pdftotext` (poppler) to read PDFs.
 
