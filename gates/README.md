@@ -64,6 +64,7 @@ Each finding is an `error`, `warning`, `unverified` or `info` and names the rule
 | `firmware_build` | 4c | all | PlatformIO | `pio run` (after a clean) exits 0 with no warning in the project's own code (FW-3) |
 | `wiring_docs` | 5 | modules | `electronics/` | `harness.csv`, `wiring_diagram.svg` and `modules.md` match the spec (MOD-11) |
 | `fit_check` | 6 | all | `cad` | Each module's bodies sit clear of the case and each other, and its access boxes (plug path, display view) are free (MECH-15, MECH-10). A custom board, imported as `board.pcb`, is one module; its plugs' paths aren't checked |
+| `running_gaps` | 6 | all | `cad` | Everything in `mechanical.turning` stays 1 mm further than it can shift from everything fixed, and 5 mm from every cable or behind a wall, at every angle. Every cable is drawn (MECH-17). It judges a full turn, or a belt in its path. What slides or swings is for the design review |
 | `bom_complete` | 7 | all | spec + the web | The BOM covers every module, hardware item, filament and the harness; every line is live, priced, in stock, with a second source; the total fits the budget (SRC-1 to SRC-5; `--offline` skips the links) |
 | `bom_docs` | 7 | all | `sourcing/` | `BOM.csv` and `shopping_list.md` match the spec (SRC-7) |
 | `guide_complete` | 8 | all | spec + `guide/` | Every part, BOM line, screw and wire used in an order that can be built; warnings on hot and sharp steps; a current render per step; ends with flashing and the self-test (GUIDE-1 to GUIDE-8) |
@@ -72,7 +73,7 @@ Each finding is an `error`, `warning`, `unverified` or `info` and names the rule
 
 The KiCad readers in [`kicad.py`](kicad.py) parse KiCad's files directly, so these gates run without KiCad installed. `cnc_drawings` uses `pdftotext` (poppler) to read PDFs.
 
-`joints`, `bearings`, `electronics_values` and `wiring_complete` do their sums with the tables and formulas in [`calc/`](../calc/README.md), and so does the calculator an agent runs while it designs (`python3 -m calc screw`). So a number that passes in the calculator passes in the gate. They judge the numbers in the spec. Whether the CAD and the board really have those numbers is for `fit_check`, the DFM checks and the reviews.
+`joints`, `bearings`, `electronics_values` and `wiring_complete` do their sums with the tables and formulas in [`calc/`](../calc/README.md), and so does the calculator an agent runs while it designs (`python3 -m calc screw`). `running_gaps` takes its two gaps from there. So a number that passes in the calculator passes in the gate. They judge the numbers in the spec. Whether the CAD and the board really have those numbers is for `fit_check`, `running_gaps`, the DFM checks and the reviews.
 
 The gates that run `cad` and PlatformIO find them on PATH, in `~/.local/bin` (cad) or beside this Python (pio), or at `$CAD_BIN` / `$PIO_BIN`. Without them, or without the cad server, they are NOT CHECKED. The tests run them against fake tools that print what the real ones print; `BLUEPRINT_REAL_TOOLS=1` also runs the real tools on the reference build.
 

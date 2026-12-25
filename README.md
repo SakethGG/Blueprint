@@ -240,6 +240,7 @@ Every gate is a script that returns pass or fail with a log. **The LLM never gra
 | 5 PCB | Interface match | Script: outline, holes, connectors vs spec | Within 0.1 mm |
 | 5 Wiring (modules) | Wiring complete | Gate script over the harness | Every signal wired once; current within the wire and its connector; under 2% of the voltage lost; one plug per pin |
 | 6 Fit check | Interference | `cad model interference` | No interfering pairs; clearances ≥ the process minimum |
+| 6 Fit check | Room around what turns | Script that measures the model with `cad` | At every angle, 1 mm more than it can sag, tilt or play, and 5 mm to a cable or a wall between |
 | 7 BOM | Orderable | Distributor APIs + link check | Every line in stock, link returns 200, total within budget |
 | 8 Guide | Completeness | Script: BOM refs vs step parts | Every BOM line used; every step has a render |
 | 9 Review | Traceability | Reviewer agent + gate log | Every requirement traced to passed evidence |

@@ -93,7 +93,7 @@ Each table and formula is in one place:
 | [`calculators.py`](calculators.py) | One function per calculator, over the three files above |
 | [`core.py`](core.py) | A result: its numbers, checks, margins and proof records |
 
-The gates [`joints`, `bearings`, `electronics_values` and `wiring_complete`](../gates/README.md) import the same files, and [`tests/test_skills.py`](../tests/test_skills.py) compares the tables the skills print with them. So a number that passes here passes in the gate.
+The gates [`joints`, `bearings`, `electronics_values`, `wiring_complete` and `running_gaps`](../gates/README.md) import the same files, and [`tests/test_skills.py`](../tests/test_skills.py) compares the tables the skills print with them. So a number that passes here passes in the gate.
 
 ## What they can't tell you
 
