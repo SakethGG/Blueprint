@@ -44,7 +44,7 @@ The server can load only some tool categories (`KICAD_MCP_TOOLBOXES`) and can re
 
 | Stage | `KICAD_MCP_TOOLBOXES` | `KICAD_MCP_OPERATING_MODE` |
 |---|---|---|
-| 4a Schematic | `schematic,schematic_batch,schematic_layout,schematic_hierarchy,library,symbol_library,symbol_pins,footprint,jlcpcb,validation` | `write` |
+| 4a Schematic | `schematic,schematic_batch,schematic_layout,schematic_hierarchy,library,symbol_library,symbol_pins,footprint,jlcpcb,validation,export` | `write` |
 | 5 PCB layout | `board,component,routing,autoroute,drc,footprint,export` | `write` |
 | 5 Wiring diagram (modules) | `schematic,schematic_batch,library,symbol_library,export` | `write` |
 | 6 Fit check, 7 BOM | `export` | `manufacturing` |
@@ -57,6 +57,7 @@ The `gui-driver` toolbox is never opened: Blueprint works headless (R6).
 | Gate | Tool |
 |---|---|
 | ERC | `run_erc` |
+| Netlist for the pin-map gate | `export_netlist`, format `KiCad`, into `pcb/kicad/` |
 | Part exists, stock, price | `get_jlcpcb_part`, `search_jlcpcb_parts`, `suggest_jlcpcb_alternatives` |
 | Board outline and holes from the spec | `set_board_size`, `add_board_outline`, `add_mounting_hole` |
 | Fab rules | `set_design_rules` |
@@ -71,5 +72,6 @@ A tool's result is evidence only when it says so: a gate passes on the tool's ou
 
 ## Notes
 
+- The exported netlist's `<source>` line holds the schematic's full path on your computer. Shorten it to the file's name before you publish a project.
 - JLCPCB part search works offline from a local database once `download_jlcpcb_database` has run.
 - Licence: MIT, © 2024 mixelpixx.

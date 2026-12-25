@@ -218,8 +218,10 @@ IF electronics_mode = custom_pcb  (rules/electronics/custom_pcb.md)
      tools, block by block.
   4. Run run_erc. Simulate analog/power blocks in ngspice when a value
      depends on it (regulator stability, filter cutoff, op-amp gain).
-  5. Check every net against the pin map; propose a change request if the
-     pin map must change.
+  5. Export the netlist with export_netlist (format KiCad) to
+     pcb/kicad/<name>.net: the pin-map gate reads that file, so export it
+     again after every change. Check every net against the pin map; propose a
+     change request if the pin map must change.
   GATE: ERC clean (zero errors, warnings explained), every part has stock,
   footprint and 3D model, pin map matches, power budget has 30% margin,
   regulators, I2C buses and MCU pins hold up.

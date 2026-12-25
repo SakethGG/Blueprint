@@ -126,7 +126,7 @@ electronics_mode:
       4a:
         name: Schematic
         kicad_mcp:
-          toolboxes: schematic,schematic_batch,schematic_layout,schematic_hierarchy,library,symbol_library,symbol_pins,footprint,jlcpcb,validation
+          toolboxes: schematic,schematic_batch,schematic_layout,schematic_hierarchy,library,symbol_library,symbol_pins,footprint,jlcpcb,validation,export
           operating_mode: write
         gates:
           - id: erc
