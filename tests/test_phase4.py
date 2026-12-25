@@ -144,6 +144,14 @@ class TestGuide(Project):
         self.assertIn("## Troubleshooting", md)
         self.assertEqual(html.count('<section class="step">'), 18)
 
+    def test_the_electrical_warning_fits_any_supply(self):
+        """A device on a 12 V adapter stays live with its USB cable out, so the warning can't name one cable."""
+        spec = self.spec()
+        spec["assembly"]["steps"][-1]["hazards"] = ["electrical"]
+        md = guide_docs.generate(spec)[guide_docs.MD]
+        self.assertIn("⚠ Disconnect the power before you touch the wiring.", md)
+        self.assertNotIn("Unplug the USB cable", md)
+
 
 @unittest.skipUnless(HAVE_YAML, "PyYAML not installed")
 class TestReview(Project):

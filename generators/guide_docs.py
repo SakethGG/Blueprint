@@ -22,7 +22,7 @@ HAZARD_TEXT = {
     "sharp": "Sharp: hold the part by its faces and cut away from your hand.",
     "pinch": "Pinch point: keep fingers clear when the parts close.",
     "battery": "Battery: never short its wires; check the polarity before you connect it.",
-    "electrical": "Unplug the USB cable before you touch the wiring.",
+    "electrical": "Disconnect the power before you touch the wiring.",
 }
 
 
