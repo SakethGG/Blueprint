@@ -22,19 +22,34 @@ import sys
 from pathlib import Path
 
 from gates import cad
-from gates.common import SpecError, load_spec, project_dir_for
+from gates.common import SpecError, load_spec, project_dir_for, workflow
 from generators import fit_check_py
 
 NAME = "guide_renders"
 DIR = "guide/renders"
 MANIFEST = f"{DIR}/manifest.json"
 SIZE = (800, 600)
-ALWAYS_HIDDEN = ["access.*", "*header_wiring*"]
+
+
+def modules_in_model(spec: dict) -> list[dict]:
+    """The modules the fit model holds: none when the electronics are a custom board."""
+    if workflow(spec)["electronics_mode"] != "modules":
+        return []
+    return [m for m in (spec.get("wiring") or {}).get("modules") or [] if m.get("id")]
+
+
+def always_hidden(spec: dict) -> list[str]:
+    """Access boxes and wiring blocks, where the model has them: cad refuses a pattern that matches nothing."""
+    modules = modules_in_model(spec)
+    out = ["access.*"] if any(m.get("access") for m in modules) else []
+    if any("header_wiring" in b.get("name", "") for m in modules for b in m.get("bodies") or []):
+        out.append("*header_wiring*")
+    return out
 
 
 def refs_for(name: str, spec: dict) -> list[str]:
     parts = {p.get("id") for p in (spec.get("mechanical") or {}).get("parts") or []}
-    modules = {m.get("id") for m in (spec.get("wiring") or {}).get("modules") or []}
+    modules = {m["id"] for m in modules_in_model(spec)}
     if name in parts:
         return [f"assembly/{name}"]
     if name in modules:
@@ -45,13 +60,14 @@ def refs_for(name: str, spec: dict) -> list[str]:
 def plan(spec: dict) -> dict[str, dict]:
     """step id -> {"display": ..., "camera": ...}, from the spec alone."""
     parts = [p["id"] for p in (spec.get("mechanical") or {}).get("parts") or [] if p.get("id")]
-    modules = [m["id"] for m in (spec.get("wiring") or {}).get("modules") or [] if m.get("id")]
+    modules = [m["id"] for m in modules_in_model(spec)]
+    never = always_hidden(spec)
     added: set[str] = set()
     out: dict[str, dict] = {}
     for step in (spec.get("assembly") or {}).get("steps") or []:
         added |= set(step.get("adds") or [])
         show = step.get("show") or {}
-        hidden = list(ALWAYS_HIDDEN)
+        hidden = list(never)
         isolate = show.get("isolate") or []
         for name in parts + modules:
             if name not in added and name not in isolate:   # on the bench: drawn even before it goes in

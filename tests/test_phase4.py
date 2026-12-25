@@ -117,6 +117,23 @@ class TestGuide(Project):
         self.assertTrue(all("access.*" in e["display"]["hidden"] for e in plan.values()))
         self.assertEqual(plan["S5"]["camera"], "-30:-40")
 
+    def test_render_plan_hides_only_what_the_model_has(self):
+        """cad refuses to draw when a pattern matches nothing, so a plan names only what's in the fit model."""
+        def patterns(spec):
+            return {h for e in guide_renders.plan(spec).values() for h in e["display"]["hidden"] if "*" in h}
+
+        spec = self.spec()
+        spec["meta"]["workflow"]["electronics_mode"] = "custom_pcb"  # its model has no modules, access boxes or jumpers
+        self.assertEqual(patterns(spec), set())
+        spec = self.spec()
+        for m in spec["wiring"]["modules"]:
+            m["access"] = []
+        self.assertNotIn("access.*", patterns(spec))
+        self.assertIn("*header_wiring*", patterns(spec))
+        for m in spec["wiring"]["modules"]:
+            m["bodies"] = [b for b in m.get("bodies") or [] if "header_wiring" not in b["name"]]
+        self.assertNotIn("*header_wiring*", patterns(spec))
+
     def test_guide_documents(self):
         out = guide_docs.generate(self.spec())
         md, html = out[guide_docs.MD], out[guide_docs.HTML]
