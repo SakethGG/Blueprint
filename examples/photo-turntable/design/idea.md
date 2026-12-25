@@ -1,0 +1,1 @@
+The repo owner asked for a showcase: 'I want you to design a complex project to showcase this framework works [...] take any example and design it mech and pcb components from the ground up and assemble it.' The example, chosen by the agent: a motorised photo turntable with its own controller board. It turns a product slowly for video, or stops at equal angles and fires a camera.
