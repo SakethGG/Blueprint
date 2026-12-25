@@ -1,0 +1,101 @@
+(footprint "Jack_3.5mm_ShouHan_PJ-320D_Horizontal"
+  (version 20241229)
+  (generator "kicad-mcp")
+  (generator_version "9.0")
+  (layer "F.Cu")
+  (descr "Shou Han PJ-320D, LCSC C431535, SMD, pegs in 1.0 mm holes. From the drawing PJ-320D rev A/0. The body's face is 5.13 mm left of the origin: put it on the board's edge.")
+  (tags "audio jack 3.5mm TRRS SMD horizontal")
+
+  (property "Reference" "REF**" (at 0.8 -6 0)
+    (layer "F.SilkS")
+    (uuid "838575aa-37c8-42ea-bd6e-b5763a30cfa0")
+    (effects (font (size 1 1) (thickness 0.15)))
+  )
+  (property "Value" "Jack_3.5mm_ShouHan_PJ-320D_Horizontal" (at 0.8 6 0)
+    (layer "F.Fab")
+    (uuid "6b36ec2a-9833-4958-97a9-b5502f41e8da")
+    (effects (font (size 1 1) (thickness 0.15)))
+  )
+  (property "Datasheet" "" (at 0 0 0)
+    (layer "F.Fab")
+    (uuid "d7404630-36e8-4d5a-9c79-ae99a81c2d27")
+    (effects (font (size 1 1) (thickness 0.15)))
+  )
+
+  (fp_rect
+    (start -7.38 -4.9)
+    (end 7.28 4.9)
+    (stroke (width 0.05) (type default))
+    (fill none)
+    (layer "F.CrtYd")
+    (uuid "a39abac4-0986-464e-8a8b-b3ecd5b2fc61")
+  )
+
+  (fp_rect
+    (start -4.7 -2.8)
+    (end 6.9 2.8)
+    (stroke (width 0.12) (type default))
+    (fill none)
+    (layer "F.SilkS")
+    (uuid "693af004-4169-43dd-80af-500227d8a35e")
+  )
+
+  (fp_rect
+    (start -5.13 -3.05)
+    (end 6.97 3.05)
+    (stroke (width 0.1) (type default))
+    (fill none)
+    (layer "F.Fab")
+    (uuid "89905299-2753-4261-a393-f7fcac80a03b")
+  )
+
+  (pad "R2" smd rect
+    (at -1.83 -3.85)
+    (size 1.5 1.6)
+    (layers "F.Cu" "F.Paste" "F.Mask")
+    (uuid "c58c3c60-c6e9-4454-848c-f6a563af2f37")
+  )
+
+  (pad "R1" smd rect
+    (at 1.17 -3.85)
+    (size 1.5 1.6)
+    (layers "F.Cu" "F.Paste" "F.Mask")
+    (uuid "40745737-0316-4065-8dee-d3cc042ca5be")
+  )
+
+  (pad "T" smd rect
+    (at 5.17 -3.85)
+    (size 1.5 1.6)
+    (layers "F.Cu" "F.Paste" "F.Mask")
+    (uuid "262c97c4-5b08-4541-9b3e-c4019c57f9f8")
+  )
+
+  (pad "S" smd rect
+    (at 6.27 3.85)
+    (size 1.5 1.6)
+    (layers "F.Cu" "F.Paste" "F.Mask")
+    (uuid "b6737c9b-0403-4377-8fb0-3909204e9cf9")
+  )
+
+  (pad "" np_thru_hole circle
+    (at -3.5 0)
+    (size 1 1)
+    (drill 1)
+    (layers "*.Cu" "*.Mask")
+    (uuid "a29a874a-2e9b-433e-93de-a4f820683408")
+  )
+
+  (pad "" np_thru_hole circle
+    (at 3.5 0)
+    (size 1 1)
+    (drill 1)
+    (layers "*.Cu" "*.Mask")
+    (uuid "e41ba319-3fd5-45f8-9db3-eb74ea7ed6df")
+  )
+
+	(model "${KIPRJMOD}/turntable.3dshapes/PJ-320D.step"
+		(offset (xyz 0 0 0))
+		(scale (xyz 1 1 1))
+		(rotate (xyz 0 0 0))
+	)
+)
