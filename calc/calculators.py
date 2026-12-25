@@ -1355,7 +1355,8 @@ class _Stepper:
 
 
 @calculator(
-    "A stepper at a current limit: what it draws, its heat, and its torque at speed", "loads-and-drivers",
+    "A stepper at a current limit: what it draws, its heat, its torque at speed, and the least its driver can hold",
+    "loads-and-drivers",
     "--limit 1.0 --supply 12 --coil-ohm 2.1 --coil-mH 5 --rated 1.5 --holding 0.42 --load 0.05 --rpm 120 --driver-A 1.5",
     {"limit_A": "the driver's current limit for one coil, at its peak (an RMS setting, as on a TMC2209, times 1.41)",
      "supply_V": "the motor's supply", "coil_ohm": "resistance of one coil", "coil_mH": "inductance of one coil",
@@ -1363,13 +1364,16 @@ class _Stepper:
      "load_Nm": "worst torque needed at the motor's shaft", "rpm": "the motor's working speed",
      "driver_A": "what the driver carries per coil, cooled the way yours will be",
      "driver_ohm": "the driver's two switches in a row: 0.86 for an A4988, 0.64 for a DRV8825",
-     "steps": "full steps in one turn"})
+     "steps": "full steps in one turn",
+     "blank_us": "the driver's blank time: the shortest it can switch a coil on for, and still measure its current",
+     "chop_kHz": "how often the driver switches the coil. Give both to see the least current it can hold"})
 def stepper(*, limit_A: float, supply_V: float, coil_ohm: float, coil_mH: float | None = None,
             rated_A: float | None = None, holding_Nm: float | None = None, load_Nm: float | None = None,
             rpm: float | None = None, driver_A: float | None = None, driver_ohm: float = el.STEPPER_DRIVER_OHM,
-            steps: int = 200) -> Result:
+            steps: int = 200, blank_us: float | None = None, chop_kHz: float | None = None) -> Result:
     _positive(limit_A=limit_A, supply_V=supply_V, coil_ohm=coil_ohm, coil_mH=coil_mH, rated_A=rated_A,
-              holding_Nm=holding_Nm, load_Nm=load_Nm, rpm=rpm, driver_A=driver_A, driver_ohm=driver_ohm, steps=steps)
+              holding_Nm=holding_Nm, load_Nm=load_Nm, rpm=rpm, driver_A=driver_A, driver_ohm=driver_ohm, steps=steps,
+              blank_us=blank_us, chop_kHz=chop_kHz)
     ohm = coil_ohm + driver_ohm
     if limit_A * ohm >= supply_V:
         raise ValueError(f"{supply_V:g} V pushes only {supply_V / ohm:.2g} A through {coil_ohm:g} ohm, so a limit of "
@@ -1378,6 +1382,8 @@ def stepper(*, limit_A: float, supply_V: float, coil_ohm: float, coil_mH: float 
         raise ValueError("a stepper's torque falls with speed: give rpm with load_Nm")
     if holding_Nm and rated_A and rpm and not coil_mH:
         raise ValueError("the torque at a speed needs coil_mH, the inductance of one coil, from the motor's datasheet")
+    if (blank_us is None) != (chop_kHz is None):
+        raise ValueError("the least current the driver can hold needs blank_us and chop_kHz, both from its datasheet")
     heat = limit_A ** 2 * ohm
     r = Result("stepper", "Supply power = limit^2 x (coil + driver resistance) + torque x speed. ST AN4144, equation 6, "
                           "for the speed the supply can keep up with", discipline="electrical",
@@ -1397,6 +1403,15 @@ def stepper(*, limit_A: float, supply_V: float, coil_ohm: float, coil_mH: float 
         r.check("driver_A", "what the driver carries, against the limit", driver_A, limit_A, "LOAD-13", True, kind="current",
                 claim=f"The driver carries {driver_A / limit_A:.2g} times its current limit",
                 fix=f"set the limit to {el.CURRENT_SHARE * driver_A:.3g} A or less, cool the driver, or use a bigger one")
+    if blank_us and chop_kHz:
+        rms, least = el.RMS * limit_A, el.stepper_least_A(supply_V, coil_ohm, blank_us, chop_kHz)
+        room = rms / (el.STEPPER_FLOOR * least)
+        r.check("coil_rms_A", "what the limit gives, against the least the driver can hold", rms, least, "LOAD-14", True,
+                need=el.STEPPER_FLOOR,
+                claim=f"The coils get {rms:.2g} A RMS, {rms / least:.1f} times the least the driver can hold",
+                fix=f"raise the limit to {math.ceil(limit_A / room * 100 - 1e-9) / 100:g} A, switch at "
+                    f"{math.floor(chop_kHz * room * 10 + 1e-9) / 10:g} kHz or slower, or lower the supply to "
+                    f"{math.floor(supply_V * room * 10 + 1e-9) / 10:g} V")
     if holding_Nm and rated_A:
         motor = _Stepper(ohm, (coil_mH or 0) / 1000, el.RMS * holding_Nm / rated_A, steps, supply_V)
         torque = motor.torque(limit_A, rpm or 0)

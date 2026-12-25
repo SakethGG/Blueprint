@@ -458,9 +458,26 @@ class TestSteppers(Near):
                                 self.assertNotIn("DRV-12", failed(c.stepper(**case, **self.MOTOR)))
         self.assertTrue(all(tried.values()), tried)
 
+    def test_a_driver_can_hold_only_so_little(self):
+        """The TMC2209 datasheet's example, 6.3.1: 24 clocks of 12 MHz, switching at 2/1024 of it, 24 V and 5 ohms give 225 mA."""
+        tmc = dict(supply_V=24, coil_ohm=5.0, blank_us=2.0, chop_kHz=23.4375)
+        gentle = c.stepper(limit_A=0.45, **tmc)                # 0.318 A RMS, 1.41 times that
+        self.assertTrue(gentle.ok, gentle.render())
+        self.assertAlmostEqual(next(ch.limit for ch in gentle.checks if ch.rule == "LOAD-14"), 0.225, places=4)
+        self.assertEqual(failed(c.stepper(limit_A=0.35, **tmc)), ["LOAD-14"])  # 0.247 A RMS: over it, with no room
+        self.assertNotIn("LOAD-14", c.stepper(limit_A=0.35, supply_V=24, coil_ohm=5.0).rules())  # nobody gave the driver's times
+
+    def test_every_fix_for_too_gentle_a_current_works(self):
+        case = dict(limit_A=0.488, supply_V=12, coil_ohm=1.5, blank_us=4 / 3, chop_kHz=35.14)  # a 1.7 A motor, run gently
+        fix = next(ch.fix for ch in c.stepper(**case).checks if ch.rule == "LOAD-14" and not ch.ok)
+        for pattern, key in ((r"limit to ([\d.]+) A", "limit_A"), (r"at ([\d.]+) kHz", "chop_kHz"), (r"supply to ([\d.]+) V", "supply_V")):
+            with self.subTest(key, fix=fix):
+                self.assertEqual(failed(c.stepper(**{**case, key: float(re.search(pattern, fix).group(1))})), [])
+
     def test_what_cannot_be_worked_out(self):
         for bad in (dict(limit_A=0.5, supply_V=12, coil_ohm=33),                        # 12 V can't push 0.5 A through it
                     dict(limit_A=1.0, supply_V=12, coil_ohm=2.1, load_Nm=0.05),         # at what speed?
+                    dict(limit_A=1.0, supply_V=12, coil_ohm=2.1, blank_us=2.0),         # how often does it switch?
                     dict(limit_A=1.0, supply_V=12, coil_ohm=2.1, rated_A=1.5, holding_Nm=0.42, rpm=300),  # no inductance
                     dict(limit_A=0.0, supply_V=12, coil_ohm=2.1)):
             with self.subTest(bad), self.assertRaises(ValueError):
