@@ -93,6 +93,25 @@ def pin_name(pin: str) -> str:
     return f"GPIO{int(m.group(1))}" if m else name.upper()
 
 
+# KiCad's ESP32 symbols name these pins by their job, often without the GPIO number: (which pair, which pin of it)
+_JOB_NAMES = {"USB_D-": ("usb", 0), "USB_DM": ("usb", 0), "USB_DN": ("usb", 0), "USB_D+": ("usb", 1),
+              "USB_DP": ("usb", 1), "TXD0": ("console", 0), "U0TXD": ("console", 0), "RXD0": ("console", 1),
+              "U0RXD": ("console", 1)}
+
+
+def symbol_pin_names(part: str, function: str) -> set[str]:
+    """Every name of a schematic symbol's pin: 'TXD0/IO1' -> {'TXD0', 'GPIO1'}. A USB or serial pin drawn without its
+    number also gets the GPIO it has on this chip: 'USB_D-' on an ESP32-S3 -> {'USB_D-', 'GPIO19'}."""
+    names = {pin_name(word) for word in re.split(r"/|_(?=ADC\d)", function or "") if word.strip()}
+    chip = find(part)
+    if chip and not any(_PIN.match(name) for name in names):
+        for name in names & set(_JOB_NAMES):
+            pair, i = _JOB_NAMES[name]
+            if getattr(chip, pair):
+                names = names | {f"GPIO{getattr(chip, pair)[i]}"}
+    return names
+
+
 @dataclass(frozen=True)
 class Remark:
     level: str    # "error": can't work. "strapping": needs a reason in interfaces.pin_notes. "warning"

@@ -1,8 +1,8 @@
 """Write sourcing/BOM.csv and sourcing/shopping_list.md from spec.bom (stage 7, SRC-7).
 
-The shopping list groups lines by shop (one order each) with a subtotal per
-order where every price is known, and says plainly which prices and stock
-are still to be checked.
+The shopping list groups lines by shop (one order each) with each line's note
+and a subtotal per order where every price is known, and says plainly which
+prices and stock are still to be checked.
 """
 from __future__ import annotations
 
@@ -57,6 +57,9 @@ def generate(spec: dict) -> Outputs:
             pack = f" (pack of {line['pack_qty']:g})" if line.get("pack_qty", 1) != 1 else ""
             md.append(f"| {line.get('item') or line.get('ref')}{pack} | {qty:g} | {money(price)} | {money(total)} | "
                       f"{stock_text} | [{name}]({line.get('url', '')}) |")
+        notes = [f"- {ln.get('item') or ln.get('ref')}: {ln['note'].rstrip('.')}." for ln in items if ln.get("note")]
+        if notes:
+            md += ["", "**Before you order**", "", *notes]
         priced = [ln for ln in items if isinstance(ln.get("unit_price_inr"), (int, float))]
         if known:
             subtotal = money(sub)

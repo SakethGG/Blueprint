@@ -1,0 +1,3105 @@
+{
+  "meta": {
+    "name": "photo-turntable",
+    "version": 1,
+    "region": "IN",
+    "budget_inr": 20000,
+    "workflow": {
+      "mechanical_process": "fdm",
+      "electronics_mode": "custom_pcb"
+    },
+    "domain": "general"
+  },
+  "requirements": {
+    "summary": "Turns up to 3 kg at 0.5 to 5 rpm, or stops at 12, 24 or 36 equal angles and fires a camera",
+    "functional": [
+      {
+        "id": "F1",
+        "text": "Turns 3 kg, placed within 60 mm of the centre, at 0.5 to 5 rpm",
+        "verify_by": "Time ten turns at 5 rpm with a 3 kg weight on it: 120 s, within 2 s"
+      },
+      {
+        "id": "F2",
+        "text": "One knob starts it, stops it and sets the speed, and a display shows the mode and the speed",
+        "verify_by": "Press and turn the knob, and read the display"
+      },
+      {
+        "id": "F3",
+        "text": "Nothing bends or cracks when someone leans 50 N on the platter 90 mm from its centre, with 3 kg already on it",
+        "verify_by": "With 3 kg on it, hang 5 kg from the rim for a minute, then check that the platter still turns freely"
+      },
+      {
+        "id": "F4",
+        "text": "In photo mode it stops at 12, 24 or 36 equal angles and fires a camera at each through its wired remote",
+        "verify_by": "Choose 24, start it, and count 24 photos in one turn"
+      },
+      {
+        "id": "F5",
+        "text": "After a full turn in photo mode it's back within 1 degree of where it began",
+        "verify_by": "Tape a mark on the rim and one on the base: they line up within 1.6 mm"
+      },
+      {
+        "id": "F6",
+        "text": "Firmware loads over USB-C without opening the case",
+        "verify_by": "Plug in a USB-C cable and upload"
+      }
+    ],
+    "constraints": {
+      "max_size_mm": [
+        220,
+        220,
+        110
+      ],
+      "power": "12 V, 2 A adapter with a 5.5 x 2.1 mm plug, centre positive",
+      "environment": "Indoors, 5 to 35 °C",
+      "report_pages": 5
+    },
+    "user_capabilities": {
+      "fdm_printer": true,
+      "soldering": true,
+      "smd_soldering": false,
+      "cnc_service": false,
+      "factory_assembly": true
+    }
+  },
+  "assumptions": [
+    {
+      "id": "A1",
+      "text": "The parts are 3D printed (Q1)",
+      "reason": "Nobody chose a process. The loads are light and the parts large and hollow, so printing is cheapest",
+      "owner": "intake"
+    },
+    {
+      "id": "A2",
+      "text": "It carries up to 3 kg within 60 mm of the centre (Q3)",
+      "reason": "Covers shoes, bottles and small appliances on a 190 mm platter",
+      "owner": "intake"
+    },
+    {
+      "id": "A3",
+      "text": "It fires a camera through its wired remote (Q4)",
+      "reason": "Most cameras have one: two contacts, focus and shutter, closed to a common wire",
+      "owner": "intake"
+    },
+    {
+      "id": "A4",
+      "text": "A 12 V, 2 A adapter powers it (Q5)",
+      "reason": "It stays on a desk. A bought adapter keeps mains voltage out of the design (R9)",
+      "owner": "intake"
+    },
+    {
+      "id": "A5",
+      "text": "The builder solders through-hole parts, and the PCB factory places the small ones",
+      "reason": "The board has a 0.5 mm pitch driver chip that's hard to solder at home",
+      "owner": "intake"
+    },
+    {
+      "id": "A6",
+      "text": "The budget is ₹20,000 for one turntable",
+      "reason": "You gave no budget. About ₹12,000 of it, with shipping and import duty, is the controller board: the factory's smallest order is five bare boards with two of them assembled. Everything else is about ₹4,000",
+      "owner": "intake"
+    }
+  ],
+  "gates": [],
+  "change_requests": [],
+  "intake": {
+    "restated": "A desk turntable that turns a product slowly for video, or stops at equal angles and fires a camera at each stop. A knob and a small display on the front run it, and it has its own controller board.",
+    "questions": [
+      {
+        "id": "Q1",
+        "topic": "mechanical_process",
+        "question": "3D printed or CNC machined?",
+        "why": "Sets the cost, the strength and the lead time",
+        "recommended": "fdm: the loads are light and the parts are large and hollow",
+        "answer": "fdm",
+        "answered_by": "assumption"
+      },
+      {
+        "id": "Q2",
+        "topic": "electronics_mode",
+        "question": "Off-the-shelf modules or a custom PCB?",
+        "why": "Sets the size, the cost and the soldering",
+        "recommended": "custom_pcb: the showcase needs a board designed from the ground up",
+        "answer": "custom PCB ('take any example and design it mech and pcb components from the ground up')",
+        "answered_by": "user"
+      },
+      {
+        "id": "Q3",
+        "topic": "load",
+        "question": "How heavy and how large is what you photograph?",
+        "why": "Sizes the platter, the spindle and its bearings",
+        "recommended": "Up to 3 kg on a 190 mm platter: shoes, bottles, small appliances",
+        "answer": "Up to 3 kg, within 60 mm of the centre",
+        "answered_by": "assumption"
+      },
+      {
+        "id": "Q4",
+        "topic": "camera",
+        "question": "Should it fire a camera at each stop?",
+        "why": "Adds an isolated output, a socket and a mode to the firmware",
+        "recommended": "Yes: most cameras take a wired remote, so a full turn of photos needs nobody there",
+        "answer": "Yes, through the camera's wired remote",
+        "answered_by": "assumption"
+      },
+      {
+        "id": "Q5",
+        "topic": "power",
+        "question": "Mains adapter or battery?",
+        "why": "Sets the supply rails and the size",
+        "recommended": "A 12 V, 2 A adapter: it stays on a desk and runs for hours",
+        "answer": "12 V, 2 A adapter",
+        "answered_by": "assumption"
+      }
+    ]
+  },
+  "architecture": {
+    "blocks": [
+      {
+        "id": "mcu",
+        "function": "Speed ramp, step counting, knob, display and camera timing",
+        "choice": "ESP32-S3-WROOM-1 module on the board",
+        "covers": [
+          "F2",
+          "F4",
+          "F6"
+        ],
+        "size_mm": [
+          26,
+          18,
+          4
+        ]
+      },
+      {
+        "id": "driver",
+        "function": "Steps the motor quietly in small steps",
+        "choice": "TMC2209 stepper driver on the board",
+        "covers": [
+          "F1",
+          "F5"
+        ],
+        "size_mm": [
+          20,
+          15,
+          2
+        ]
+      },
+      {
+        "id": "motor",
+        "function": "Turns the platter through a 3:1 toothed belt",
+        "choice": "NEMA 17 stepper, 40 mm long, 1.7 A, 0.4 N·m, run at 0.35 A",
+        "covers": [
+          "F1",
+          "F5"
+        ],
+        "size_mm": [
+          42,
+          42,
+          64
+        ]
+      },
+      {
+        "id": "power",
+        "function": "Guards the 12 V input and makes 3.3 V",
+        "choice": "Fuse, reverse-polarity MOSFET, TVS diode and a TPS54202 buck converter on the board",
+        "covers": [
+          "F1"
+        ],
+        "size_mm": [
+          35,
+          20,
+          11
+        ]
+      },
+      {
+        "id": "ui",
+        "function": "Shows the mode, takes the user's choice",
+        "choice": "0.96 in OLED and a rotary encoder with a push switch",
+        "covers": [
+          "F2"
+        ],
+        "size_mm": [
+          60,
+          28,
+          25
+        ]
+      },
+      {
+        "id": "camera",
+        "function": "Closes the camera's focus and shutter contacts, isolated from the turntable",
+        "choice": "Two optocouplers and a 3.5 mm socket on the board",
+        "covers": [
+          "F4"
+        ],
+        "size_mm": [
+          20,
+          14,
+          7
+        ]
+      },
+      {
+        "id": "usb",
+        "function": "Loads the firmware",
+        "choice": "USB-C socket on the board, wired to the ESP32-S3's own USB",
+        "covers": [
+          "F6"
+        ],
+        "size_mm": [
+          9,
+          9,
+          4
+        ]
+      },
+      {
+        "id": "structure",
+        "function": "Base, platter and spindle",
+        "choice": "Printed shell, with the spindle on two ball bearings",
+        "covers": [
+          "F1",
+          "F3"
+        ]
+      }
+    ],
+    "links": [
+      {
+        "from": "power",
+        "to": "driver",
+        "signal": "12 V"
+      },
+      {
+        "from": "power",
+        "to": "mcu",
+        "signal": "3.3 V"
+      },
+      {
+        "from": "mcu",
+        "to": "driver",
+        "signal": "step, direction"
+      },
+      {
+        "from": "driver",
+        "to": "motor",
+        "signal": "2 coils"
+      },
+      {
+        "from": "ui",
+        "to": "mcu",
+        "signal": "I2C, knob"
+      },
+      {
+        "from": "mcu",
+        "to": "camera",
+        "signal": "focus, shutter"
+      },
+      {
+        "from": "usb",
+        "to": "mcu",
+        "signal": "USB"
+      }
+    ],
+    "power_budget": [
+      {
+        "rail": "12V",
+        "source": "12 V 2 A adapter",
+        "capacity_mA": 2000,
+        "loads_mA": {
+          "driver": {
+            "peak": 100,
+            "avg": 50
+          },
+          "3V3": {
+            "peak": 200,
+            "avg": 50
+          }
+        },
+        "margin_pct": 567
+      },
+      {
+        "rail": "3V3",
+        "source": "TPS54202 buck converter on the board",
+        "capacity_mA": 2000,
+        "loads_mA": {
+          "mcu": {
+            "peak": 500,
+            "avg": 110
+          },
+          "driver_logic": {
+            "peak": 10,
+            "avg": 5
+          },
+          "oled": {
+            "peak": 25,
+            "avg": 12
+          },
+          "camera": {
+            "peak": 10,
+            "avg": 1
+          },
+          "leds": {
+            "peak": 4,
+            "avg": 4
+          }
+        },
+        "margin_pct": 264
+      }
+    ],
+    "cost_inr": {
+      "low": 14500,
+      "high": 20000
+    },
+    "build": {
+      "time_min": 240,
+      "skill": "intermediate",
+      "soldering": "through_hole"
+    },
+    "alternatives": [
+      {
+        "workflow": {
+          "mechanical_process": "fdm",
+          "electronics_mode": "modules"
+        },
+        "cost_inr": {
+          "low": 5000,
+          "high": 6500
+        },
+        "why": "A third of the cost for one unit, and quicker to get, but with a dev board, a driver module, a converter module and about 25 wires. A board of its own is what this showcase is for"
+      }
+    ]
+  },
+  "interfaces": {
+    "mcu": {
+      "ref": "U1"
+    },
+    "enclosure_mm": {
+      "x": 200,
+      "y": 200,
+      "z": 87.5
+    },
+    "board_outline_mm": {
+      "shape": "rect",
+      "w": 90,
+      "h": 50,
+      "thickness": 1.6
+    },
+    "mounting_holes": [
+      {
+        "x": 3.5,
+        "y": 3.5,
+        "d": 3.2
+      },
+      {
+        "x": 86.5,
+        "y": 3.5,
+        "d": 3.2
+      },
+      {
+        "x": 3.5,
+        "y": 46.5,
+        "d": 3.2
+      },
+      {
+        "x": 86.5,
+        "y": 46.5,
+        "d": 3.2
+      }
+    ],
+    "connectors": [
+      {
+        "ref": "J1",
+        "type": "DC jack 5.5 x 2.1 mm",
+        "edge": "top",
+        "pos_mm": 16
+      },
+      {
+        "ref": "J2",
+        "type": "USB-C",
+        "edge": "top",
+        "pos_mm": 36
+      },
+      {
+        "ref": "J3",
+        "type": "3.5 mm camera remote socket",
+        "edge": "top",
+        "pos_mm": 54
+      }
+    ],
+    "keepouts": [
+      {
+        "name": "antenna",
+        "x": 83,
+        "y": 12,
+        "w": 7,
+        "h": 26,
+        "why": "No copper, parts or screws by the ESP32's antenna"
+      }
+    ],
+    "pin_map": {
+      "STEP": {
+        "pin": "GPIO4",
+        "dir": "out"
+      },
+      "DIR": {
+        "pin": "GPIO5",
+        "dir": "out"
+      },
+      "DRV_EN": {
+        "pin": "GPIO6",
+        "dir": "out"
+      },
+      "DRV_TX": {
+        "pin": "GPIO17",
+        "dir": "out"
+      },
+      "DRV_RX": {
+        "pin": "GPIO18",
+        "dir": "in"
+      },
+      "DRV_DIAG": {
+        "pin": "GPIO7",
+        "dir": "in"
+      },
+      "ENC_A": {
+        "pin": "GPIO10",
+        "dir": "in"
+      },
+      "ENC_B": {
+        "pin": "GPIO11",
+        "dir": "in"
+      },
+      "ENC_SW": {
+        "pin": "GPIO12",
+        "dir": "in"
+      },
+      "I2C_SDA": {
+        "pin": "GPIO8",
+        "dir": "io"
+      },
+      "I2C_SCL": {
+        "pin": "GPIO9",
+        "dir": "out"
+      },
+      "CAM_FOCUS": {
+        "pin": "GPIO13",
+        "dir": "out"
+      },
+      "CAM_SHUTTER": {
+        "pin": "GPIO14",
+        "dir": "out"
+      },
+      "LED_STATUS": {
+        "pin": "GPIO21",
+        "dir": "out"
+      },
+      "USB_DN": {
+        "pin": "GPIO19",
+        "dir": "io"
+      },
+      "USB_DP": {
+        "pin": "GPIO20",
+        "dir": "io"
+      },
+      "BOOT": {
+        "pin": "GPIO0",
+        "dir": "in"
+      }
+    },
+    "pin_notes": {
+      "BOOT": "GPIO0 is a boot pin on purpose: a pull-up holds it high, and the BOOT button pulls it low to load firmware",
+      "USB_DN": "The ESP32-S3's own USB port",
+      "USB_DP": "The ESP32-S3's own USB port"
+    }
+  },
+  "proofs": {
+    "2": [
+      {
+        "id": "P-ELEC-1",
+        "claim": "The rail's source can give 6.67 times what every load on it draws at once",
+        "decision": "architecture.power_budget#12V",
+        "discipline": "electrical",
+        "method": "hand_calc",
+        "kind": "power_rail",
+        "basis": "Every load's datasheet peak at once, against what the source can give (ELEC-2)",
+        "inputs": {
+          "capacity_mA": 2000.0,
+          "loads_peak_mA": {
+            "driver": 100.0,
+            "3V3": 200.0
+          }
+        },
+        "result": {
+          "total_peak_mA": 300.0
+        },
+        "limit": {
+          "total_peak_max_mA": 2000.0,
+          "source": "ELEC-2"
+        },
+        "margin": 6.666,
+        "required_margin": 1.3
+      },
+      {
+        "id": "P-ELEC-2",
+        "claim": "The rail's source can give 3.64 times what every load on it draws at once",
+        "decision": "architecture.power_budget#3V3",
+        "discipline": "electrical",
+        "method": "hand_calc",
+        "kind": "power_rail",
+        "basis": "Every load's datasheet peak at once, against what the source can give; a switching converter draws Vout Iout / (efficiency Vin) (ELEC-2)",
+        "inputs": {
+          "capacity_mA": 2000.0,
+          "loads_peak_mA": {
+            "mcu": 500.0,
+            "driver_logic": 10.0,
+            "oled": 25.0,
+            "camera": 10.0,
+            "leds": 4.0
+          }
+        },
+        "result": {
+          "total_peak_mA": 549.0
+        },
+        "limit": {
+          "total_peak_max_mA": 2000.0,
+          "source": "ELEC-2"
+        },
+        "margin": 3.642,
+        "required_margin": 1.3
+      }
+    ],
+    "4a": [
+      {
+        "id": "P-ELEC-3",
+        "claim": "On a 45 °C day the chip runs at 64 °C, 36 °C under its limit",
+        "decision": "electronics.regulators#U3",
+        "discipline": "thermal",
+        "method": "hand_calc",
+        "kind": "junction_temp",
+        "basis": "Tj = Ta + heat x theta_JA, with the datasheet's theta_JA (PROOF-2)",
+        "inputs": {
+          "theta_ja_C_W": 118.6,
+          "heat_W": 0.15753913043478251,
+          "vout_V": 3.3,
+          "load_A": 0.549,
+          "efficiency": 0.92,
+          "ambient_C": 45.0,
+          "tj_max_C": 125.0
+        },
+        "result": {
+          "junction_C": 63.68
+        },
+        "limit": {
+          "junction_max_C": 100.0,
+          "source": "PROOF-2"
+        },
+        "margin": 2.943,
+        "required_margin": 1.0,
+        "test": "Run the motor and the display for 20 minutes with the case shut: U3's top stays under 75 °C"
+      }
+    ],
+    "4b": [
+      {
+        "id": "P-MECH-1",
+        "claim": "The most loaded screw holds 135.8 times its pull of 8.04 N",
+        "decision": "mechanical.joints#motor_mount",
+        "discipline": "mechanical",
+        "method": "hand_calc",
+        "kind": "fastener",
+        "basis": "Prying about the far edge, F a y_max / sum(y^2) (Shigley, bolt groups); the smaller of proof stress x stress area (ISO 898-1, ISO 3506) and pull-out P = pi d tau L / 3 (NASA RP-1228) (FAST-18)",
+        "inputs": {
+          "pull_N": 0.0,
+          "pry_N": 30.0,
+          "arm_mm": 20.0,
+          "rows_mm": [
+            5.5,
+            36.5
+          ],
+          "per_row": 2,
+          "size": "M3",
+          "into": "tapped",
+          "into_material": "die-cast aluminium",
+          "thread_mm": 4.5,
+          "grade": "A2-70",
+          "layer_MPa": 17.0
+        },
+        "result": {
+          "holds_N": 1091.0
+        },
+        "limit": {
+          "holds_min_N": 8.037,
+          "source": "FAST-18"
+        },
+        "margin": 135.767,
+        "required_margin": 2.0,
+        "test": "Pull the belt tight and turn the platter by hand: the motor doesn't move"
+      },
+      {
+        "id": "P-MECH-2",
+        "claim": "The most loaded screw holds 5.8 times its pull of 48.1 N",
+        "decision": "mechanical.joints#platter",
+        "discipline": "mechanical",
+        "method": "hand_calc",
+        "kind": "brittle",
+        "basis": "Prying about the far edge, F a y_max / sum(y^2) (Shigley, bolt groups); pull-out P = pi d tau L / 3 (NASA RP-1228) (FAST-18)",
+        "inputs": {
+          "pull_N": 0.0,
+          "pry_N": 79.4,
+          "arm_mm": 53.0,
+          "rows_mm": [
+            11.0,
+            40.8
+          ],
+          "per_row": 2,
+          "size": "M3",
+          "into": "heat_set_insert",
+          "grade": "A2-70",
+          "layer_MPa": 17.0
+        },
+        "result": {
+          "holds_N": 280.1
+        },
+        "limit": {
+          "holds_min_N": 48.08,
+          "source": "FAST-18"
+        },
+        "margin": 5.825,
+        "required_margin": 3.0,
+        "test": "Hang 5 kg from the rim for a minute: no gap opens under the platter"
+      },
+      {
+        "id": "P-MECH-3",
+        "claim": "The most loaded screw holds 10.1 times its pull of 27.7 N",
+        "decision": "mechanical.joints#retainer",
+        "discipline": "mechanical",
+        "method": "hand_calc",
+        "kind": "brittle",
+        "basis": "Prying about the far edge, F a y_max / sum(y^2) (Shigley, bolt groups); pull-out P = pi d tau L / 3 (NASA RP-1228) (FAST-18)",
+        "inputs": {
+          "pull_N": 83.0,
+          "pry_N": 0.0,
+          "arm_mm": 0.0,
+          "rows_mm": [
+            3.0
+          ],
+          "per_row": 3,
+          "size": "M3",
+          "into": "heat_set_insert",
+          "grade": "A2-70",
+          "layer_MPa": 17.0
+        },
+        "result": {
+          "holds_N": 280.1
+        },
+        "limit": {
+          "holds_min_N": 27.67,
+          "source": "FAST-18"
+        },
+        "margin": 10.122,
+        "required_margin": 3.0,
+        "test": "Lift the turntable by its platter with 5 kg strapped to the base"
+      },
+      {
+        "id": "P-MECH-4",
+        "claim": "The most loaded screw holds 10.1 times its pull of 27.7 N",
+        "decision": "mechanical.joints#endcap",
+        "discipline": "mechanical",
+        "method": "hand_calc",
+        "kind": "brittle",
+        "basis": "Prying about the far edge, F a y_max / sum(y^2) (Shigley, bolt groups); pull-out P = pi d tau L / 3 (NASA RP-1228) (FAST-18)",
+        "inputs": {
+          "pull_N": 83.0,
+          "pry_N": 0.0,
+          "arm_mm": 0.0,
+          "rows_mm": [
+            3.0
+          ],
+          "per_row": 3,
+          "size": "M3",
+          "into": "heat_set_insert",
+          "grade": "A2-70",
+          "layer_MPa": 17.0
+        },
+        "result": {
+          "holds_N": 280.1
+        },
+        "limit": {
+          "holds_min_N": 27.67,
+          "source": "FAST-18"
+        },
+        "margin": 10.122,
+        "required_margin": 3.0,
+        "test": "The same lift: the platter doesn't rise off its bearing"
+      },
+      {
+        "id": "P-MECH-5",
+        "claim": "The ribs stand 18 mm tall, and 20 mm is allowed",
+        "decision": "mechanical.parts#base",
+        "discipline": "mechanical",
+        "method": "hand_calc",
+        "kind": "requirement",
+        "basis": "Elastic beam theory (Roark's Formulas for Stress and Strain) (STR-5)",
+        "inputs": {
+          "case": "supported_middle",
+          "load_N": 109.0,
+          "length_mm": 194.0,
+          "material": "PETG",
+          "width_mm": 60.0,
+          "depth_mm": 4.0,
+          "inner_mm": 0.0,
+          "ribs": 2,
+          "rib_thickness_mm": 2.8,
+          "rib_height_mm": 18.0
+        },
+        "result": {
+          "rib_height_mm": 18.0
+        },
+        "limit": {
+          "rib_height_max_mm": 20.0,
+          "source": "STR-5"
+        },
+        "margin": 1.111,
+        "required_margin": 1.0,
+        "test": "Stand 8 kg on the platter's centre: the top sinks under 1 mm and comes back"
+      },
+      {
+        "id": "P-MECH-6",
+        "claim": "The ribs are 2.8 mm thick, enough to print solid",
+        "decision": "mechanical.parts#base",
+        "discipline": "mechanical",
+        "method": "hand_calc",
+        "kind": "requirement",
+        "basis": "Elastic beam theory (Roark's Formulas for Stress and Strain) (STR-5)",
+        "inputs": {
+          "case": "supported_middle",
+          "load_N": 109.0,
+          "length_mm": 194.0,
+          "material": "PETG",
+          "width_mm": 60.0,
+          "depth_mm": 4.0,
+          "inner_mm": 0.0,
+          "ribs": 2,
+          "rib_thickness_mm": 2.8,
+          "rib_height_mm": 18.0
+        },
+        "result": {
+          "rib_thickness_mm": 2.8
+        },
+        "limit": {
+          "rib_thickness_min_mm": 1.2,
+          "source": "STR-5"
+        },
+        "margin": 2.333,
+        "required_margin": 1.0,
+        "test": "Stand 8 kg on the platter's centre: the top sinks under 1 mm and comes back"
+      },
+      {
+        "id": "P-MECH-7",
+        "claim": "The ribs leave 27.2 mm between them, and 8 mm is needed",
+        "decision": "mechanical.parts#base",
+        "discipline": "mechanical",
+        "method": "hand_calc",
+        "kind": "requirement",
+        "basis": "Elastic beam theory (Roark's Formulas for Stress and Strain) (STR-5)",
+        "inputs": {
+          "case": "supported_middle",
+          "load_N": 109.0,
+          "length_mm": 194.0,
+          "material": "PETG",
+          "width_mm": 60.0,
+          "depth_mm": 4.0,
+          "inner_mm": 0.0,
+          "ribs": 2,
+          "rib_thickness_mm": 2.8,
+          "rib_height_mm": 18.0
+        },
+        "result": {
+          "rib_gap_mm": 27.2
+        },
+        "limit": {
+          "rib_gap_min_mm": 8.0,
+          "source": "STR-5"
+        },
+        "margin": 3.4,
+        "required_margin": 1.0,
+        "test": "Stand 8 kg on the platter's centre: the top sinks under 1 mm and comes back"
+      },
+      {
+        "id": "P-MECH-8",
+        "claim": "It sags 0.95 mm under 109 N, and 0.97 mm is allowed",
+        "decision": "mechanical.parts#base",
+        "discipline": "mechanical",
+        "method": "hand_calc",
+        "kind": "deflection",
+        "basis": "Elastic beam theory (Roark's Formulas for Stress and Strain) (STR-3)",
+        "inputs": {
+          "case": "supported_middle",
+          "load_N": 109.0,
+          "length_mm": 194.0,
+          "material": "PETG",
+          "width_mm": 60.0,
+          "depth_mm": 4.0,
+          "inner_mm": 0.0,
+          "ribs": 2,
+          "rib_thickness_mm": 2.8,
+          "rib_height_mm": 18.0
+        },
+        "result": {
+          "sag_mm": 0.9504
+        },
+        "limit": {
+          "sag_max_mm": 0.97,
+          "source": "STR-3"
+        },
+        "margin": 1.02,
+        "required_margin": 1.0,
+        "test": "Stand 8 kg on the platter's centre: the top sinks under 1 mm and comes back"
+      },
+      {
+        "id": "P-MECH-9",
+        "claim": "It holds 6.2 times 109 N before it bends or breaks for good",
+        "decision": "mechanical.parts#base",
+        "discipline": "mechanical",
+        "method": "hand_calc",
+        "kind": "brittle",
+        "basis": "Elastic beam theory (Roark's Formulas for Stress and Strain) (STR-2)",
+        "inputs": {
+          "case": "supported_middle",
+          "load_N": 109.0,
+          "length_mm": 194.0,
+          "material": "PETG",
+          "width_mm": 60.0,
+          "depth_mm": 4.0,
+          "inner_mm": 0.0,
+          "ribs": 2,
+          "rib_thickness_mm": 2.8,
+          "rib_height_mm": 18.0
+        },
+        "result": {
+          "holds_MPa": 47.0
+        },
+        "limit": {
+          "holds_min_MPa": 7.612,
+          "source": "STR-2"
+        },
+        "margin": 6.174,
+        "required_margin": 3.0,
+        "test": "Stand 8 kg on the platter's centre: the top sinks under 1 mm and comes back"
+      },
+      {
+        "id": "P-MECH-10",
+        "claim": "The ribs stand 12.5 mm tall, and 25 mm is allowed",
+        "decision": "mechanical.parts#platter",
+        "discipline": "mechanical",
+        "method": "hand_calc",
+        "kind": "requirement",
+        "basis": "Elastic beam theory (Roark's Formulas for Stress and Strain) (STR-5)",
+        "inputs": {
+          "case": "arm_tip",
+          "load_N": 65.0,
+          "length_mm": 70.0,
+          "material": "PLA",
+          "width_mm": 60.0,
+          "depth_mm": 5.0,
+          "inner_mm": 0.0,
+          "ribs": 3,
+          "rib_thickness_mm": 3.5,
+          "rib_height_mm": 12.5
+        },
+        "result": {
+          "rib_height_mm": 12.5
+        },
+        "limit": {
+          "rib_height_max_mm": 25.0,
+          "source": "STR-5"
+        },
+        "margin": 2.0,
+        "required_margin": 1.0,
+        "test": "Hang 5 kg from the rim: it drops under 1 mm and comes back"
+      },
+      {
+        "id": "P-MECH-11",
+        "claim": "The ribs are 3.5 mm thick, enough to print solid",
+        "decision": "mechanical.parts#platter",
+        "discipline": "mechanical",
+        "method": "hand_calc",
+        "kind": "requirement",
+        "basis": "Elastic beam theory (Roark's Formulas for Stress and Strain) (STR-5)",
+        "inputs": {
+          "case": "arm_tip",
+          "load_N": 65.0,
+          "length_mm": 70.0,
+          "material": "PLA",
+          "width_mm": 60.0,
+          "depth_mm": 5.0,
+          "inner_mm": 0.0,
+          "ribs": 3,
+          "rib_thickness_mm": 3.5,
+          "rib_height_mm": 12.5
+        },
+        "result": {
+          "rib_thickness_mm": 3.5
+        },
+        "limit": {
+          "rib_thickness_min_mm": 1.2,
+          "source": "STR-5"
+        },
+        "margin": 2.916,
+        "required_margin": 1.0,
+        "test": "Hang 5 kg from the rim: it drops under 1 mm and comes back"
+      },
+      {
+        "id": "P-MECH-12",
+        "claim": "The ribs leave 16.5 mm between them, and 10 mm is needed",
+        "decision": "mechanical.parts#platter",
+        "discipline": "mechanical",
+        "method": "hand_calc",
+        "kind": "requirement",
+        "basis": "Elastic beam theory (Roark's Formulas for Stress and Strain) (STR-5)",
+        "inputs": {
+          "case": "arm_tip",
+          "load_N": 65.0,
+          "length_mm": 70.0,
+          "material": "PLA",
+          "width_mm": 60.0,
+          "depth_mm": 5.0,
+          "inner_mm": 0.0,
+          "ribs": 3,
+          "rib_thickness_mm": 3.5,
+          "rib_height_mm": 12.5
+        },
+        "result": {
+          "rib_gap_mm": 16.5
+        },
+        "limit": {
+          "rib_gap_min_mm": 10.0,
+          "source": "STR-5"
+        },
+        "margin": 1.65,
+        "required_margin": 1.0,
+        "test": "Hang 5 kg from the rim: it drops under 1 mm and comes back"
+      },
+      {
+        "id": "P-MECH-13",
+        "claim": "It sags 0.35 mm under 65 N, and 0.35 mm is allowed",
+        "decision": "mechanical.parts#platter",
+        "discipline": "mechanical",
+        "method": "hand_calc",
+        "kind": "deflection",
+        "basis": "Elastic beam theory (Roark's Formulas for Stress and Strain) (STR-3)",
+        "inputs": {
+          "case": "arm_tip",
+          "load_N": 65.0,
+          "length_mm": 70.0,
+          "material": "PLA",
+          "width_mm": 60.0,
+          "depth_mm": 5.0,
+          "inner_mm": 0.0,
+          "ribs": 3,
+          "rib_thickness_mm": 3.5,
+          "rib_height_mm": 12.5
+        },
+        "result": {
+          "sag_mm": 0.3465
+        },
+        "limit": {
+          "sag_max_mm": 0.35,
+          "source": "STR-3"
+        },
+        "margin": 1.01,
+        "required_margin": 1.0,
+        "test": "Hang 5 kg from the rim: it drops under 1 mm and comes back"
+      },
+      {
+        "id": "P-MECH-14",
+        "claim": "It holds 8.5 times 65 N before it bends or breaks for good",
+        "decision": "mechanical.parts#platter",
+        "discipline": "mechanical",
+        "method": "hand_calc",
+        "kind": "brittle",
+        "basis": "Elastic beam theory (Roark's Formulas for Stress and Strain) (STR-2)",
+        "inputs": {
+          "case": "arm_tip",
+          "load_N": 65.0,
+          "length_mm": 70.0,
+          "material": "PLA",
+          "width_mm": 60.0,
+          "depth_mm": 5.0,
+          "inner_mm": 0.0,
+          "ribs": 3,
+          "rib_thickness_mm": 3.5,
+          "rib_height_mm": 12.5
+        },
+        "result": {
+          "holds_MPa": 51.0
+        },
+        "limit": {
+          "holds_min_MPa": 6.02,
+          "source": "STR-2"
+        },
+        "margin": 8.471,
+        "required_margin": 3.0,
+        "test": "Hang 5 kg from the rim: it drops under 1 mm and comes back"
+      },
+      {
+        "id": "P-MECH-15",
+        "claim": "The 25 mm shaft holds 5.5 times its stall load before it bends for good",
+        "decision": "mechanical.parts#spindle",
+        "discipline": "mechanical",
+        "method": "hand_calc",
+        "kind": "brittle",
+        "basis": "Distortion-energy shaft equation with first-estimate stress concentrations (Shigley) (DRV-1)",
+        "inputs": {
+          "moment_Nmm": 6520.0,
+          "torque_Nmm": 0.0,
+          "yield_MPa": 23.5,
+          "material": "PETG",
+          "feature": "plain",
+          "margin": 2.0,
+          "diameter_mm": 25.0
+        },
+        "result": {
+          "strength_factor": 5.529
+        },
+        "limit": {
+          "strength_factor_min": 1.0,
+          "source": "DRV-1"
+        },
+        "margin": 5.528,
+        "required_margin": 3.0,
+        "test": "After that load the platter still runs true within 0.5 mm at the rim"
+      },
+      {
+        "id": "P-MECH-16",
+        "claim": "It sags 0.028 mm under 28 N, and 0.1 mm is allowed",
+        "decision": "mechanical.parts#retainer",
+        "discipline": "mechanical",
+        "method": "hand_calc",
+        "kind": "deflection",
+        "basis": "Elastic beam theory (Roark's Formulas for Stress and Strain) (STR-3)",
+        "inputs": {
+          "case": "arm_tip",
+          "load_N": 28.0,
+          "length_mm": 7.8,
+          "material": "PETG",
+          "width_mm": 20.0,
+          "depth_mm": 4.0,
+          "inner_mm": 0.0,
+          "sag_mm": 0.1
+        },
+        "result": {
+          "sag_mm": 0.02768
+        },
+        "limit": {
+          "sag_max_mm": 0.1,
+          "source": "STR-3"
+        },
+        "margin": 3.612,
+        "required_margin": 1.0,
+        "test": "No crack after the lift above"
+      },
+      {
+        "id": "P-MECH-17",
+        "claim": "It holds 11.5 times 28 N before it bends or breaks for good",
+        "decision": "mechanical.parts#retainer",
+        "discipline": "mechanical",
+        "method": "hand_calc",
+        "kind": "brittle",
+        "basis": "Elastic beam theory (Roark's Formulas for Stress and Strain) (STR-2)",
+        "inputs": {
+          "case": "arm_tip",
+          "load_N": 28.0,
+          "length_mm": 7.8,
+          "material": "PETG",
+          "width_mm": 20.0,
+          "depth_mm": 4.0,
+          "inner_mm": 0.0,
+          "sag_mm": 0.1
+        },
+        "result": {
+          "holds_MPa": 47.0
+        },
+        "limit": {
+          "holds_min_MPa": 4.095,
+          "source": "STR-2"
+        },
+        "margin": 11.477,
+        "required_margin": 3.0,
+        "test": "No crack after the lift above"
+      },
+      {
+        "id": "P-MECH-18",
+        "claim": "It sags 0.051 mm under 28 N, and 0.1 mm is allowed",
+        "decision": "mechanical.parts#endcap",
+        "discipline": "mechanical",
+        "method": "hand_calc",
+        "kind": "deflection",
+        "basis": "Elastic beam theory (Roark's Formulas for Stress and Strain) (STR-3)",
+        "inputs": {
+          "case": "arm_tip",
+          "load_N": 28.0,
+          "length_mm": 8.5,
+          "material": "PETG",
+          "width_mm": 14.0,
+          "depth_mm": 4.0,
+          "inner_mm": 0.0,
+          "sag_mm": 0.1
+        },
+        "result": {
+          "sag_mm": 0.05118
+        },
+        "limit": {
+          "sag_max_mm": 0.1,
+          "source": "STR-3"
+        },
+        "margin": 1.953,
+        "required_margin": 1.0,
+        "test": "No crack after the lift above"
+      },
+      {
+        "id": "P-MECH-19",
+        "claim": "It holds 7.4 times 28 N before it bends or breaks for good",
+        "decision": "mechanical.parts#endcap",
+        "discipline": "mechanical",
+        "method": "hand_calc",
+        "kind": "brittle",
+        "basis": "Elastic beam theory (Roark's Formulas for Stress and Strain) (STR-2)",
+        "inputs": {
+          "case": "arm_tip",
+          "load_N": 28.0,
+          "length_mm": 8.5,
+          "material": "PETG",
+          "width_mm": 14.0,
+          "depth_mm": 4.0,
+          "inner_mm": 0.0,
+          "sag_mm": 0.1
+        },
+        "result": {
+          "holds_MPa": 47.0
+        },
+        "limit": {
+          "holds_min_MPa": 6.375,
+          "source": "STR-2"
+        },
+        "margin": 7.372,
+        "required_margin": 3.0,
+        "test": "No crack after the lift above"
+      },
+      {
+        "id": "P-MECH-20",
+        "claim": "The driver holds each coil to 0.488 A, and the motor is rated for 1.7 A",
+        "decision": "architecture.blocks#motor",
+        "discipline": "electrical",
+        "method": "hand_calc",
+        "kind": "requirement",
+        "basis": "Supply power = limit^2 x (coil + driver resistance) + torque x speed. ST AN4144, equation 6, for the speed the supply can keep up with (LOAD-13)",
+        "inputs": {
+          "limit_A": 0.488,
+          "supply_V": 11.4,
+          "coil_ohm": 1.65,
+          "coil_mH": 3.36,
+          "rated_A": 1.7,
+          "holding_Nm": 0.4,
+          "load_Nm": 0.03,
+          "rpm": 15.0,
+          "driver_A": 2.0,
+          "driver_ohm": 0.84,
+          "steps": 200
+        },
+        "result": {
+          "limit_A": 0.488
+        },
+        "limit": {
+          "limit_max_A": 1.7,
+          "source": "LOAD-13"
+        },
+        "margin": 3.483,
+        "required_margin": 1.0,
+        "test": "With 3 kg on the platter at 5 rpm, a finger on the rim slows nothing"
+      },
+      {
+        "id": "P-MECH-21",
+        "claim": "The driver carries 4.1 times its current limit",
+        "decision": "architecture.blocks#motor",
+        "discipline": "electrical",
+        "method": "hand_calc",
+        "kind": "current",
+        "basis": "Supply power = limit^2 x (coil + driver resistance) + torque x speed. ST AN4144, equation 6, for the speed the supply can keep up with (LOAD-13)",
+        "inputs": {
+          "limit_A": 0.488,
+          "supply_V": 11.4,
+          "coil_ohm": 1.65,
+          "coil_mH": 3.36,
+          "rated_A": 1.7,
+          "holding_Nm": 0.4,
+          "load_Nm": 0.03,
+          "rpm": 15.0,
+          "driver_A": 2.0,
+          "driver_ohm": 0.84,
+          "steps": 200
+        },
+        "result": {
+          "driver_A": 2.0
+        },
+        "limit": {
+          "driver_min_A": 0.488,
+          "source": "LOAD-13"
+        },
+        "margin": 4.098,
+        "required_margin": 1.43,
+        "test": "With 3 kg on the platter at 5 rpm, a finger on the rim slows nothing"
+      },
+      {
+        "id": "P-MECH-22",
+        "claim": "The motor has 2.0 times the torque its load needs at 15 rpm",
+        "decision": "architecture.blocks#motor",
+        "discipline": "electrical",
+        "method": "hand_calc",
+        "kind": "requirement",
+        "basis": "Supply power = limit^2 x (coil + driver resistance) + torque x speed. ST AN4144, equation 6, for the speed the supply can keep up with (DRV-12)",
+        "inputs": {
+          "limit_A": 0.488,
+          "supply_V": 11.4,
+          "coil_ohm": 1.65,
+          "coil_mH": 3.36,
+          "rated_A": 1.7,
+          "holding_Nm": 0.4,
+          "load_Nm": 0.03,
+          "rpm": 15.0,
+          "driver_A": 2.0,
+          "driver_ohm": 0.84,
+          "steps": 200
+        },
+        "result": {
+          "torque_Nm": 0.06089
+        },
+        "limit": {
+          "torque_min_Nm": 0.03,
+          "source": "DRV-12"
+        },
+        "margin": 2.029,
+        "required_margin": 2.0,
+        "test": "With 3 kg on the platter at 5 rpm, a finger on the rim slows nothing"
+      },
+      {
+        "id": "P-MECH-23",
+        "claim": "8.6 teeth of the belt hold the small pulley at once, and six are enough",
+        "decision": "architecture.blocks#motor",
+        "discipline": "mechanical",
+        "method": "hand_calc",
+        "kind": "requirement",
+        "basis": "Pulley geometry; six teeth engaged is the belt makers' rule (DRV-8)",
+        "inputs": {
+          "small_teeth": 20,
+          "big_teeth": 60,
+          "centre_mm": 58.65,
+          "torque_Nm": 0.0873,
+          "pitch_mm": 2.0,
+          "shaft_limit_N": 28.0
+        },
+        "result": {
+          "teeth_engaged": 8.607
+        },
+        "limit": {
+          "teeth_engaged_min": 6.0,
+          "source": "DRV-8"
+        },
+        "margin": 1.434,
+        "required_margin": 1.0,
+        "test": "Hold the platter still while it runs: the motor stalls quietly, and the belt neither jumps nor moves the motor"
+      },
+      {
+        "id": "P-MECH-24",
+        "claim": "The belt stage's ratio of 3 is within what one stage can do",
+        "decision": "architecture.blocks#motor",
+        "discipline": "mechanical",
+        "method": "hand_calc",
+        "kind": "requirement",
+        "basis": "Pulley geometry; six teeth engaged is the belt makers' rule (DRV-11)",
+        "inputs": {
+          "small_teeth": 20,
+          "big_teeth": 60,
+          "centre_mm": 58.65,
+          "torque_Nm": 0.0873,
+          "pitch_mm": 2.0,
+          "shaft_limit_N": 28.0
+        },
+        "result": {
+          "stage_ratio": 3.0
+        },
+        "limit": {
+          "stage_ratio_max": 4.0,
+          "source": "DRV-11"
+        },
+        "margin": 1.333,
+        "required_margin": 1.0,
+        "test": "Hold the platter still while it runs: the motor stalls quietly, and the belt neither jumps nor moves the motor"
+      },
+      {
+        "id": "P-MECH-25",
+        "claim": "The motor's shaft takes 2.0 times the belt's pull of 13.7 N",
+        "decision": "architecture.blocks#motor",
+        "discipline": "mechanical",
+        "method": "hand_calc",
+        "kind": "requirement",
+        "basis": "Pulley geometry; six teeth engaged is the belt makers' rule (DRV-3)",
+        "inputs": {
+          "small_teeth": 20,
+          "big_teeth": 60,
+          "centre_mm": 58.65,
+          "torque_Nm": 0.0873,
+          "pitch_mm": 2.0,
+          "shaft_limit_N": 28.0
+        },
+        "result": {
+          "shaft_takes_N": 28.0
+        },
+        "limit": {
+          "shaft_takes_min_N": 13.71,
+          "source": "DRV-3"
+        },
+        "margin": 2.041,
+        "required_margin": 2.0,
+        "test": "Hold the platter still while it runs: the motor stalls quietly, and the belt neither jumps nor moves the motor"
+      },
+      {
+        "id": "P-MECH-26",
+        "claim": "The platter's rim can drop 2.2 mm at worst, and there's 3 mm under it",
+        "decision": "mechanical.parts#platter",
+        "discipline": "mechanical",
+        "method": "hand_calc",
+        "kind": "clearance",
+        "basis": "Sum of the sags, the tilt and the bearings' play at the rim, by the beam and shaft formulas of P-MECH-8, 13 and 15 (TOL-8)",
+        "inputs": {
+          "tolerances_mm": [
+            0.72,
+            0.55,
+            0.42,
+            0.12,
+            0.35
+          ],
+          "gap_mm": 3.0
+        },
+        "result": {
+          "gap_mm": 3.0
+        },
+        "limit": {
+          "gap_min_mm": 2.16,
+          "source": "TOL-8"
+        },
+        "margin": 1.388,
+        "required_margin": 1.0,
+        "test": "With 3 kg on it, press down hard on the rim: the skirt never touches the case"
+      },
+      {
+        "id": "P-MECH-27",
+        "claim": "The coils get 0.35 A RMS, 1.4 times the least the driver can hold",
+        "decision": "architecture.blocks#motor",
+        "discipline": "electrical",
+        "method": "hand_calc",
+        "kind": "requirement",
+        "basis": "Supply power = limit^2 x (coil + driver resistance) + torque x speed. ST AN4144, equation 6, for the speed the supply can keep up with (LOAD-14)",
+        "inputs": {
+          "limit_A": 0.488,
+          "supply_V": 12.0,
+          "coil_ohm": 1.5,
+          "driver_ohm": 0.86,
+          "steps": 200,
+          "blank_us": 1.3333,
+          "chop_kHz": 23.4375
+        },
+        "result": {
+          "coil_rms_A": 0.3451
+        },
+        "limit": {
+          "coil_rms_min_A": 0.25,
+          "source": "LOAD-14"
+        },
+        "margin": 1.38,
+        "required_margin": 1.25,
+        "test": "After half an hour at 0.5 rpm the motor is barely warm, and it turned without a jerk"
+      }
+    ],
+    "5": [
+      {
+        "id": "P-ELEC-4",
+        "claim": "The 0.5 mm track warms by 0.54 °C at 0.549 A, and 10 °C is allowed",
+        "decision": "architecture.power_budget#3V3",
+        "discipline": "electrical",
+        "method": "hand_calc",
+        "kind": "pcb_copper",
+        "basis": "IPC-2152, by Brooks and Adam's fit to its curves (2015), with 0.356 of the rise left over a plane (their Table 5-1) (ROUTE-2)",
+        "inputs": {
+          "load_A": 0.549,
+          "rise_C": 10.0,
+          "oz": 1.0,
+          "plane": "next_layer",
+          "length_mm": 3.0,
+          "width_mm": 0.5,
+          "supply_V": 3.3
+        },
+        "result": {
+          "warms_C": 0.5447
+        },
+        "limit": {
+          "warms_max_C": 10.0,
+          "source": "ROUTE-2"
+        },
+        "margin": 18.359,
+        "required_margin": 1.0,
+        "test": "Run the motor, the display and the ESP32 flat out for 10 minutes: 3.3 V at C10 stays above 3.2 V, and the track beside it is no more than 10 °C warmer than the board"
+      },
+      {
+        "id": "P-ELEC-5",
+        "claim": "The track loses 0.049% of the supply, and 2% is allowed",
+        "decision": "architecture.power_budget#3V3",
+        "discipline": "electrical",
+        "method": "hand_calc",
+        "kind": "pcb_copper",
+        "basis": "IPC-2152, by Brooks and Adam's fit to its curves (2015), with 0.356 of the rise left over a plane (their Table 5-1) (PROOF-2)",
+        "inputs": {
+          "load_A": 0.549,
+          "rise_C": 10.0,
+          "oz": 1.0,
+          "plane": "next_layer",
+          "length_mm": 3.0,
+          "width_mm": 0.5,
+          "supply_V": 3.3
+        },
+        "result": {
+          "lost_pct": 0.04891
+        },
+        "limit": {
+          "lost_max_pct": 2.0,
+          "source": "PROOF-2"
+        },
+        "margin": 40.89,
+        "required_margin": 1.0,
+        "test": "Run the motor, the display and the ESP32 flat out for 10 minutes: 3.3 V at C10 stays above 3.2 V, and the track beside it is no more than 10 °C warmer than the board"
+      }
+    ]
+  },
+  "electronics": {
+    "source_files": [
+      "pcb/kicad/turntable.kicad_pro",
+      "pcb/kicad/turntable.kicad_sch"
+    ],
+    "netlist": "pcb/kicad/turntable.net",
+    "mcu_part": "ESP32-S3-WROOM-1-N8R2",
+    "regulators": [
+      {
+        "id": "U3",
+        "part": "TPS54202DDCR",
+        "kind": "buck",
+        "rail": "3V3",
+        "vin_min_V": 11.4,
+        "vin_max_V": 12.6,
+        "vin_abs_max_V": 30,
+        "vout_V": 3.3,
+        "rail_min_V": 3.0,
+        "i_avg_mA": 132,
+        "i_max_mA": 2000,
+        "theta_ja_C_W": 118.6,
+        "ambient_C": 45,
+        "tj_max_C": 125,
+        "efficiency": 0.91,
+        "source": "TI SLVSD26A: page 5 for the limits and theta JA, page 1 for the efficiency at 12 V in, 3.3 V out"
+      }
+    ],
+    "i2c_buses": [
+      {
+        "id": "display",
+        "speed_kHz": 400,
+        "vdd_V": 3.3,
+        "capacitance_pF": 40,
+        "pullups_ohm": [
+          4700,
+          10000
+        ],
+        "sda": "I2C_SDA",
+        "scl": "I2C_SCL",
+        "devices": [
+          {
+            "ref": "oled",
+            "address": "0x3C"
+          }
+        ]
+      }
+    ]
+  },
+  "mechanical": {
+    "assembly": "mechanical/src/assembly.py",
+    "parts": [
+      {
+        "id": "base",
+        "process": "fdm",
+        "material": "PETG",
+        "load": "83 N down through the bearing tube at the middle of its top plate, and the 6.5 N·m a hand and a 3 kg load add on one side",
+        "script": "mechanical/src/base.py"
+      },
+      {
+        "id": "platter",
+        "process": "fdm",
+        "material": "PLA",
+        "load": "a hand leaning 50 N on its edge, 70 mm out from the hub, beside a 3 kg load",
+        "script": "mechanical/src/platter.py"
+      },
+      {
+        "id": "spindle",
+        "process": "fdm",
+        "material": "PETG",
+        "load": "6.5 N·m of bending between the bearings, from that hand, the 3 kg load and the belt",
+        "script": "mechanical/src/spindle.py"
+      },
+      {
+        "id": "retainer",
+        "process": "fdm",
+        "material": "PETG",
+        "load": "the top bearing's outer ring, 83 N upwards when someone lifts the turntable by its platter",
+        "script": "mechanical/src/retainer.py"
+      },
+      {
+        "id": "endcap",
+        "process": "fdm",
+        "material": "PETG",
+        "load": "both inner rings, the same 83 N, through its three screws",
+        "script": "mechanical/src/endcap.py"
+      },
+      {
+        "id": "spacer",
+        "process": "fdm",
+        "material": "PETG",
+        "load": "none: it only keeps the inner rings apart",
+        "script": "mechanical/src/spacer.py"
+      },
+      {
+        "id": "cover",
+        "process": "fdm",
+        "material": "PETG",
+        "load": "none: the walls stand on it, and it carries the 60 g board",
+        "script": "mechanical/src/cover.py"
+      },
+      {
+        "id": "knob",
+        "process": "fdm",
+        "material": "PLA",
+        "load": "none: two fingers turn it and push it",
+        "script": "mechanical/src/knob.py"
+      }
+    ],
+    "hardware": [
+      {
+        "item": "M3x8 socket cap screw",
+        "qty": 26,
+        "for": "motor, platter, retainer, end cap, cover, board"
+      },
+      {
+        "item": "M3 heat-set insert, 6 mm long, 4.2 mm wide",
+        "qty": 22,
+        "for": "base, spindle, cover"
+      },
+      {
+        "item": "M3 washer",
+        "qty": 4,
+        "for": "motor"
+      },
+      {
+        "item": "6005 ZZ ball bearing, 25x47x12",
+        "qty": 2,
+        "for": "spindle"
+      },
+      {
+        "item": "NEMA 17 stepper motor, 17HS4401S, 40 mm, 1.7 A",
+        "qty": 1,
+        "for": "drive"
+      },
+      {
+        "item": "GT2 belt, 6 mm wide, 200 mm closed",
+        "qty": 1,
+        "for": "drive"
+      },
+      {
+        "item": "GT2 pulley, 20 teeth, 5 mm bore, 6 mm belt",
+        "qty": 1,
+        "for": "motor"
+      },
+      {
+        "item": "Rubber foot, 8 mm wide, 2.5 mm tall, stick-on",
+        "qty": 4,
+        "for": "cover"
+      },
+      {
+        "item": "OLED display, 0.96 in, I2C, 4 pins",
+        "qty": 1,
+        "for": "front panel"
+      },
+      {
+        "item": "EC11 rotary encoder with push switch, 15 mm knurled shaft, M7 thread",
+        "qty": 1,
+        "for": "front panel"
+      },
+      {
+        "item": "Adapter, 12 V 2 A, 5.5 x 2.1 mm plug, centre positive",
+        "qty": 1,
+        "for": "power"
+      },
+      {
+        "item": "JST-XH cable, 4 pins",
+        "qty": 1,
+        "for": "motor"
+      },
+      {
+        "item": "JST-PH cable, 4 pins",
+        "qty": 1,
+        "for": "display"
+      },
+      {
+        "item": "JST-PH cable, 5 pins",
+        "qty": 1,
+        "for": "encoder"
+      }
+    ],
+    "joints": [
+      {
+        "id": "motor_mount",
+        "parts": [
+          "base",
+          "motor"
+        ],
+        "screw": "M3x8",
+        "count": 4,
+        "into": "tapped",
+        "grip_mm": 4.5,
+        "thread_length_mm": 4.5,
+        "edge_distance_mm": 5.5,
+        "longest_span_mm": 31,
+        "clamped_thickness_mm": 4,
+        "duty": "structural",
+        "vibration": true,
+        "locking": "threadlocker",
+        "sized_by": "motor",
+        "located_by": "the motor's 22 mm boss in its slot",
+        "proof": "P-MECH-1",
+        "hardware": [
+          "M3x8 socket cap screw",
+          "M3 washer"
+        ]
+      },
+      {
+        "id": "platter",
+        "parts": [
+          "platter",
+          "spindle"
+        ],
+        "screw": "M3x8",
+        "count": 4,
+        "into": "heat_set_insert",
+        "into_material": "PETG",
+        "grip_mm": 2.2,
+        "thread_length_mm": 6.0,
+        "hole_depth_mm": 7.4,
+        "edge_distance_mm": 5.0,
+        "longest_span_mm": 30,
+        "clamped_thickness_mm": 5,
+        "duty": "structural",
+        "vibration": false,
+        "hardware": [
+          "M3x8 socket cap screw",
+          "M3 heat-set insert, 6 mm long, 4.2 mm wide"
+        ],
+        "located_by": "the platter's 20 mm boss in the spindle",
+        "proof": "P-MECH-2"
+      },
+      {
+        "id": "retainer",
+        "parts": [
+          "retainer",
+          "base"
+        ],
+        "screw": "M3x8",
+        "count": 3,
+        "into": "heat_set_insert",
+        "into_material": "PETG",
+        "grip_mm": 2.5,
+        "thread_length_mm": 6.0,
+        "hole_depth_mm": 7.0,
+        "edge_distance_mm": 5.4,
+        "longest_span_mm": 50.2,
+        "clamped_thickness_mm": 4,
+        "duty": "structural",
+        "vibration": false,
+        "hardware": [
+          "M3x8 socket cap screw",
+          "M3 heat-set insert, 6 mm long, 4.2 mm wide"
+        ],
+        "located_by": "the bearing it holds",
+        "proof": "P-MECH-3"
+      },
+      {
+        "id": "endcap",
+        "parts": [
+          "endcap",
+          "spindle"
+        ],
+        "screw": "M3x8",
+        "count": 3,
+        "into": "heat_set_insert",
+        "into_material": "PETG",
+        "grip_mm": 2.5,
+        "thread_length_mm": 6.0,
+        "hole_depth_mm": 7.0,
+        "edge_distance_mm": 5.4,
+        "longest_span_mm": 12.1,
+        "clamped_thickness_mm": 4,
+        "duty": "structural",
+        "vibration": false,
+        "hardware": [
+          "M3x8 socket cap screw",
+          "M3 heat-set insert, 6 mm long, 4.2 mm wide"
+        ],
+        "located_by": "its screws: it only clamps",
+        "proof": "P-MECH-4"
+      },
+      {
+        "id": "cover",
+        "parts": [
+          "cover",
+          "base"
+        ],
+        "screw": "M3x8",
+        "count": 8,
+        "into": "heat_set_insert",
+        "into_material": "PETG",
+        "grip_mm": 2.5,
+        "thread_length_mm": 6.0,
+        "hole_depth_mm": 7.0,
+        "edge_distance_mm": 4.5,
+        "longest_span_mm": 129,
+        "clamped_thickness_mm": 4,
+        "duty": "retention",
+        "vibration": false,
+        "hardware": [
+          "M3x8 socket cap screw",
+          "M3 heat-set insert, 6 mm long, 4.2 mm wide"
+        ],
+        "located_by": "the lips inside the walls"
+      },
+      {
+        "id": "board",
+        "parts": [
+          "board",
+          "cover"
+        ],
+        "screw": "M3x8",
+        "count": 4,
+        "into": "heat_set_insert",
+        "into_material": "PETG",
+        "grip_mm": 1.6,
+        "thread_length_mm": 6.0,
+        "hole_depth_mm": 7.4,
+        "edge_distance_mm": 4.25,
+        "longest_span_mm": 83,
+        "clamped_thickness_mm": 1.6,
+        "duty": "retention",
+        "vibration": false,
+        "hardware": [
+          "M3x8 socket cap screw",
+          "M3 heat-set insert, 6 mm long, 4.2 mm wide"
+        ],
+        "located_by": "its four posts",
+        "sized_by": "board"
+      }
+    ],
+    "bearings": [
+      {
+        "id": "spindle_top",
+        "shaft": "spindle",
+        "kind": "ball",
+        "designation": "6005ZZ",
+        "role": "locating",
+        "radial_N": 275,
+        "axial_N": 83,
+        "rpm": 5,
+        "life_h": 3000,
+        "hardware": "6005 ZZ ball bearing, 25x47x12"
+      },
+      {
+        "id": "spindle_low",
+        "shaft": "spindle",
+        "kind": "ball",
+        "designation": "6005ZZ",
+        "role": "floating",
+        "radial_N": 275,
+        "axial_N": 0,
+        "rpm": 5,
+        "life_h": 3000,
+        "hardware": "6005 ZZ ball bearing, 25x47x12"
+      }
+    ]
+  },
+  "firmware": {
+    "platform": "espressif32",
+    "framework": "arduino",
+    "dir": "firmware",
+    "env": "turntable",
+    "files": [
+      "firmware/FLASHING.md",
+      "firmware/include/pins.h",
+      "firmware/include/turntable.h",
+      "firmware/platformio.ini",
+      "firmware/src/main.cpp",
+      "firmware/test/logic_test.cpp"
+    ],
+    "status": "done"
+  },
+  "pcb": {
+    "used_when": "custom_pcb",
+    "layers": 4,
+    "fab": "JLCPCB",
+    "assembly": "JLCPCB assembly, all 66 parts on the top side",
+    "files": [
+      "pcb/kicad/turntable.kicad_pro",
+      "pcb/kicad/turntable.kicad_sch",
+      "pcb/kicad/turntable.kicad_pcb",
+      "pcb/gerbers.zip",
+      "pcb/bom_fab.csv",
+      "pcb/cpl.csv",
+      "pcb/schematic.pdf",
+      "pcb/board.step"
+    ],
+    "status": "done"
+  },
+  "bom": [
+    {
+      "ref": "SCREWS",
+      "item": "M3 x 8 mm socket cap screws, stainless",
+      "qty": 3,
+      "pack_qty": 10,
+      "supplier": "quartzcomponents.com",
+      "url": "https://quartzcomponents.com/products/m3-x-8mm-hex-allen-socket-head-screwpack-of-10",
+      "unit_price_inr": 35,
+      "stock": 107,
+      "checked_at": "2026-12-25",
+      "covers": [
+        "hardware:M3x8 socket cap screw"
+      ],
+      "alt_url": "https://thinkrobotics.com/products/18-8-stainless-steel-socket-head-screws-metric"
+    },
+    {
+      "ref": "INSERTS",
+      "item": "M3 heat-set inserts, 6 mm long, 4.2 mm wide",
+      "qty": 3,
+      "pack_qty": 10,
+      "supplier": "quartzcomponents.com",
+      "url": "https://quartzcomponents.com/products/m3-x-6mm-brass-heat-set-threaded-round-insert-nut-10-pcs",
+      "unit_price_inr": 58,
+      "stock": 11,
+      "checked_at": "2026-12-25",
+      "covers": [
+        "hardware:M3 heat-set insert, 6 mm long, 4.2 mm wide"
+      ],
+      "alt_url": "https://makerbazar.in/products/brass-heat-set-threaded-round-female-insert-nut"
+    },
+    {
+      "ref": "WASHERS",
+      "item": "M3 flat washer, 8 mm wide",
+      "qty": 4,
+      "pack_qty": 1,
+      "supplier": "quartzcomponents.com",
+      "url": "https://quartzcomponents.com/products/m3-zinc-plated-steel-washer",
+      "unit_price_inr": 2,
+      "stock": 7873,
+      "checked_at": "2026-12-25",
+      "covers": [
+        "hardware:M3 washer"
+      ],
+      "alt_url": "https://thinkrobotics.com/products/stainless-steel-washer"
+    },
+    {
+      "ref": "BEARINGS",
+      "item": "6005 ZZ ball bearing, 25 x 47 x 12 mm",
+      "qty": 2,
+      "pack_qty": 1,
+      "supplier": "quartzcomponents.com",
+      "url": "https://quartzcomponents.com/products/6005-zz-miniature-deep-groove-ball-bearing-25-47-12-mm-double-metal-shielded",
+      "unit_price_inr": 56,
+      "stock": 101,
+      "checked_at": "2026-12-25",
+      "covers": [
+        "hardware:6005 ZZ ball bearing, 25x47x12"
+      ],
+      "alt_url": "https://onlyscrews.in/products/6005-zz-deep-groove-ball-bearing-25x47x12"
+    },
+    {
+      "ref": "DISPLAY",
+      "item": "OLED display, 0.96 in, SSD1306, I2C, 4 pins",
+      "qty": 1,
+      "pack_qty": 1,
+      "supplier": "quartzcomponents.com",
+      "url": "https://quartzcomponents.com/products/oled-display-0-96-inch-i2c-interface-4-pin-blue-ssd1306",
+      "unit_price_inr": 144,
+      "stock": 716,
+      "checked_at": "2026-12-25",
+      "covers": [
+        "hardware:OLED display, 0.96 in, I2C, 4 pins"
+      ],
+      "alt_url": "https://makerbazar.in/products/0-96-inch-128x64-oled-display-module",
+      "note": "The order of its four pins varies: match the names printed on it, not the positions"
+    },
+    {
+      "ref": "PETG",
+      "item": "PETG filament, 1.75 mm, 1 kg, white",
+      "qty": 1,
+      "pack_qty": 1,
+      "supplier": "quartzcomponents.com",
+      "url": "https://quartzcomponents.com/products/3d-printing-filaments-petg-pro-1kg-1-75mm-white",
+      "unit_price_inr": 759,
+      "stock": 2,
+      "checked_at": "2026-12-25",
+      "covers": [
+        "filament:PETG"
+      ],
+      "alt_url": "https://thinkrobotics.com/products/thinkrobotics-high-speed-petg-3d-printer-filament",
+      "note": "The parts need 742 g, 853 g with 15% to spare"
+    },
+    {
+      "ref": "PLA",
+      "item": "PLA filament, 1.75 mm, 1 kg, white",
+      "qty": 1,
+      "pack_qty": 1,
+      "supplier": "quartzcomponents.com",
+      "url": "https://quartzcomponents.com/products/3d-printing-filaments-pla-1kg-1-75mm-marbo",
+      "unit_price_inr": 845,
+      "stock": 2,
+      "checked_at": "2026-12-25",
+      "covers": [
+        "filament:PLA"
+      ],
+      "alt_url": "https://robocraze.com/products/premium-hs-pla-1-75mm-filament-for-3d-printer-snow-white",
+      "note": "The parts need 278 g, 320 g with 15% to spare"
+    },
+    {
+      "ref": "MOTOR",
+      "item": "NEMA 17 stepper motor, 17HS4401S, 40 mm, 1.7 A",
+      "qty": 1,
+      "pack_qty": 1,
+      "supplier": "robocraze.com",
+      "url": "https://robocraze.com/products/17hs4401s-nema-17-stepper-motor",
+      "unit_price_inr": 534,
+      "stock": 48,
+      "checked_at": "2026-12-25",
+      "covers": [
+        "hardware:NEMA 17 stepper motor, 17HS4401S, 40 mm, 1.7 A"
+      ],
+      "alt_url": "https://makerbazar.in/products/nema-17-stepper-motor"
+    },
+    {
+      "ref": "BELT",
+      "item": "GT2 belt, 6 mm wide, 200 mm closed loop",
+      "qty": 1,
+      "pack_qty": 1,
+      "supplier": "robocraze.com",
+      "url": "https://robocraze.com/products/gt2-rubber-timing-belt-closed-loop-6mm-width-for-3d-printer-cnc-6mm-width-and-200mm-long",
+      "unit_price_inr": 67,
+      "stock": 164,
+      "checked_at": "2026-12-25",
+      "covers": [
+        "hardware:GT2 belt, 6 mm wide, 200 mm closed"
+      ],
+      "alt_url": "https://makerbazar.in/products/gt2-6mm-closed-loop-timing-belt"
+    },
+    {
+      "ref": "ENCODER",
+      "item": "EC11 rotary encoder with push switch, 15 mm shaft",
+      "qty": 1,
+      "pack_qty": 1,
+      "supplier": "robocraze.com",
+      "url": "https://robocraze.com/products/ec11-15mm-rotary-encoder-module",
+      "unit_price_inr": 61,
+      "stock": 61,
+      "checked_at": "2026-12-25",
+      "covers": [
+        "hardware:EC11 rotary encoder with push switch, 15 mm knurled shaft, M7 thread"
+      ],
+      "alt_url": "https://www.flyrobo.in/ec11-rotary-encoder-half-shaft-handle-potentiometer-15mm",
+      "note": "The second source's shaft has a flat side: the knob still fits, and may need a drop of glue"
+    },
+    {
+      "ref": "PULLEY",
+      "item": "GT2 pulley, 20 teeth, 5 mm bore, for 6 mm belt",
+      "qty": 1,
+      "pack_qty": 1,
+      "supplier": "sharvielectronics.com",
+      "url": "https://sharvielectronics.com/product/20-teeth-5mm-bore-gt2-timing-pulley-for-6mm-belt-silver/",
+      "unit_price_inr": 104.62,
+      "stock": 1,
+      "checked_at": "2026-12-25",
+      "covers": [
+        "hardware:GT2 pulley, 20 teeth, 5 mm bore, 6 mm belt"
+      ],
+      "alt_url": "https://thinkrobotics.com/products/gt2-timing-pulley",
+      "note": "The page says it's in stock, without a count"
+    },
+    {
+      "ref": "ADAPTER",
+      "item": "ERD PS-20 adapter, 12 V 2 A, 5.5 x 2.1 mm plug",
+      "qty": 1,
+      "pack_qty": 1,
+      "supplier": "sharvielectronics.com",
+      "url": "https://sharvielectronics.com/product/erd-12v-2a-adapter-with-5-5x2-1mm-dc-jack-male-power-connector-1-meter-cable/",
+      "unit_price_inr": 353.36,
+      "stock": 1,
+      "checked_at": "2026-12-25",
+      "covers": [
+        "hardware:Adapter, 12 V 2 A, 5.5 x 2.1 mm plug, centre positive"
+      ],
+      "alt_url": "https://thinkrobotics.com/products/d120-4000",
+      "note": "The page says it's in stock, without a count. It doesn't give the polarity: look for the centre-positive mark. The board is protected if it's the other way round"
+    },
+    {
+      "ref": "CABLE_MOTOR",
+      "item": "JST-XH cable, 4 pins, 30 cm",
+      "qty": 1,
+      "pack_qty": 1,
+      "supplier": "sharvielectronics.com",
+      "url": "https://sharvielectronics.com/product/4-pin-jst-xh-double-side-female-polarized-header-wire-2-54mm-pitch-cable-length-30cm/",
+      "unit_price_inr": 31.36,
+      "stock": 1,
+      "checked_at": "2026-12-25",
+      "covers": [
+        "hardware:JST-XH cable, 4 pins"
+      ],
+      "alt_url": "https://makerbazar.in/products/2-pin-jst-xh-2-54mm-female-cable-connector-11-inch",
+      "note": "The page says it's in stock, without a count. It has a plug at both ends: cut it in half"
+    },
+    {
+      "ref": "CABLE_DISPLAY",
+      "item": "JST-PH cable, 4 pins, 30 cm, one plug",
+      "qty": 1,
+      "pack_qty": 1,
+      "supplier": "sharvielectronics.com",
+      "url": "https://sharvielectronics.com/product/jst-ph-4-4-pin-single-side-female-to-free-end-connector-with-2mm-pitch-30cm-wire-length/",
+      "unit_price_inr": 17.4,
+      "stock": 1,
+      "checked_at": "2026-12-25",
+      "covers": [
+        "hardware:JST-PH cable, 4 pins"
+      ],
+      "alt_url": "https://makerbazar.in/products/jst-ph-2-0mm-female-connector-with-wire-11-inch",
+      "note": "The page says it's in stock, without a count"
+    },
+    {
+      "ref": "CABLE_KNOB",
+      "item": "JST-PH cable, 5 pins, 30 cm, one plug",
+      "qty": 1,
+      "pack_qty": 1,
+      "supplier": "sharvielectronics.com",
+      "url": "https://sharvielectronics.com/product/jst-ph-5-5-pin-single-side-female-to-free-end-connector-with-2mm-pitch-30cm-wire-length/",
+      "unit_price_inr": 22.12,
+      "stock": 1,
+      "checked_at": "2026-12-25",
+      "covers": [
+        "hardware:JST-PH cable, 5 pins"
+      ],
+      "alt_url": "https://makerbazar.in/products/jst-ph-2-0mm-female-connector-with-wire-11-inch",
+      "note": "The page says it's in stock, without a count"
+    },
+    {
+      "ref": "FEET",
+      "item": "Rubber feet, stick-on, 8 mm wide, 2.5 mm tall",
+      "qty": 1,
+      "pack_qty": 10,
+      "supplier": "sunrom.com",
+      "url": "https://www.sunrom.com/p/rubber-feet",
+      "unit_price_inr": 64.07,
+      "stock": 1086,
+      "checked_at": "2026-12-25",
+      "covers": [
+        "hardware:Rubber foot, 8 mm wide, 2.5 mm tall, stick-on"
+      ],
+      "alt_url": "https://sharvielectronics.com/product/10mm-transparent-round-self-adhesive-silicone-buffer/",
+      "note": "Ten is the smallest order. The page doesn't say if its price has tax in it, so 18% is added here"
+    },
+    {
+      "ref": "BOARD",
+      "item": "Main board, factory-assembled: 5 made, 2 of them assembled",
+      "qty": 1,
+      "pack_qty": 2,
+      "supplier": "jlcpcb.com",
+      "url": "https://cart.jlcpcb.com/quote",
+      "unit_price_inr": 12200,
+      "checked_at": "2026-12-25",
+      "covers": [
+        "pcb"
+      ],
+      "alt_url": "https://www.pcbway.com/quotesmt.aspx",
+      "note": "An estimate, not a quote: about 71 dollars of assembly and parts from the fab's published fees, then the bare boards, shipping, 10% duty and 18% tax. It could be 10,600 to 16,000 rupees. Upload pcb/gerbers.zip, bom_fab.csv and cpl.csv for the real price"
+    }
+  ],
+  "assembly": {
+    "steps": [
+      {
+        "id": "S1",
+        "kind": "print",
+        "title": "Print the eight parts",
+        "text": "Print them solid, lying as they come, as mechanical/print_settings.md says; the pictures' colours only tell the parts apart. Trim off any brim, and clear the strings from the spindle's belt teeth.",
+        "parts": [
+          {
+            "bom": "PETG",
+            "qty": 1
+          },
+          {
+            "bom": "PLA",
+            "qty": 1
+          }
+        ],
+        "tools": [
+          "3D printer",
+          "craft knife"
+        ],
+        "hazards": [
+          "sharp"
+        ],
+        "show": {
+          "isolate": [
+            "base",
+            "cover",
+            "spindle",
+            "platter",
+            "retainer",
+            "spacer",
+            "endcap",
+            "knob"
+          ],
+          "camera": "-35:20",
+          "exploded": 1.0
+        }
+      },
+      {
+        "id": "S2",
+        "kind": "prepare",
+        "title": "Scrape the bearing seat flat",
+        "text": "In the top of the base, the step the bearing sits on was printed over air. Scrape it flat with the knife, until a bearing sits level on it.",
+        "adds": [
+          "base"
+        ],
+        "tools": [
+          "craft knife"
+        ],
+        "hazards": [
+          "sharp"
+        ],
+        "show": {
+          "hide": [
+            "motor",
+            "bearing_top",
+            "bearing_low",
+            "pulley",
+            "belt",
+            "display",
+            "encoder",
+            "board.pcb",
+            "screw_motor_*",
+            "screw_platter_*",
+            "screw_retainer_*",
+            "screw_endcap_*",
+            "screw_cover_*",
+            "screw_board_*",
+            "foot_*",
+            "cable_*"
+          ],
+          "camera": "35:50"
+        }
+      },
+      {
+        "id": "S3",
+        "kind": "insert",
+        "title": "Press 11 inserts into the base",
+        "text": "Rest an insert on each hole and press it in with the iron until it's flush. Three go in the top, around the bearing seat, and eight in the underside, around the walls.",
+        "parts": [
+          {
+            "bom": "INSERTS",
+            "qty": 11
+          }
+        ],
+        "tools": [
+          "soldering iron"
+        ],
+        "hazards": [
+          "hot"
+        ],
+        "show": {
+          "hide": [
+            "motor",
+            "bearing_top",
+            "bearing_low",
+            "pulley",
+            "belt",
+            "display",
+            "encoder",
+            "board.pcb",
+            "screw_motor_*",
+            "screw_platter_*",
+            "screw_retainer_*",
+            "screw_endcap_*",
+            "screw_cover_*",
+            "screw_board_*",
+            "foot_*",
+            "cable_*"
+          ],
+          "camera": "-30:-40"
+        }
+      },
+      {
+        "id": "S4",
+        "kind": "insert",
+        "title": "Press 7 inserts into the spindle",
+        "text": "Four go in the wide end, for the platter, and three in the thin end. Let them cool for a minute before you touch them.",
+        "parts": [
+          {
+            "bom": "INSERTS",
+            "qty": 7
+          }
+        ],
+        "tools": [
+          "soldering iron"
+        ],
+        "hazards": [
+          "hot"
+        ],
+        "show": {
+          "isolate": [
+            "spindle"
+          ],
+          "camera": "35:-25"
+        }
+      },
+      {
+        "id": "S5",
+        "kind": "insert",
+        "title": "Press 4 inserts into the cover",
+        "text": "They go in the tops of the four posts for the board. The posts are thin, so press gently and keep the iron upright.",
+        "parts": [
+          {
+            "bom": "INSERTS",
+            "qty": 4
+          }
+        ],
+        "tools": [
+          "soldering iron"
+        ],
+        "hazards": [
+          "hot"
+        ],
+        "show": {
+          "isolate": [
+            "cover"
+          ],
+          "camera": "35:50"
+        }
+      },
+      {
+        "id": "S6",
+        "kind": "mount",
+        "title": "Press in the top bearing",
+        "text": "Push a bearing into its seat by hand, pressing only on its outer ring. It stops just above the surface.",
+        "parts": [
+          {
+            "bom": "BEARINGS",
+            "qty": 1
+          }
+        ],
+        "show": {
+          "hide": [
+            "motor",
+            "bearing_low",
+            "pulley",
+            "belt",
+            "display",
+            "encoder",
+            "board.pcb",
+            "screw_motor_*",
+            "screw_platter_*",
+            "screw_retainer_*",
+            "screw_endcap_*",
+            "screw_cover_*",
+            "screw_board_*",
+            "foot_*",
+            "cable_*"
+          ],
+          "camera": "35:50"
+        }
+      },
+      {
+        "id": "S7",
+        "kind": "mount",
+        "title": "Clamp the bearing",
+        "text": "Lay the retainer over the bearing and put in its three screws. Turn each until it's snug, then an eighth of a turn more: never tighter in plastic.",
+        "adds": [
+          "retainer"
+        ],
+        "parts": [
+          {
+            "bom": "SCREWS",
+            "qty": 3
+          }
+        ],
+        "tools": [
+          "2.5 mm hex key"
+        ],
+        "show": {
+          "hide": [
+            "motor",
+            "bearing_low",
+            "pulley",
+            "belt",
+            "display",
+            "encoder",
+            "board.pcb",
+            "screw_motor_*",
+            "screw_platter_*",
+            "screw_endcap_*",
+            "screw_cover_*",
+            "screw_board_*",
+            "foot_*",
+            "cable_*"
+          ],
+          "camera": "35:50"
+        }
+      },
+      {
+        "id": "S8",
+        "kind": "mount",
+        "title": "Hang the motor",
+        "text": "Hold the motor under the plate with its cable towards the back. Start four screws with washers from above, and leave them loose enough for the motor to slide.",
+        "parts": [
+          {
+            "bom": "MOTOR",
+            "qty": 1
+          },
+          {
+            "bom": "SCREWS",
+            "qty": 4
+          },
+          {
+            "bom": "WASHERS",
+            "qty": 4
+          }
+        ],
+        "tools": [
+          "2.5 mm hex key"
+        ],
+        "show": {
+          "hide": [
+            "bearing_low",
+            "pulley",
+            "belt",
+            "display",
+            "encoder",
+            "board.pcb",
+            "screw_platter_*",
+            "screw_endcap_*",
+            "screw_cover_*",
+            "screw_board_*",
+            "foot_*",
+            "cable_*"
+          ],
+          "camera": "35:50"
+        }
+      },
+      {
+        "id": "S9",
+        "kind": "mount",
+        "title": "Fit the spindle, belt and pulley together",
+        "text": "Loop the belt around the spindle's teeth and the pulley's. Lower both at once: the spindle into its bearing, and the pulley onto the motor's shaft, teeth on top.",
+        "adds": [
+          "spindle"
+        ],
+        "parts": [
+          {
+            "bom": "BELT",
+            "qty": 1
+          },
+          {
+            "bom": "PULLEY",
+            "qty": 1
+          }
+        ],
+        "show": {
+          "hide": [
+            "bearing_low",
+            "display",
+            "encoder",
+            "board.pcb",
+            "screw_platter_*",
+            "screw_endcap_*",
+            "screw_cover_*",
+            "screw_board_*",
+            "foot_*",
+            "cable_*"
+          ]
+        }
+      },
+      {
+        "id": "S10",
+        "kind": "mount",
+        "title": "Fix the pulley",
+        "text": "Set the pulley 1 mm above the plate, level with the belt. Tighten both of its small screws, one of them on the shaft's flat side if it has one.",
+        "tools": [
+          "1.5 mm hex key"
+        ],
+        "show": {
+          "hide": [
+            "bearing_low",
+            "display",
+            "encoder",
+            "board.pcb",
+            "screw_platter_*",
+            "screw_endcap_*",
+            "screw_cover_*",
+            "screw_board_*",
+            "foot_*",
+            "cable_*"
+          ],
+          "camera": "-60:20"
+        }
+      },
+      {
+        "id": "S11",
+        "kind": "mount",
+        "title": "Slide on the spacer and the lower bearing",
+        "text": "Turn the base over onto a soft cloth. Slide the spacer onto the spindle, then the second bearing, until they touch.",
+        "adds": [
+          "spacer"
+        ],
+        "parts": [
+          {
+            "bom": "BEARINGS",
+            "qty": 1
+          }
+        ],
+        "show": {
+          "hide": [
+            "display",
+            "encoder",
+            "board.pcb",
+            "screw_platter_*",
+            "screw_endcap_*",
+            "screw_cover_*",
+            "screw_board_*",
+            "foot_*",
+            "cable_*"
+          ],
+          "camera": "-30:-40"
+        }
+      },
+      {
+        "id": "S12",
+        "kind": "mount",
+        "title": "Fit the end cap",
+        "text": "Put in its three screws, a little at a time and in turn. The spindle should turn freely, with no play up or down.",
+        "adds": [
+          "endcap"
+        ],
+        "parts": [
+          {
+            "bom": "SCREWS",
+            "qty": 3
+          }
+        ],
+        "tools": [
+          "2.5 mm hex key"
+        ],
+        "show": {
+          "hide": [
+            "display",
+            "encoder",
+            "board.pcb",
+            "screw_platter_*",
+            "screw_cover_*",
+            "screw_board_*",
+            "foot_*",
+            "cable_*"
+          ],
+          "camera": "-30:-40"
+        }
+      },
+      {
+        "id": "S13",
+        "kind": "mount",
+        "title": "Tighten the belt",
+        "text": "Turn the base the right way up and slide the motor away from the spindle, until the belt gives about 2 mm under a light push. Tighten the four screws.",
+        "tools": [
+          "2.5 mm hex key"
+        ],
+        "show": {
+          "hide": [
+            "display",
+            "encoder",
+            "board.pcb",
+            "screw_platter_*",
+            "screw_cover_*",
+            "screw_board_*",
+            "foot_*",
+            "cable_*"
+          ],
+          "camera": "-60:35"
+        }
+      },
+      {
+        "id": "S14",
+        "kind": "mount",
+        "title": "Lock the motor's screws",
+        "text": "One at a time, take each screw out, put a small drop of threadlocker on the tip of its thread and tighten it again. Keep threadlocker off the plastic: it can crack it.",
+        "tools": [
+          "2.5 mm hex key",
+          "medium threadlocker"
+        ],
+        "show": {
+          "hide": [
+            "display",
+            "encoder",
+            "board.pcb",
+            "screw_platter_*",
+            "screw_cover_*",
+            "screw_board_*",
+            "foot_*",
+            "cable_*"
+          ],
+          "camera": "-60:35"
+        }
+      },
+      {
+        "id": "S15",
+        "kind": "solder",
+        "title": "Solder the display's cable",
+        "text": "Plug the 4-wire cable into J6 on the board to see which wire is which, then unplug it. Solder each wire to the same name on the display: 3V3 goes to VCC.",
+        "parts": [
+          {
+            "bom": "DISPLAY",
+            "qty": 1
+          },
+          {
+            "bom": "CABLE_DISPLAY",
+            "qty": 1
+          }
+        ],
+        "tools": [
+          "soldering iron",
+          "wire stripper"
+        ],
+        "hazards": [
+          "hot"
+        ],
+        "show": {
+          "isolate": [
+            "display"
+          ],
+          "camera": "150:15"
+        }
+      },
+      {
+        "id": "S16",
+        "kind": "solder",
+        "title": "Solder the knob's cable",
+        "text": "Find each wire's name at J5. Solder A, GND and B to the row of three pins and SW to one of the pair; join the pair's other pin to GND, and cut the 3V3 wire off at its plug.",
+        "parts": [
+          {
+            "bom": "ENCODER",
+            "qty": 1
+          },
+          {
+            "bom": "CABLE_KNOB",
+            "qty": 1
+          }
+        ],
+        "tools": [
+          "soldering iron",
+          "wire stripper"
+        ],
+        "hazards": [
+          "hot"
+        ],
+        "show": {
+          "isolate": [
+            "encoder"
+          ],
+          "camera": "150:15"
+        }
+      },
+      {
+        "id": "S17",
+        "kind": "prepare",
+        "title": "Find the motor's two coils",
+        "text": "Measure between the motor's wires in pairs. Two wires that read about 1.5 ohms are one coil, and the other two are the second.",
+        "tools": [
+          "multimeter"
+        ],
+        "show": {
+          "isolate": [
+            "motor"
+          ],
+          "camera": "150:20"
+        }
+      },
+      {
+        "id": "S18",
+        "kind": "solder",
+        "title": "Solder the motor's cable",
+        "text": "Cut the motor's wires to 15 cm and the 4-wire cable in half, and solder one half on, under heat-shrink tube. One coil goes to the pins named A1 and A2, the other to B1 and B2.",
+        "parts": [
+          {
+            "bom": "CABLE_MOTOR",
+            "qty": 1
+          }
+        ],
+        "tools": [
+          "soldering iron",
+          "wire stripper",
+          "heat-shrink tube"
+        ],
+        "hazards": [
+          "hot"
+        ],
+        "show": {
+          "isolate": [
+            "motor"
+          ],
+          "camera": "150:20"
+        }
+      },
+      {
+        "id": "S19",
+        "kind": "mount",
+        "title": "Slide in the display",
+        "text": "Turn the base over again. Slide the display into the pocket behind the window, pins first and glass outwards, until it stops.",
+        "show": {
+          "hide": [
+            "encoder",
+            "board.pcb",
+            "screw_platter_*",
+            "screw_cover_*",
+            "screw_board_*",
+            "foot_*",
+            "cable_*"
+          ],
+          "camera": "150:-35"
+        }
+      },
+      {
+        "id": "S20",
+        "kind": "mount",
+        "title": "Fit the encoder",
+        "text": "Push its threaded neck through the hole beside the window, from the inside. Put its washer and nut on from the outside and tighten them.",
+        "tools": [
+          "10 mm spanner"
+        ],
+        "show": {
+          "hide": [
+            "board.pcb",
+            "screw_platter_*",
+            "screw_cover_*",
+            "screw_board_*",
+            "foot_*",
+            "cable_*"
+          ],
+          "camera": "-25:15"
+        }
+      },
+      {
+        "id": "S21",
+        "kind": "mount",
+        "title": "Push on the knob",
+        "text": "Press it straight onto the shaft, and stop 1.5 mm from the case so that it can still be pushed in.",
+        "adds": [
+          "knob"
+        ],
+        "show": {
+          "hide": [
+            "board.pcb",
+            "screw_platter_*",
+            "screw_cover_*",
+            "screw_board_*",
+            "foot_*",
+            "cable_*"
+          ],
+          "camera": "-25:15"
+        }
+      },
+      {
+        "id": "S22",
+        "kind": "mount",
+        "title": "Screw the board to the cover",
+        "text": "Lay the board on its four posts, sockets over the cover's three tabs. Put a screw in each corner, just snug.",
+        "adds": [
+          "cover"
+        ],
+        "parts": [
+          {
+            "bom": "BOARD",
+            "qty": 1
+          },
+          {
+            "bom": "SCREWS",
+            "qty": 4
+          }
+        ],
+        "tools": [
+          "2.5 mm hex key"
+        ],
+        "show": {
+          "isolate": [
+            "cover",
+            "board.pcb",
+            "screw_board_*"
+          ],
+          "camera": "150:45"
+        }
+      },
+      {
+        "id": "S23",
+        "kind": "prepare",
+        "title": "Check the board for shorts",
+        "text": "Before any power, measure from the pad marked GND to the pads marked 12V and 3V3. Each should climb above 100 ohms: if one stays under 10, stop.",
+        "tools": [
+          "multimeter"
+        ],
+        "show": {
+          "isolate": [
+            "board.pcb"
+          ],
+          "camera": "top"
+        }
+      },
+      {
+        "id": "S24",
+        "kind": "prepare",
+        "title": "Switch the board on for the first time",
+        "text": "With nothing else plugged in, connect the 12 V adapter. The POWER light comes on, nothing gets hot, and the pad marked 3V3 reads 3.2 to 3.4 V.",
+        "parts": [
+          {
+            "bom": "ADAPTER",
+            "qty": 1
+          }
+        ],
+        "tools": [
+          "multimeter"
+        ],
+        "show": {
+          "isolate": [
+            "cover",
+            "board.pcb",
+            "screw_board_*"
+          ],
+          "camera": "150:45"
+        }
+      },
+      {
+        "id": "S25",
+        "kind": "flash",
+        "title": "Load the firmware",
+        "text": "Connect USB-C to your computer, hold BOOT, tap RESET and let go of BOOT. Then run pio run -t upload in the firmware folder, as FLASHING.md says.",
+        "tools": [
+          "USB-C data cable",
+          "computer with PlatformIO"
+        ],
+        "show": {
+          "isolate": [
+            "board.pcb"
+          ],
+          "camera": "top"
+        }
+      },
+      {
+        "id": "S26",
+        "kind": "wire",
+        "title": "Plug in the motor, the knob and the display",
+        "text": "Unplug the adapter first: a motor plugged into a live board can kill its driver. The motor goes to J4, the knob to J5 and the display to J6.",
+        "hazards": [
+          "electrical"
+        ],
+        "show": {
+          "isolate": [
+            "cover",
+            "board.pcb",
+            "screw_board_*",
+            "cable_*"
+          ],
+          "camera": "-30:45"
+        }
+      },
+      {
+        "id": "S27",
+        "kind": "test",
+        "title": "Try it before you close it",
+        "text": "Stand the base on its side, so the spindle is free, and connect the adapter. The display lists Display ok, Motor driver ok and Knob at rest ok, then VIDEO; press the knob, and the spindle turns.",
+        "hazards": [
+          "pinch"
+        ],
+        "checks": [
+          "F2"
+        ],
+        "show": {
+          "hide": [
+            "screw_platter_*",
+            "screw_cover_*",
+            "foot_*"
+          ],
+          "camera": "-25:25"
+        }
+      },
+      {
+        "id": "S28",
+        "kind": "wire",
+        "title": "Lay the wires",
+        "text": "Unplug both cables and turn the base over. Lay the wires around the bearing tube, whose end turns, and keep them off the motor.",
+        "hazards": [
+          "electrical"
+        ],
+        "show": {
+          "isolate": [
+            "cover",
+            "board.pcb",
+            "screw_board_*",
+            "cable_*",
+            "motor",
+            "display",
+            "encoder",
+            "knob"
+          ],
+          "camera": "-25:62"
+        }
+      },
+      {
+        "id": "S29",
+        "kind": "close",
+        "title": "Close the case",
+        "text": "Lower the cover on, its ring around the bearing tube and its sockets in the three notches. Check that no wire is caught, and put in its eight screws.",
+        "parts": [
+          {
+            "bom": "SCREWS",
+            "qty": 8
+          }
+        ],
+        "tools": [
+          "2.5 mm hex key"
+        ],
+        "hazards": [
+          "pinch"
+        ],
+        "show": {
+          "hide": [
+            "screw_platter_*",
+            "foot_*"
+          ],
+          "camera": "150:-35"
+        }
+      },
+      {
+        "id": "S30",
+        "kind": "mount",
+        "title": "Stick on the feet",
+        "text": "Wipe the cover clean and press one foot near each corner.",
+        "parts": [
+          {
+            "bom": "FEET",
+            "qty": 4
+          }
+        ],
+        "show": {
+          "hide": [
+            "screw_platter_*"
+          ],
+          "camera": "-30:-40"
+        }
+      },
+      {
+        "id": "S31",
+        "kind": "mount",
+        "title": "Fit the platter",
+        "text": "Stand the turntable up, set the platter's hub in the spindle and turn it until the holes line up. Tighten its four screws in a cross pattern, just snug.",
+        "adds": [
+          "platter"
+        ],
+        "parts": [
+          {
+            "bom": "SCREWS",
+            "qty": 4
+          }
+        ],
+        "tools": [
+          "2.5 mm hex key"
+        ]
+      },
+      {
+        "id": "S32",
+        "kind": "test",
+        "title": "Load firmware through the closed case",
+        "text": "Connect the adapter and USB-C at the back, and run pio run -t upload again. It needs no buttons this time.",
+        "tools": [
+          "USB-C data cable",
+          "computer with PlatformIO"
+        ],
+        "checks": [
+          "F6"
+        ],
+        "show": {
+          "camera": "150:25"
+        }
+      },
+      {
+        "id": "S33",
+        "kind": "test",
+        "title": "Run the full self-test",
+        "text": "Hold the knob while you connect the adapter, until the list starts. It turns the platter 30 degrees and back, fires the camera once, and every line says ok.",
+        "tools": [
+          "camera and its wired remote cable"
+        ],
+        "checks": [
+          "F2"
+        ]
+      },
+      {
+        "id": "S34",
+        "kind": "test",
+        "title": "Lean on it",
+        "text": "Put 3 kg in the middle and hang 5 kg from the rim for a minute. Nothing cracks, and afterwards the platter still turns freely.",
+        "tools": [
+          "weights: 3 kg and 5 kg (a litre of water is 1 kg)"
+        ],
+        "checks": [
+          "F3"
+        ]
+      },
+      {
+        "id": "S35",
+        "kind": "test",
+        "title": "Time ten turns",
+        "text": "With 3 kg on it, set 5.0 rpm and start it. Ten turns take 120 seconds, give or take 2.",
+        "tools": [
+          "stopwatch"
+        ],
+        "checks": [
+          "F1",
+          "F2"
+        ]
+      },
+      {
+        "id": "S36",
+        "kind": "test",
+        "title": "Take a turn of photos",
+        "text": "Put a tape mark on the rim in line with one on the base. Hold the knob for PHOTO, choose 24 stops and start: it takes 24 photos, and the marks line up again within 1.6 mm.",
+        "tools": [
+          "camera and its wired remote cable",
+          "tape for two marks"
+        ],
+        "checks": [
+          "F4",
+          "F5"
+        ]
+      }
+    ],
+    "tools": [
+      "3D printer",
+      "craft knife",
+      "soldering iron",
+      "2.5 mm hex key",
+      "1.5 mm hex key",
+      "medium threadlocker",
+      "wire stripper",
+      "multimeter",
+      "heat-shrink tube",
+      "10 mm spanner",
+      "USB-C data cable",
+      "computer with PlatformIO",
+      "camera and its wired remote cable",
+      "weights: 3 kg and 5 kg (a litre of water is 1 kg)",
+      "stopwatch",
+      "tape for two marks",
+      "solder"
+    ],
+    "est_time_min": 240,
+    "troubleshooting": [
+      {
+        "problem": "Nothing lights up",
+        "fix": "Look at the POWER light on the board. If it's off, check the adapter's plug: 12 V, 5.5 x 2.1 mm, centre positive."
+      },
+      {
+        "problem": "The display stays dark, but the POWER light is on",
+        "fix": "Check plug J6, and that its wires go to the same names on the display. Some displays have VCC and GND the other way round."
+      },
+      {
+        "problem": "Motor driver FAIL",
+        "fix": "The driver answers only when it has 12 V. Measure the pad marked 12V: it should read 11.4 to 12.6 V."
+      },
+      {
+        "problem": "The motor hums and doesn't turn",
+        "fix": "The two coils are mixed up. Unplug the adapter, then find the pairs again with a multimeter: about 1.5 ohms means one coil."
+      },
+      {
+        "problem": "The platter turns the wrong way",
+        "fix": "Unplug the adapter and swap the two wires of one coil."
+      },
+      {
+        "problem": "The knob counts backwards",
+        "fix": "Swap the wires on the encoder's two outer pins, A and B."
+      },
+      {
+        "problem": "One step on the display takes two clicks of the knob",
+        "fix": "Your encoder gives two counts a click. Set COUNTS_PER_CLICK to 2 in firmware/src/main.cpp and load the firmware again."
+      },
+      {
+        "problem": "The display goes dim",
+        "fix": "That's normal: after a minute at rest it dims and the motor switches off. Turn or press the knob."
+      },
+      {
+        "problem": "The photos are blurred",
+        "fix": "The platter waits 1.1 seconds from the shutter's press. For longer exposures, raise SAVE_MS in firmware/include/turntable.h."
+      },
+      {
+        "problem": "The computer finds no port",
+        "fix": "Use a USB-C cable that carries data, and plug in the 12 V adapter: USB doesn't power the board. The very first time, use BOOT and RESET."
+      },
+      {
+        "problem": "It jerks, or stops short of a full turn",
+        "fix": "The belt is loose, or a string of plastic sits in the spindle's teeth. Clean the teeth and tighten the belt again."
+      },
+      {
+        "problem": "The camera doesn't fire",
+        "fix": "Check the cable suits your camera: the plug's tip is the shutter, its ring the focus and its sleeve is common to both."
+      },
+      {
+        "problem": "An insert went in crooked",
+        "fix": "Warm it again with the iron and straighten it before the plastic cools."
+      }
+    ]
+  },
+  "traceability": {
+    "F1": [
+      "gate:proofs",
+      "gate:bearings",
+      "step:S35"
+    ],
+    "F2": [
+      "gate:firmware_build",
+      "step:S27",
+      "step:S33",
+      "step:S35"
+    ],
+    "F3": [
+      "gate:proofs",
+      "gate:joints",
+      "step:S34"
+    ],
+    "F4": [
+      "gate:firmware_build",
+      "file:firmware/test/logic_test.cpp",
+      "step:S36"
+    ],
+    "F5": [
+      "file:firmware/test/logic_test.cpp",
+      "step:S36"
+    ],
+    "F6": [
+      "gate:interfaces",
+      "gate:fit_check",
+      "step:S32"
+    ]
+  }
+}

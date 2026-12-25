@@ -1,0 +1,602 @@
+{
+  "inputs": "759d1cc19ab91cd6",
+  "size": [
+    800,
+    600
+  ],
+  "steps": {
+    "S1": {
+      "display": {
+        "mode": "shaded",
+        "hidden": [],
+        "isolated": [
+          "assembly/base",
+          "assembly/cover",
+          "assembly/endcap",
+          "assembly/knob",
+          "assembly/platter",
+          "assembly/retainer",
+          "assembly/spacer",
+          "assembly/spindle"
+        ],
+        "exploded": {
+          "enabled": true,
+          "amount": 1.0
+        }
+      },
+      "camera": "-35:20"
+    },
+    "S2": {
+      "display": {
+        "mode": "shaded",
+        "hidden": [
+          "assembly/cover",
+          "assembly/endcap",
+          "assembly/knob",
+          "assembly/platter",
+          "assembly/retainer",
+          "assembly/spacer",
+          "assembly/spindle",
+          "bearing_low",
+          "bearing_top",
+          "belt",
+          "board.pcb",
+          "cable_*",
+          "display",
+          "encoder",
+          "foot_*",
+          "motor",
+          "pulley",
+          "screw_board_*",
+          "screw_cover_*",
+          "screw_endcap_*",
+          "screw_motor_*",
+          "screw_platter_*",
+          "screw_retainer_*"
+        ]
+      },
+      "camera": "35:50"
+    },
+    "S3": {
+      "display": {
+        "mode": "shaded",
+        "hidden": [
+          "assembly/cover",
+          "assembly/endcap",
+          "assembly/knob",
+          "assembly/platter",
+          "assembly/retainer",
+          "assembly/spacer",
+          "assembly/spindle",
+          "bearing_low",
+          "bearing_top",
+          "belt",
+          "board.pcb",
+          "cable_*",
+          "display",
+          "encoder",
+          "foot_*",
+          "motor",
+          "pulley",
+          "screw_board_*",
+          "screw_cover_*",
+          "screw_endcap_*",
+          "screw_motor_*",
+          "screw_platter_*",
+          "screw_retainer_*"
+        ]
+      },
+      "camera": "-30:-40"
+    },
+    "S4": {
+      "display": {
+        "mode": "shaded",
+        "hidden": [
+          "assembly/cover",
+          "assembly/endcap",
+          "assembly/knob",
+          "assembly/platter",
+          "assembly/retainer",
+          "assembly/spacer"
+        ],
+        "isolated": [
+          "assembly/spindle"
+        ]
+      },
+      "camera": "35:-25"
+    },
+    "S5": {
+      "display": {
+        "mode": "shaded",
+        "hidden": [
+          "assembly/endcap",
+          "assembly/knob",
+          "assembly/platter",
+          "assembly/retainer",
+          "assembly/spacer",
+          "assembly/spindle"
+        ],
+        "isolated": [
+          "assembly/cover"
+        ]
+      },
+      "camera": "35:50"
+    },
+    "S6": {
+      "display": {
+        "mode": "shaded",
+        "hidden": [
+          "assembly/cover",
+          "assembly/endcap",
+          "assembly/knob",
+          "assembly/platter",
+          "assembly/retainer",
+          "assembly/spacer",
+          "assembly/spindle",
+          "bearing_low",
+          "belt",
+          "board.pcb",
+          "cable_*",
+          "display",
+          "encoder",
+          "foot_*",
+          "motor",
+          "pulley",
+          "screw_board_*",
+          "screw_cover_*",
+          "screw_endcap_*",
+          "screw_motor_*",
+          "screw_platter_*",
+          "screw_retainer_*"
+        ]
+      },
+      "camera": "35:50"
+    },
+    "S7": {
+      "display": {
+        "mode": "shaded",
+        "hidden": [
+          "assembly/cover",
+          "assembly/endcap",
+          "assembly/knob",
+          "assembly/platter",
+          "assembly/spacer",
+          "assembly/spindle",
+          "bearing_low",
+          "belt",
+          "board.pcb",
+          "cable_*",
+          "display",
+          "encoder",
+          "foot_*",
+          "motor",
+          "pulley",
+          "screw_board_*",
+          "screw_cover_*",
+          "screw_endcap_*",
+          "screw_motor_*",
+          "screw_platter_*"
+        ]
+      },
+      "camera": "35:50"
+    },
+    "S8": {
+      "display": {
+        "mode": "shaded",
+        "hidden": [
+          "assembly/cover",
+          "assembly/endcap",
+          "assembly/knob",
+          "assembly/platter",
+          "assembly/spacer",
+          "assembly/spindle",
+          "bearing_low",
+          "belt",
+          "board.pcb",
+          "cable_*",
+          "display",
+          "encoder",
+          "foot_*",
+          "pulley",
+          "screw_board_*",
+          "screw_cover_*",
+          "screw_endcap_*",
+          "screw_platter_*"
+        ]
+      },
+      "camera": "35:50"
+    },
+    "S9": {
+      "display": {
+        "mode": "shaded",
+        "hidden": [
+          "assembly/cover",
+          "assembly/endcap",
+          "assembly/knob",
+          "assembly/platter",
+          "assembly/spacer",
+          "bearing_low",
+          "board.pcb",
+          "cable_*",
+          "display",
+          "encoder",
+          "foot_*",
+          "screw_board_*",
+          "screw_cover_*",
+          "screw_endcap_*",
+          "screw_platter_*"
+        ]
+      },
+      "camera": "iso"
+    },
+    "S10": {
+      "display": {
+        "mode": "shaded",
+        "hidden": [
+          "assembly/cover",
+          "assembly/endcap",
+          "assembly/knob",
+          "assembly/platter",
+          "assembly/spacer",
+          "bearing_low",
+          "board.pcb",
+          "cable_*",
+          "display",
+          "encoder",
+          "foot_*",
+          "screw_board_*",
+          "screw_cover_*",
+          "screw_endcap_*",
+          "screw_platter_*"
+        ]
+      },
+      "camera": "-60:20"
+    },
+    "S11": {
+      "display": {
+        "mode": "shaded",
+        "hidden": [
+          "assembly/cover",
+          "assembly/endcap",
+          "assembly/knob",
+          "assembly/platter",
+          "board.pcb",
+          "cable_*",
+          "display",
+          "encoder",
+          "foot_*",
+          "screw_board_*",
+          "screw_cover_*",
+          "screw_endcap_*",
+          "screw_platter_*"
+        ]
+      },
+      "camera": "-30:-40"
+    },
+    "S12": {
+      "display": {
+        "mode": "shaded",
+        "hidden": [
+          "assembly/cover",
+          "assembly/knob",
+          "assembly/platter",
+          "board.pcb",
+          "cable_*",
+          "display",
+          "encoder",
+          "foot_*",
+          "screw_board_*",
+          "screw_cover_*",
+          "screw_platter_*"
+        ]
+      },
+      "camera": "-30:-40"
+    },
+    "S13": {
+      "display": {
+        "mode": "shaded",
+        "hidden": [
+          "assembly/cover",
+          "assembly/knob",
+          "assembly/platter",
+          "board.pcb",
+          "cable_*",
+          "display",
+          "encoder",
+          "foot_*",
+          "screw_board_*",
+          "screw_cover_*",
+          "screw_platter_*"
+        ]
+      },
+      "camera": "-60:35"
+    },
+    "S14": {
+      "display": {
+        "mode": "shaded",
+        "hidden": [
+          "assembly/cover",
+          "assembly/knob",
+          "assembly/platter",
+          "board.pcb",
+          "cable_*",
+          "display",
+          "encoder",
+          "foot_*",
+          "screw_board_*",
+          "screw_cover_*",
+          "screw_platter_*"
+        ]
+      },
+      "camera": "-60:35"
+    },
+    "S15": {
+      "display": {
+        "mode": "shaded",
+        "hidden": [
+          "assembly/cover",
+          "assembly/knob",
+          "assembly/platter"
+        ],
+        "isolated": [
+          "display"
+        ]
+      },
+      "camera": "150:15"
+    },
+    "S16": {
+      "display": {
+        "mode": "shaded",
+        "hidden": [
+          "assembly/cover",
+          "assembly/knob",
+          "assembly/platter"
+        ],
+        "isolated": [
+          "encoder"
+        ]
+      },
+      "camera": "150:15"
+    },
+    "S17": {
+      "display": {
+        "mode": "shaded",
+        "hidden": [
+          "assembly/cover",
+          "assembly/knob",
+          "assembly/platter"
+        ],
+        "isolated": [
+          "motor"
+        ]
+      },
+      "camera": "150:20"
+    },
+    "S18": {
+      "display": {
+        "mode": "shaded",
+        "hidden": [
+          "assembly/cover",
+          "assembly/knob",
+          "assembly/platter"
+        ],
+        "isolated": [
+          "motor"
+        ]
+      },
+      "camera": "150:20"
+    },
+    "S19": {
+      "display": {
+        "mode": "shaded",
+        "hidden": [
+          "assembly/cover",
+          "assembly/knob",
+          "assembly/platter",
+          "board.pcb",
+          "cable_*",
+          "encoder",
+          "foot_*",
+          "screw_board_*",
+          "screw_cover_*",
+          "screw_platter_*"
+        ]
+      },
+      "camera": "150:-35"
+    },
+    "S20": {
+      "display": {
+        "mode": "shaded",
+        "hidden": [
+          "assembly/cover",
+          "assembly/knob",
+          "assembly/platter",
+          "board.pcb",
+          "cable_*",
+          "foot_*",
+          "screw_board_*",
+          "screw_cover_*",
+          "screw_platter_*"
+        ]
+      },
+      "camera": "-25:15"
+    },
+    "S21": {
+      "display": {
+        "mode": "shaded",
+        "hidden": [
+          "assembly/cover",
+          "assembly/platter",
+          "board.pcb",
+          "cable_*",
+          "foot_*",
+          "screw_board_*",
+          "screw_cover_*",
+          "screw_platter_*"
+        ]
+      },
+      "camera": "-25:15"
+    },
+    "S22": {
+      "display": {
+        "mode": "shaded",
+        "hidden": [
+          "assembly/platter"
+        ],
+        "isolated": [
+          "assembly/cover",
+          "board.pcb",
+          "screw_board_*"
+        ]
+      },
+      "camera": "150:45"
+    },
+    "S23": {
+      "display": {
+        "mode": "shaded",
+        "hidden": [
+          "assembly/platter"
+        ],
+        "isolated": [
+          "board.pcb"
+        ]
+      },
+      "camera": "top"
+    },
+    "S24": {
+      "display": {
+        "mode": "shaded",
+        "hidden": [
+          "assembly/platter"
+        ],
+        "isolated": [
+          "assembly/cover",
+          "board.pcb",
+          "screw_board_*"
+        ]
+      },
+      "camera": "150:45"
+    },
+    "S25": {
+      "display": {
+        "mode": "shaded",
+        "hidden": [
+          "assembly/platter"
+        ],
+        "isolated": [
+          "board.pcb"
+        ]
+      },
+      "camera": "top"
+    },
+    "S26": {
+      "display": {
+        "mode": "shaded",
+        "hidden": [
+          "assembly/platter"
+        ],
+        "isolated": [
+          "assembly/cover",
+          "board.pcb",
+          "cable_*",
+          "screw_board_*"
+        ]
+      },
+      "camera": "-30:45"
+    },
+    "S27": {
+      "display": {
+        "mode": "shaded",
+        "hidden": [
+          "assembly/platter",
+          "foot_*",
+          "screw_cover_*",
+          "screw_platter_*"
+        ]
+      },
+      "camera": "-25:25"
+    },
+    "S28": {
+      "display": {
+        "mode": "shaded",
+        "hidden": [
+          "assembly/platter"
+        ],
+        "isolated": [
+          "assembly/cover",
+          "assembly/knob",
+          "board.pcb",
+          "cable_*",
+          "display",
+          "encoder",
+          "motor",
+          "screw_board_*"
+        ]
+      },
+      "camera": "-25:62"
+    },
+    "S29": {
+      "display": {
+        "mode": "shaded",
+        "hidden": [
+          "assembly/platter",
+          "foot_*",
+          "screw_platter_*"
+        ]
+      },
+      "camera": "150:-35"
+    },
+    "S30": {
+      "display": {
+        "mode": "shaded",
+        "hidden": [
+          "assembly/platter",
+          "screw_platter_*"
+        ]
+      },
+      "camera": "-30:-40"
+    },
+    "S31": {
+      "display": {
+        "mode": "shaded",
+        "hidden": []
+      },
+      "camera": "iso"
+    },
+    "S32": {
+      "display": {
+        "mode": "shaded",
+        "hidden": []
+      },
+      "camera": "150:25"
+    },
+    "S33": {
+      "display": {
+        "mode": "shaded",
+        "hidden": []
+      },
+      "camera": "iso"
+    },
+    "S34": {
+      "display": {
+        "mode": "shaded",
+        "hidden": []
+      },
+      "camera": "iso"
+    },
+    "S35": {
+      "display": {
+        "mode": "shaded",
+        "hidden": []
+      },
+      "camera": "iso"
+    },
+    "S36": {
+      "display": {
+        "mode": "shaded",
+        "hidden": []
+      },
+      "camera": "iso"
+    }
+  }
+}

@@ -24,7 +24,7 @@ from pathlib import Path
 from gates import (board_interfaces, cnc_drawings, coverage, feasibility, module_listings, pin_map_match, power_budget,
                    requirements_testable, spec_schema, wiring_complete, wiring_pins)
 from gates.schema import SchemaError, validate
-from gates.common import FAIL, PASS, UNDECIDED, USAGE, GateResult, load_spec, main
+from gates.common import FAIL, PASS, UNDECIDED, USAGE, GateResult, SpecError, load_spec, main
 from gates.kicad import parse_sexpr
 
 REPO = Path(__file__).resolve().parent.parent
@@ -675,6 +675,111 @@ class TestPinMapMatch(unittest.TestCase):
         s = pcb_spec()
         s["interfaces"]["pin_map"]["I2C_SDA"] = "33"
         self.assertEqual(run(pin_map_match, s, PCB).status, PASS)
+
+    def xml_netlist(self, edit=lambda text: text):
+        """A project whose netlist is KiCad's XML, which is what KiCAD-MCP-Server's export_netlist writes."""
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        kicad = Path(folder.name) / "pcb" / "kicad"
+        kicad.mkdir(parents=True)
+        (kicad / "board.net").write_text(edit("""<?xml version="1.0" encoding="UTF-8"?>
+<export version="E">
+  <design><source>board.kicad_sch</source><tool>Eeschema 10.0.9</tool></design>
+  <components><comp ref="U1"><value>ESP32-WROOM-32E</value></comp></components>
+  <nets>
+    <net code="1" name="/I2C_SDA" class="Default">
+      <node ref="U1" pin="33" pinfunction="IO21" pintype="bidirectional"/>
+      <node ref="J2" pin="3" pintype="passive"/>
+    </net>
+    <net code="2" name="/I2C_SCL" class="Default">
+      <node ref="U1" pin="36" pinfunction="IO22" pintype="bidirectional"/>
+    </net>
+  </nets>
+</export>
+"""))
+        return Path(folder.name)
+
+    def test_xml_netlist_is_read(self):
+        r = run(pin_map_match, pcb_spec(), self.xml_netlist())
+        self.assertEqual((r.status, r.checked), (PASS, 2), r.findings)
+
+    def test_swapped_pin_in_an_xml_netlist_fails(self):
+        swap = lambda text: text.replace("I2C_SDA", "x").replace("I2C_SCL", "I2C_SDA").replace('"/x"', '"/I2C_SCL"')
+        r = run(pin_map_match, pcb_spec(), self.xml_netlist(swap))
+        self.assertEqual((r.status, rules(r)), (FAIL, ["ELEC-1", "ELEC-1"]))
+
+    def test_pin_numbers_glued_to_the_names_are_taken_off(self):
+        """KiCad 10 writes pin 33, IO21, as 'IO21_33' in both of its formats."""
+        glue = lambda text: text.replace('"IO21"', '"IO21_33"').replace('"IO22"', '"IO22_36"')
+        self.assertEqual(run(pin_map_match, pcb_spec(), self.xml_netlist(glue)).status, PASS)
+        wrong = lambda text: glue(text).replace("IO21_33", "IO23_33")
+        self.assertEqual(rules(run(pin_map_match, pcb_spec(), self.xml_netlist(wrong))), ["ELEC-1"])
+        glued = {"USB_DN": ("13", "USB_D-_13"), "USB_DP": ("14", "USB_D+_14"), "TX": ("37", "TXD0_37"),
+                 "RX": ("36", "RXD0_36"), "LED": ("4", "IO4_4")}
+        self.assertEqual(run(pin_map_match, *self.usb_board(self.USB, **glued)).status, PASS)
+
+    def test_a_name_that_ends_in_its_own_number_is_kept(self):
+        """Older versions glue nothing on, so there 'GPIO_4' on pin 4 is the pin's whole name."""
+        r = run(pin_map_match, *self.usb_board(self.USB, LED=("4", "GPIO_4")))
+        self.assertEqual((r.status, r.checked), (PASS, 5), r.findings)
+
+    def test_unreadable_xml_netlist_is_a_usage_error(self):
+        for name, edit in (("cut short", lambda text: text[:400]),
+                           ("another tool's XML", lambda text: "<project><nets/></project>")):
+            with self.subTest(name), self.assertRaises(SpecError):
+                run(pin_map_match, pcb_spec(), self.xml_netlist(edit))
+
+    def usb_board(self, pin_map, part="ESP32-S3-WROOM-1-N8R2", **swap):
+        """(spec, project) of an ESP32-S3 board drawn with KiCad's own symbol, whose USB and serial pins have no GPIO in
+        their names. `swap` puts a net on another pin's name."""
+        names = {"USB_DN": ("13", "USB_D-"), "USB_DP": ("14", "USB_D+"), "TX": ("37", "TXD0"), "RX": ("36", "RXD0"),
+                 "LED": ("4", "IO4")} | swap
+        nets = "".join(f'(net (code "{i}") (name "/{net}") (node (ref "U1") (pin "{number}") (pinfunction "{name}")))'
+                       for i, (net, (number, name)) in enumerate(names.items(), 1))
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        kicad = Path(folder.name) / "pcb" / "kicad"
+        kicad.mkdir(parents=True)
+        (kicad / "board.net").write_text(f'(export (version "E") (components (comp (ref "U1") (value "x"))) (nets {nets}))')
+        spec = pcb_spec()
+        spec["interfaces"]["pin_map"] = pin_map
+        spec.setdefault("electronics", {})["mcu_part"] = part
+        return spec, Path(folder.name)
+
+    USB = {"USB_DN": "GPIO19", "USB_DP": "GPIO20", "TX": "GPIO43", "RX": "GPIO44", "LED": "GPIO4"}
+
+    def test_usb_and_serial_pins_are_known_by_their_names(self):
+        r = run(pin_map_match, *self.usb_board(self.USB))
+        self.assertEqual((r.status, r.checked), (PASS, 5), r.findings)
+
+    def test_crossed_usb_pair_fails(self):
+        r = run(pin_map_match, *self.usb_board(self.USB, USB_DN=("14", "USB_D+"), USB_DP=("13", "USB_D-")))
+        self.assertEqual((r.status, rules(r)), (FAIL, ["ELEC-1", "ELEC-1"]))
+
+    def test_usb_net_on_another_pin_fails(self):
+        r = run(pin_map_match, *self.usb_board(self.USB, USB_DN=("15", "IO3")))
+        self.assertEqual((r.status, rules(r)), (FAIL, ["ELEC-1"]))
+
+    def test_usb_pin_names_follow_the_chip(self):
+        """On the ESP32-C3 the same names are GPIO18 and 19, so the S3's numbers are wrong there."""
+        c3 = self.USB | {"USB_DN": "GPIO18", "USB_DP": "GPIO19", "TX": "GPIO21", "RX": "GPIO20"}
+        self.assertEqual(run(pin_map_match, *self.usb_board(c3, part="ESP32-C3-WROOM-02")).status, PASS)
+        self.assertEqual(run(pin_map_match, *self.usb_board(self.USB, part="ESP32-C3-WROOM-02")).status, FAIL)
+
+    def test_pin_with_several_names_is_known_by_each(self):
+        """KiCad writes 'TXD0/IO1' on the ESP32-WROOM-32E, 'IO20/RXD' on the C3 and 'GPIO26/ADC0' on the RP2040."""
+        for part, name, right, wrong in (("ESP32-WROOM-32E", "TXD0/IO1", "GPIO1", "GPIO3"),
+                                         ("ESP32-C3-WROOM-02", "IO20/RXD", "GPIO20", "GPIO21"),
+                                         ("ESP32-S3-WROOM-2", "USB_D-/IO19", "GPIO19", "GPIO20"),
+                                         ("RP2040", "GPIO26/ADC0", "GP26", "GP27"),
+                                         ("Raspberry Pi Pico", "GPIO26_ADC0", "GP26", "GPIO0")):
+            for gpio, status in ((right, PASS), (wrong, FAIL)):
+                r = run(pin_map_match, *self.usb_board({"LED": gpio}, part=part, LED=("9", name)))
+                self.assertEqual(r.status, status, (part, name, gpio))
+
+    def test_usb_pin_names_mean_nothing_without_a_known_chip(self):
+        for part in ("", "STM32F401"):
+            self.assertEqual(run(pin_map_match, *self.usb_board(self.USB, part=part)).status, FAIL, part)
 
 
 class TestBoardInterfaces(unittest.TestCase):

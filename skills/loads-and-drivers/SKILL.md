@@ -26,6 +26,7 @@ Always design for the load's worst state: **stall for motors, cold for heaters a
 - **LOAD-11. No mains** (R9). Something that must switch mains uses a bought, certified smart plug or relay box with its own case.
 - **LOAD-12. An LED's resistor keeps at least 0.5 V across it,** at the lowest supply (*Blueprint default*). With less, a small change in the supply or the LED swings its brightness and its current.
 - **LOAD-13. A stepper's current limit is a number in the design,** not whatever the trimmer was left at. It's at most the motor's rated current and 70% of what the driver carries (PROOF-2). The guide has a step that sets it before the motor first turns.
+- **LOAD-14. A stepper's current isn't too low for its driver either.** The driver measures a coil only while it's switched on, and it stays on for its blank time at least. So there's a least current it can hold: blank time × switching frequency × supply ÷ coil resistance. Stay 1.25 times over it (*Blueprint default*), in RMS. Under it, the coils get more current than you set.
 
 ## Which switch?
 
@@ -89,17 +90,19 @@ Mechanical side: [shafts-and-drives](../shafts-and-drives/SKILL.md).
 
 A stepper driver switches the supply on and off fast enough to hold each coil at the current you set, whatever the supply's voltage. That one number, the **current limit**, decides the torque, the heat and the pull on the shaft (LOAD-13).
 
-| Driver board | Motor supply | Per coil, bare | Per coil, cooled | Logic | STEP pulse |
+| Driver board | Motor supply | Per coil, bare | Per coil, at most | Logic | STEP pulse |
 |---|---|---|---|---|---|
-| A4988 | 8–35 V | 1 A | 2 A | 3–5.5 V | 1 µs or longer |
-| DRV8825 | 8.2–45 V | 1.5 A | 2.2 A | 3.3 or 5 V | 1.9 µs or longer |
-| TMC2209 | 4.75–29 V | 1.4 A RMS | 2 A RMS | 3.3 or 5 V | See its datasheet |
+| A4988 | 8–35 V | 1 A | 2 A, cooled | 3–5.5 V | 1 µs or longer |
+| DRV8825 | 8.2–45 V | 1.5 A | 2.2 A, cooled | 3.3 or 5 V | 1.9 µs or longer |
+| TMC2209 | 5.5–29 V | 1.4 A RMS | 2 A RMS, half the time (1 s on, 1 s resting) | 3.3 or 5 V | 0.1 µs or longer |
 
 - **Take 70% of the rating.** A bare A4988 is for a limit of 0.7 A, a bare DRV8825 for 1 A.
 - **RMS or peak?** An A4988's or a DRV8825's limit is the current's peak. A TMC2209 is set in RMS: multiply by 1.41 to compare.
 - **Count on half the torque on the label.** The label is for a motor standing still with its rated current in both coils at once. A driver set to that number gives them 70% of it, and a turning motor loses some more.
 - **The torque holds up to a certain speed, then falls as 1 ÷ speed.** Twice the supply voltage moves that speed about twice as high.
 - **The supply gives far less than the coils carry.** Standing still, it only feeds the heat: limit² × the resistance of one coil plus the driver's switches. When the motor turns, the work comes on top. That sum goes in the power budget (ELEC-2), not the coil current.
+- **A gentle current has a floor (LOAD-14).** A big motor turned down for silence meets it first, because its coils have little resistance. A TMC2209 is on for 1.33 µs at least (16 clocks) and switches at 35 kHz unless you change it. From 12 V, a 1.5 Ω motor then gets 0.38 A RMS or more, whatever you asked for. At 23 kHz (`PWM_FREQ` 0) it's 0.25 A. The calculator checks it: add `--blank-us 1.33 --chop-kHz 23.4`.
+- **StealthChop measures the motor before it first moves.** Switch the driver on, send one step so that the full current flows, and wait 150 ms before you turn it. Without that, the first turns run on a guess.
 
 *Example.* A motor rated 1.5 A, 2.1 Ω, 5 mH and 0.42 N·m, limited to 1 A from 12 V. The supply gives 0.25 A standing still, and 0.30 A turning 0.05 N·m at 120 rpm. The motor has 0.15 N·m there, 3 times what the load needs, and holds it up to 242 rpm. Run it: `python3 -m calc stepper --limit 1.0 --supply 12 --coil-ohm 2.1 --coil-mH 5 --rated 1.5 --holding 0.42 --load 0.05 --rpm 120 --driver-A 1.5`.
 
@@ -151,14 +154,15 @@ Around the driver:
 | Servo jitters and the MCU resets | Own supply, 1000 µF |
 | Twice the coil current in the power budget, for a stepper | The heat and the work: `calc stepper` |
 | Stepper driver's trimmer left as it came | LOAD-13 |
+| A 1.7 A stepper set to 0.3 A "to run quietly" | It may get more than that: LOAD-14 |
 
 ## Prove it
 
-Every switch over 1 A: conduction loss, switching loss if PWM, and junction temperature (PROOF-1, kinds `current` and `junction_temp`). Stall: say what limits it, and for how long everything survives. Every stepper: its limit against the motor and the driver, and its torque at speed (`calc stepper ... --proof P-ELEC-3 --decision ...`).
+Every switch over 1 A: conduction loss, switching loss if PWM, and junction temperature (PROOF-1, kinds `current` and `junction_temp`). Stall: say what limits it, and for how long everything survives. Every stepper: its limit against the motor and the driver (from above and from below), and its torque at speed (`calc stepper ... --proof P-ELEC-3 --decision ...`).
 
 ## Sources
 
-Read directly: AO3400A datasheet, TI SLVA959 (motor driver layout, bulk capacitance placement), TI SLUA618 (gate charge and switching). For steppers: Pololu's A4988 and DRV8825 pages (supply, current, step pulse, capacitor, setting the limit), the Allegro A4988 and TI DRV8825 datasheets (on-resistance, 71% of the limit in full steps, enable), ST AN4144 (the voltage a coil needs at speed) and Schneider Electric Motion's NEMA 17 sheet R060210 (the example motor and the curves). The TMC2209's figures are Analog Devices' as quoted in search results: confirm them in its datasheet. Motor, relay, LED and servo currents are typical textbook values: use your part's own. Driver suggestions are *Blueprint defaults*, to look up live (R3).
+Read directly: AO3400A datasheet, TI SLVA959 (motor driver layout, bulk capacitance placement), TI SLUA618 (gate charge and switching). For steppers: Pololu's A4988 and DRV8825 pages (supply, current, step pulse, capacitor, setting the limit), the Allegro A4988 and TI DRV8825 datasheets (on-resistance, 71% of the limit in full steps, enable), ST AN4144 (the voltage a coil needs at speed) and Schneider Electric Motion's NEMA 17 sheet R060210 (the example motor and the curves). The TMC2209's figures, its least current (6.3.1) and its tuning before the first move (6.1) are from its datasheet, revision 1.03. Motor, relay, LED and servo currents are typical textbook values: use your part's own. Driver suggestions are *Blueprint defaults*, to look up live (R3).
 
 ## Your rules
 

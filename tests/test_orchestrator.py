@@ -459,6 +459,30 @@ class Briefs(unittest.TestCase):
         self.assertIsNone(briefs.kicad_config(self.wf, EXAMPLE, "4a"))
         self.assertTrue(briefs.kicad_config(self.wf, EXAMPLE, "5")["optional"])
 
+    def test_the_schematic_stage_can_export_what_its_pin_map_gate_reads(self):
+        """pin_map_match needs a netlist file, and the server keeps export_netlist in its export toolbox."""
+        pcb = json.loads(json.dumps(EXAMPLE))
+        pcb["meta"]["workflow"]["electronics_mode"] = "custom_pcb"
+        self.assertIn("export", briefs.kicad_config(self.wf, pcb, "4a")["toolboxes"].split(","))
+
+    def test_the_kicad_guide_lists_the_same_toolboxes(self):
+        guide = (REPO / "integrations" / "kicad-mcp" / "README.md").read_text()
+        rows = dict(re.findall(r"^\| (4a Schematic|5 PCB layout|5 Wiring diagram \(modules\)) \| `([\w,]+)` \|", guide, re.M))
+        modes = self.wf["electronics_mode"]
+        self.assertEqual(rows, {
+            "4a Schematic": modes["custom_pcb"]["stages"]["4a"]["kicad_mcp"]["toolboxes"],
+            "5 PCB layout": modes["custom_pcb"]["stages"][5]["kicad_mcp"]["toolboxes"],
+            "5 Wiring diagram (modules)": modes["modules"]["stages"][5]["kicad_mcp"]["toolboxes"],
+        })
+
+    def test_the_routed_gate_reads_the_copper(self):
+        """get_ratsnest joins pads by position and never looks at a track: an empty board and a finished one read the same."""
+        gates = {g["id"]: g for g in self.wf["electronics_mode"]["custom_pcb"]["stages"][5]["gates"]}
+        self.assertEqual(gates["routed"]["tool"], "run_drc")
+        self.assertIn("0 unconnected pads", gates["routed"]["pass"])
+        for doc in ("README.md", "gates/README.md", "prompts/agents.md", "rules/electronics/custom_pcb.md"):
+            self.assertNotIn("get_ratsnest", (REPO / doc).read_text(), f"{doc} still sends the agent to an estimate")
+
 
 class Pipeline(unittest.TestCase):
     def test_graph(self):

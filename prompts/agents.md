@@ -218,8 +218,10 @@ IF electronics_mode = custom_pcb  (rules/electronics/custom_pcb.md)
      tools, block by block.
   4. Run run_erc. Simulate analog/power blocks in ngspice when a value
      depends on it (regulator stability, filter cutoff, op-amp gain).
-  5. Check every net against the pin map; propose a change request if the
-     pin map must change.
+  5. Export the netlist with export_netlist (format KiCad) to
+     pcb/kicad/<name>.net: the pin-map gate reads that file, so export it
+     again after every change. Check every net against the pin map; propose a
+     change request if the pin map must change.
   GATE: ERC clean (zero errors, warnings explained), every part has stock,
   footprint and 3D model, pin map matches, power budget has 30% margin,
   regulators, I2C buses and MCU pins hold up.
@@ -374,9 +376,9 @@ and with the decision "architecture.power_budget#<rail>".
      before you narrow tracks.
   6. Export Gerbers, drill, position file, fab BOM, schematic PDF and a
      board STEP with components (export_3d).
-  GATE: run_drc zero errors against fab rules, get_ratsnest zero unrouted,
-  outline and connector positions match spec.interfaces within 0.1 mm, and
-  the copper of each rail that peaks at 0.5 A or more is proved (proofs).
+  GATE: run_drc zero errors against fab rules and 0 unconnected pads, outline
+  and connector positions match spec.interfaces within 0.1 mm, and the copper
+  of each rail that peaks at 0.5 A or more is proved (proofs).
 
 IF electronics_mode = modules  (rules/electronics/modules.md)
 ROLE: Wiring and harness engineer.
@@ -409,6 +411,10 @@ TASK
      under its headers) and its access boxes (each plug's path, each
      display's view, each button and LED) (MECH-15). Missing ones are a
      change request to stage 4a.
+     IF custom_pcb: import pcb/board.step into the assembly, in its place,
+     under the one label `board.pcb` (MECH-15). Nobody checks the plugs for
+     you: put a box the size of each real plug, handle included, in front of
+     its connector, and see that it goes in (MECH-10).
   2. Make the fit model with `python -m generators.fit_check_py --spec
      design/design_spec.json` (and interfaces_py after any spec change),
      then run `cad run mechanical/src/fit_check.py` and `cad model
@@ -443,7 +449,8 @@ TASK
   2. Open every listing: record unit_price_inr (per pack, with tax),
      stock and checked_at from the live page, never from a search result
      (SRC-3). Add an alt_url at another shop for each line (SRC-4). A shop
-     that blocks automated reads: say so; the user confirms it.
+     that blocks automated reads: say so; the user confirms it. What the
+     buyer must know goes in the line's note: the shopping list prints it.
   3. Group lines into as few orders as possible, preferring shops that ship
      to meta.region (SRC-6).
   4. Make sourcing/BOM.csv and sourcing/shopping_list.md with `python -m

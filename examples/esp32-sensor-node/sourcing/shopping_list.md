@@ -13,6 +13,10 @@ Generated from design/design_spec.json (`python -m generators.bom_docs`). Do not
 | PLA filament 1.75 mm, 1 kg spool | 1 | price to check | price to check | to check | [robu.in](https://robu.in/product/numakers-pla-filament-grass-green-1-75-mm-1-kg) |
 | M3x8 socket head screws, SS304 (pack of 25) | 1 | price to check | price to check | to check | [robu.in](https://robu.in/product/easymech-ss304-m3-x-8-mm-socket-head-cap-allen-bolt-25-pcs) |
 
+**Before you order**
+
+- PLA filament 1.75 mm, 1 kg spool: the case uses about 65 g (solid volume 52.4 cm3 x 1.24 g/cm3; the slicer's figure replaces this).
+
 Order subtotal: prices still to check
 
 ## Prusa Research

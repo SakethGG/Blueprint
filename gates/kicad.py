@@ -1,5 +1,5 @@
 """Read KiCad files without KiCad: an S-expression parser plus readers for
-netlists (.net, KiCad's own format) and boards (.kicad_pcb, KiCad 6 and later).
+netlists (.net, as XML or S-expressions) and boards (.kicad_pcb, KiCad 6 and later).
 
 Only what the gates need is read; everything else is ignored.
 """
@@ -8,6 +8,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field
 from pathlib import Path
+from xml.etree import ElementTree
 
 Node = list  # an S-expression list: [head, child, child, ...]
 
@@ -112,7 +113,18 @@ class Net:
 
 
 def read_netlist(path: str | Path) -> list[Net]:
-    root = parse_sexpr(Path(path).read_text())
+    """The nets of a netlist in either of KiCad's own formats: XML, as export_netlist writes it, or S-expressions."""
+    text = Path(path).read_text()
+    nets = _xml_nets(text, path) if text.lstrip().startswith("<") else _sexpr_nets(text, path)
+    named = [node for net in nets for node in net.nodes if node.pinfunction]
+    if named and all(node.pinfunction.endswith(f"_{node.pin}") for node in named):
+        for node in named:   # KiCad 10 glues the pin's number onto every name: 'IO21_33' is pin 33, IO21
+            node.pinfunction = node.pinfunction.removesuffix(f"_{node.pin}")
+    return nets
+
+
+def _sexpr_nets(text: str, path: str | Path) -> list[Net]:
+    root = parse_sexpr(text)
     if root[0] != "export":
         raise ValueError(f"{path}: not a KiCad netlist (top level is {root[0]!r})")
     nets_node = child(root, "nets")
@@ -123,6 +135,18 @@ def read_netlist(path: str | Path) -> list[Net]:
             net.nodes.append(NetNode(value(nd, "ref", "") or "", value(nd, "pin", "") or "", value(nd, "pinfunction", "") or ""))
         nets.append(net)
     return nets
+
+
+def _xml_nets(text: str, path: str | Path) -> list[Net]:
+    try:
+        root = ElementTree.fromstring(text)
+    except ElementTree.ParseError as e:
+        raise ValueError(f"{path}: broken XML ({e})") from e
+    if root.tag != "export":
+        raise ValueError(f"{path}: not a KiCad netlist (top level is {root.tag!r})")
+    return [Net(n.get("name", ""), [NetNode(nd.get("ref", ""), nd.get("pin", ""), nd.get("pinfunction", ""))
+                                    for nd in n.iter("node")])
+            for n in root.iterfind("nets/net")]
 
 
 # --------------------------------------------------------------------------

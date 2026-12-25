@@ -67,7 +67,7 @@ screw: M3x8, 5.5 mm of thread engaged
 | `trace` | Width, warming, resistance and vias of a PCB track | [pcb-routing](../skills/pcb-routing/SKILL.md) |
 | `divider` | Resistors that bring a voltage into an ADC's range | [analog-and-sensors](../skills/analog-and-sensors/SKILL.md) |
 | `mosfet` | Heat and voltage margin of a MOSFET switch | [loads-and-drivers](../skills/loads-and-drivers/SKILL.md) |
-| `stepper` | A stepper at a current limit: what it draws, its heat, and its torque at speed | [loads-and-drivers](../skills/loads-and-drivers/SKILL.md) |
+| `stepper` | A stepper at a current limit: what it draws, its heat, its torque at speed, and the least its driver can hold | [loads-and-drivers](../skills/loads-and-drivers/SKILL.md) |
 | `led` | Series resistor for an LED | [loads-and-drivers](../skills/loads-and-drivers/SKILL.md) |
 | `pins` | An MCU's special pins, and whether the ones you picked are safe | [microcontrollers](../skills/microcontrollers/SKILL.md) |
 

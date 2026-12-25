@@ -117,6 +117,23 @@ class TestGuide(Project):
         self.assertTrue(all("access.*" in e["display"]["hidden"] for e in plan.values()))
         self.assertEqual(plan["S5"]["camera"], "-30:-40")
 
+    def test_render_plan_hides_only_what_the_model_has(self):
+        """cad refuses to draw when a pattern matches nothing, so a plan names only what's in the fit model."""
+        def patterns(spec):
+            return {h for e in guide_renders.plan(spec).values() for h in e["display"]["hidden"] if "*" in h}
+
+        spec = self.spec()
+        spec["meta"]["workflow"]["electronics_mode"] = "custom_pcb"  # its model has no modules, access boxes or jumpers
+        self.assertEqual(patterns(spec), set())
+        spec = self.spec()
+        for m in spec["wiring"]["modules"]:
+            m["access"] = []
+        self.assertNotIn("access.*", patterns(spec))
+        self.assertIn("*header_wiring*", patterns(spec))
+        for m in spec["wiring"]["modules"]:
+            m["bodies"] = [b for b in m.get("bodies") or [] if "header_wiring" not in b["name"]]
+        self.assertNotIn("*header_wiring*", patterns(spec))
+
     def test_guide_documents(self):
         out = guide_docs.generate(self.spec())
         md, html = out[guide_docs.MD], out[guide_docs.HTML]
@@ -126,6 +143,14 @@ class TestGuide(Project):
         self.assertIn("⚠ Hot", md)
         self.assertIn("## Troubleshooting", md)
         self.assertEqual(html.count('<section class="step">'), 18)
+
+    def test_the_electrical_warning_fits_any_supply(self):
+        """A device on a 12 V adapter stays live with its USB cable out, so the warning can't name one cable."""
+        spec = self.spec()
+        spec["assembly"]["steps"][-1]["hazards"] = ["electrical"]
+        md = guide_docs.generate(spec)[guide_docs.MD]
+        self.assertIn("⚠ Disconnect the power before you touch the wiring.", md)
+        self.assertNotIn("Unplug the USB cable", md)
 
 
 @unittest.skipUnless(HAVE_YAML, "PyYAML not installed")
@@ -178,6 +203,42 @@ class TestReview(Project):
         text = run(package_complete, self.spec(), self.project).render()
         self.assertIn("assembly_guide.html is missing", text)
         self.assertIn("no 'Known Limitations' section", text)
+
+    def test_the_readmes_links_must_work(self):
+        readme = self.project / "README.md"
+        fine = ("\n[web](https://example.com/images/a.png) [below](#known-limitations) [repo](../../AGENTS.md)"
+                "\n[a part's section](mechanical/print_settings.md#fits)\n")   # none of these is a missing file here
+        readme.write_text(readme.read_text() + fine)
+        self.assertEqual(run(package_complete, self.spec(), self.project).status, PASS)
+        readme.write_text(readme.read_text() + '\n![the inside](images/inside%20view.png)\n<img src="images/hero.png">\n')
+        result = run(package_complete, self.spec(), self.project)
+        self.assertEqual(rules(result), ["PKG", "PKG"])
+        self.assertIn("README.md links to images/inside view.png, which isn't there", result.render())
+        self.assertIn("README.md links to images/hero.png, which isn't there", result.render())
+
+    def test_the_kit_holds_what_the_readme_shows(self):
+        """Pictures the README shows from a folder of its own would be broken in the builder's copy."""
+        for name in ("inside view.png", "hero.png", "unused.png"):
+            (self.project / "images").mkdir(exist_ok=True)
+            (self.project / "images" / name).write_bytes(b"a picture")
+        readme = self.project / "README.md"
+        readme.write_text(readme.read_text() + '\n![the inside](images/inside%20view.png)\n<img src="images/hero.png">\n')
+        self.assertEqual(kit_zip.main(["--spec", str(self.project / "design" / "design_spec.json")]), 0)
+        with zipfile.ZipFile(self.project / "package" / "esp32-sensor-node-kit.zip") as z:
+            pictures = sorted(n for n in z.namelist() if "/images/" in n)
+        self.assertEqual(pictures, ["esp32-sensor-node/images/hero.png", "esp32-sensor-node/images/inside view.png"])
+        shutil.rmtree(self.project / "package")
+
+    def test_the_kit_leaves_out_board_backups(self):
+        """KiCAD-MCP-Server and KiCad each keep old copies of the board next to it."""
+        spec = self.spec()
+        spec["meta"]["workflow"]["electronics_mode"] = "custom_pcb"
+        board = self.project / "pcb" / "kicad"
+        for name in ("node.kicad_pcb", ".mcp-backups/node.kicad_pcb.20261225", "node-backups/node-2026-12-25.zip"):
+            (board / name).parent.mkdir(parents=True, exist_ok=True)
+            (board / name).write_text("a board")
+        packed = [p.relative_to(board).as_posix() for p in kit_zip.files(spec, self.project) if p.is_relative_to(board)]
+        self.assertEqual(packed, ["node.kicad_pcb"])
 
     def test_kit_zip(self):
         (self.project / "logs").mkdir(exist_ok=True)

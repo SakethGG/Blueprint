@@ -51,7 +51,7 @@ Each finding is an `error`, `warning`, `unverified` or `info` and names the rule
 | `wiring_pins` | 4a | modules | spec | Pins exist, none carries two signals, strapping pins have a reason, logic levels and supply voltages match, every module is grounded |
 | `electronics_values` | 4a | all | spec | The MCU's pins suit their signals (ELEC-6). Each regulator the design adds regulates at its lowest input, survives its highest and stays cool (PSU-3, PSU-13, PROOF-2), and the rail it draws from keeps its margin (ELEC-2). Each battery charger suits its cell (PSU-14). Each I²C bus's pull-ups and addresses work (BUS-4, BUS-5) |
 | `wiring_complete` | 5 | modules | spec | The harness makes every connection and nothing else. Every wire's current is within its gauge and its connector (MOD-6, WIRE-3), under 2% of the voltage is lost there and back (WIRE-2), and no pin gets two plugs (WIRE-13). A power wire, or one to a motor or another load, that doesn't give its current is NOT CHECKED |
-| `pin_map_match` | 4a | custom PCB | KiCad netlist | Every pin map signal's net reaches the MCU pin the spec names |
+| `pin_map_match` | 4a | custom PCB | KiCad netlist (`export_netlist`) | Every pin map signal's net reaches the MCU pin the spec names, by number or by the names the chip gives it (`USB_D-`, `TXD0/IO1`) |
 | `board_interfaces` | 5 | custom PCB | `.kicad_pcb` | Outline, mounting holes and connectors within 0.1 mm of `spec.interfaces` (`--tol`) |
 | `mech_interfaces` | 4b | all | `mechanical/src/interfaces.py` | The file matches what `generators.interfaces_py` makes from the spec (MECH-3) |
 | `fdm_dfm` | 4b | FDM parts | `cad` | Each printed part builds and text-to-cad's printability check says OK (R8) |
@@ -63,12 +63,12 @@ Each finding is an `error`, `warning`, `unverified` or `info` and names the rule
 | `firmware_pins` | 4c | all | `firmware/include/pins.h` | The header matches the pin map (FW-1) |
 | `firmware_build` | 4c | all | PlatformIO | `pio run` (after a clean) exits 0 with no warning in the project's own code (FW-3) |
 | `wiring_docs` | 5 | modules | `electronics/` | `harness.csv`, `wiring_diagram.svg` and `modules.md` match the spec (MOD-11) |
-| `fit_check` | 6 | modules | `cad` | Each module's bodies sit clear of the case and each other, and its access boxes (plug path, display view) are free (MECH-15, MECH-10) |
+| `fit_check` | 6 | all | `cad` | Each module's bodies sit clear of the case and each other, and its access boxes (plug path, display view) are free (MECH-15, MECH-10). A custom board, imported as `board.pcb`, is one module; its plugs' paths aren't checked |
 | `bom_complete` | 7 | all | spec + the web | The BOM covers every module, hardware item, filament and the harness; every line is live, priced, in stock, with a second source; the total fits the budget (SRC-1 to SRC-5; `--offline` skips the links) |
 | `bom_docs` | 7 | all | `sourcing/` | `BOM.csv` and `shopping_list.md` match the spec (SRC-7) |
 | `guide_complete` | 8 | all | spec + `guide/` | Every part, BOM line, screw and wire used in an order that can be built; warnings on hot and sharp steps; a current render per step; ends with flashing and the self-test (GUIDE-1 to GUIDE-8) |
 | `traceability` | 9 | all | spec, gate log, run record | Every requirement's evidence holds (a passed gate, a guide step, a file); every stage 1–8 passed and current in the orchestrator's record (R12, R14) |
-| `package_complete` | 9 | all | the project | Every output the workflow promises exists; the README has its known limitations |
+| `package_complete` | 9 | all | the project | Every output the workflow promises exists; the README has its known limitations, and its links to the project's files work |
 
 The KiCad readers in [`kicad.py`](kicad.py) parse KiCad's files directly, so these gates run without KiCad installed. `cnc_drawings` uses `pdftotext` (poppler) to read PDFs.
 
@@ -106,7 +106,7 @@ The runner then counts that gate as passed, logged as `CONFIRMED BY USER` with y
 
 ## External gates
 
-Some gates are tools the stage agent runs: `cad model dfm` and `cad model interference` from text-to-cad, and `run_erc`, `run_drc` and `get_ratsnest` from KiCAD-MCP-Server. The agent hands each result to the runner with its exit code and the tool's own output, which goes into the log as evidence:
+Some gates are tools the stage agent runs: `cad model dfm` and `cad model interference` from text-to-cad, and `run_erc` and `run_drc` from KiCAD-MCP-Server. The agent hands each result to the runner with its exit code and the tool's own output, which goes into the log as evidence:
 
 ```bash
 python -m gates.run --spec design/design_spec.json --stage 4b \

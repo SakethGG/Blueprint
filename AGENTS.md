@@ -79,7 +79,8 @@ These are the user's decisions. Ask in chat, then run the command with **the use
 | [`skills/`](skills/README.md) | How to design hardware and electronics: loads, layout, fasteners, bearings, fits, power, schematics, PCB layout and more. Read the ones your stage's brief names |
 | [`calc/`](calc/README.md) | The sums: `python3 -m calc` lists the calculators. Run one before you pick a screw, bearing, beam, regulator or wire size |
 | [`spec/`](spec/) | The `design_spec.json` template and schema |
-| [`examples/esp32-sensor-node`](examples/esp32-sensor-node/README.md) | A finished reference build to compare against |
+| [`examples/esp32-sensor-node`](examples/esp32-sensor-node/README.md) | A finished reference build to compare against (printed case, off-the-shelf modules) |
+| [`examples/photo-turntable`](examples/photo-turntable/README.md) | A full design with moving parts and its own board (printed case, custom PCB) |
 | [`orchestrator/README.md`](orchestrator/README.md) | Every command and status, in detail |
 
 # Part 2: changing Blueprint itself

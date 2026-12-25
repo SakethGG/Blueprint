@@ -73,6 +73,20 @@ class TestFitCheck(Project):
         result = self.judge(("bme.components", "bme.header_wiring"), ("assembly/case_bottom", "bme.pcb"))
         self.assertEqual(rules(result), ["MECH-15"])
 
+    def test_an_imported_board_is_one_module(self):
+        """KiCad's STEP nests each part under the board. A pin in its own hole is no clash; a part in the case is."""
+        jack, pcb = "assembly/board.pcb/BarrelJack_Horizontal/BarrelJack", "assembly/board.pcb/turntable_PCB"
+        self.assertEqual(self.judge((jack, pcb)).status, PASS)
+        result = self.judge((jack, pcb), ("assembly/case_bottom", jack))
+        self.assertEqual(rules(result), ["MECH-15"])
+        self.assertIn("board.BarrelJack and case_bottom", result.render())
+        self.assertEqual(rules(self.judge((jack, "mcu.components"))), ["MECH-15"])
+        self.assertEqual(rules(self.judge((pcb, "access.mcu.usb_plug"))), ["MECH-10"])
+
+    def test_only_the_board_brings_its_parts_along(self):
+        """A dot in the label of the whole case must not hide its parts running into each other."""
+        self.assertEqual(rules(self.judge(("assembly/case.v2/bottom", "assembly/case.v2/lid"))), ["MECH-11"])
+
     def test_unmeasured_pair_is_not_checked(self):
         result = self.judge(status="not_checked", unmeasured=[("fit_check/mcu.pcb", "fit_check/assembly/case_bottom")])
         self.assertEqual(result.status, UNDECIDED)
@@ -165,6 +179,19 @@ class TestBom(Project):
         self.assertIn("₹800, against a budget of ₹2,000", shop)
         self.assertIn("prices still to check", bom_gen.generate(self.spec())["sourcing/shopping_list.md"])
         self.assertEqual(run(bom_docs, self.spec(), self.project).status, PASS)  # the reference's files are current
+
+    def test_the_shopping_list_carries_the_notes(self):
+        """The buyer has only the list, so "an estimate, not a quote" has to be on it, under the order it belongs to."""
+        spec = self.priced()
+        for line in spec["bom"]:
+            line.pop("note", None)
+        self.assertNotIn("**Before you order**", bom_gen.generate(spec)["sourcing/shopping_list.md"])
+        inserts = next(ln for ln in spec["bom"] if ln["supplier"] == "Prusa Research")
+        inserts["note"] = "The page says it's in stock, without a count"
+        orders = bom_gen.generate(spec)["sourcing/shopping_list.md"].split("\n## ")
+        order = next(o for o in orders if o.startswith("Prusa Research"))
+        self.assertIn(f"**Before you order**\n\n- {inserts['item']}: The page says it's in stock, without a count.\n", order)
+        self.assertEqual(sum("Before you order" in o for o in orders), 1)
 
 
 @unittest.skipUnless(os.environ.get("BLUEPRINT_REAL_TOOLS"), "set BLUEPRINT_REAL_TOOLS=1 to run cad for real")

@@ -167,11 +167,17 @@ def resistor_package(watts: float) -> str | None:
 STEPPER_DRIVER_OHM = 0.86              # two switches in a row, at their worst: an A4988's. A DRV8825's are 0.64
 STEPPER_TORQUE_SHARE = 0.75            # turning over holding torque. Three motors' published curves give 0.78 to 0.93
 RMS = math.sqrt(0.5)                   # a coil's average current over the driver's limit, in full steps and microsteps
+STEPPER_FLOOR = 1.25                   # room over the least current the driver can hold (Blueprint default)
 
 
 def stepper_volts(amps: float, ohm: float, henry: float, Nm_per_A: float, steps: int, rad_s: float) -> float:
     """What the supply must give to keep `amps` in a coil at a speed: ST AN4144, equation 6."""
     return amps * math.hypot(ohm, steps / 4 * rad_s * henry) + Nm_per_A * rad_s
+
+
+def stepper_least_A(volts: float, ohm: float, blank_us: float, chop_kHz: float) -> float:
+    """The least RMS current a driver can hold: every cycle it's on for its blank time at least (TMC2209 datasheet, 6.3.1)."""
+    return blank_us * chop_kHz / 1000 * volts / ohm
 
 
 def stepper_full_torque_rad_s(volts: float, amps: float, ohm: float, henry: float, Nm_per_A: float, steps: int) -> float:

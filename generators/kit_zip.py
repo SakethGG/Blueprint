@@ -1,8 +1,9 @@
 """Pack the builder's kit: package/<name>-kit.zip (stage 9).
 
-Holds what package_complete checks for, plus the gate log as evidence. Leaves
-out build output and the orchestrator's working files (logs/, .pio/,
-briefs, handover files).
+Holds what package_complete checks for, what the README links to or shows, and
+the gate log as evidence. Leaves out build output and the orchestrator's
+working files (logs/, .pio/, briefs, handover files), and the board tools'
+backups.
 
     python -m generators.kit_zip --spec design/design_spec.json
 """
@@ -14,7 +15,7 @@ import zipfile
 from pathlib import Path
 
 from gates.common import SpecError, load_spec, project_dir_for
-from gates.package_complete import expected
+from gates.package_complete import expected, readme_files
 
 NAME = "kit_zip"
 SKIP_PARTS = {".pio", "__pycache__", "logs", "package", "briefs", "external"}
@@ -23,7 +24,7 @@ EXTRA = ["design/gate_log.json"]
 
 def files(spec: dict, project: Path) -> list[Path]:
     out: list[Path] = []
-    for rel in expected(spec) + EXTRA:
+    for rel in expected(spec) + EXTRA + readme_files(project):
         f = project / rel
         if f.is_dir():
             out += [p for p in sorted(f.rglob("*")) if p.is_file()]
@@ -36,7 +37,7 @@ def files(spec: dict, project: Path) -> list[Path]:
     seen, kept = set(), []
     for p in out:
         rel = p.relative_to(project)
-        if rel in seen or SKIP_PARTS & set(rel.parts):
+        if rel in seen or SKIP_PARTS & set(rel.parts) or any(part.endswith("-backups") for part in rel.parts):
             continue
         seen.add(rel)
         kept.append(p)

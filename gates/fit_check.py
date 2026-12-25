@@ -10,6 +10,11 @@ boxes declared a fit with its own bodies. Each overlap is judged by what it is:
   access box vs a case part or another module   MECH-10: a plug or a view is blocked
   two boxes of one module                       nothing: one is drawn into the other
 
+A custom board is one module too. The assembly imports pcb/board.step as
+board.pcb, and everything under that label is the board's: a pin in its own
+hole is no clash (DRC has checked the parts against each other), and a part
+of the board in the case is.
+
 A pair cad could not measure is NOT CHECKED. Needs `cad` and its server; the
 result is saved to logs/6_fit_check.txt.
 """
@@ -27,14 +32,18 @@ from generators import fit_check_py, interfaces_py
 from generators.common import compare
 
 NAME = "fit_check"
+BOARD = "board.pcb"   # the label pcb/board.step gets in the assembly (MECH-15)
 
 
 def classify(path: str) -> tuple[str, str, str]:
     """('part' | 'body' | 'access', module or part id, name) from an occurrence path."""
-    label = path.rsplit("/", 1)[-1]
+    labels = path.split("/")
+    label = labels[-1]
     if label.startswith("access."):
         _, mid, name = label.split(".", 2)
         return "access", mid, name
+    if BOARD in labels:   # KiCad nests each part under the board, with a label of its own
+        return "body", "board", label.removeprefix("board.")
     if "." in label:
         mid, name = label.split(".", 1)
         return "body", mid, name
