@@ -8,14 +8,14 @@ Every part prints as exported, in the orientation it's modelled in (FDM-1), with
 |---|---|---|---|---|
 | `base` | PETG | Its top face. The walls, ribs and bearing tube grow upwards | 0.2 mm | 432 g |
 | `cover` | PETG | Its outside | 0.2 mm | 210 g |
-| `platter` | PLA | Its top face | 0.2 mm | 271 g |
+| `platter` | PLA | Its top face | 0.2 mm | 269 g |
 | `spindle` | PETG | Its flange, with the thin end up | 0.2 mm | 81 g |
 | `retainer` | PETG | Flat | 0.2 mm | 12 g |
 | `spacer` | PETG | On end | 0.2 mm | 4 g |
 | `endcap` | PETG | Its plain face up, the screw heads' pockets down | 0.2 mm | 4 g |
 | `knob` | PLA | Its front face, with the hollow up | 0.2 mm | 7 g |
 
-- That's 742 g of PETG and 278 g of PLA. With 15% to spare: 853 g and 320 g, so one 1 kg spool of each.
+- That's 742 g of PETG and 275 g of PLA. With 15% to spare: 853 g and 317 g, so one 1 kg spool of each.
 - PETG for the parts that hold bearings: PLA slowly gives way under a constant load, and the seat goes loose (BRG-14).
 - PLA for the platter, because it's stiffer. It softens at about 55 °C, so don't leave the turntable in a parked car.
 - Any colour works. The pictures' colours only tell the parts apart.

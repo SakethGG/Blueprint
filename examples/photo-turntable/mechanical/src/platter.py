@@ -23,7 +23,9 @@ def platter():
     part += skirt
     root = L.FLANGE_D / 2 + 1.5
     for i in range(int(RIBS)):
-        part += bd.Rot(0, 0, 15 + 360 * i / int(RIBS)) * L.block(root, r - 1, -RIB_T / 2, RIB_T / 2, z - L.PLATTER_RIB_H, z + 0.5)
+        rib = L.block(root, r - 1, -RIB_T / 2, RIB_T / 2, z - L.PLATTER_RIB_OUT, z + 0.5)
+        rib += L.block(root, L.PLATTER_RIB_STEP, -RIB_T / 2, RIB_T / 2, z - L.PLATTER_RIB_H, z + 0.5)
+        part += bd.Rot(0, 0, 15 + 360 * i / int(RIBS)) * rib
     part += L.cyl(L.FLANGE_D + 8, z - L.PLATTER_RIB_H, z + 0.5) - L.cyl(L.FLANGE_D + 2, 0, z + 1)     # ties the ribs' roots together
     part += L.cyl(L.FLANGE_D, hub, z + 0.5) + L.cyl(20.0, hub - 3.0, z + 0.5)     # the pad, and the boss that centres it
     for x, y in L.ring(4, L.PLATTER_PCD, 45):

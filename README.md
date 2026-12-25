@@ -79,7 +79,7 @@ A coding agent designed this by following Blueprint, as a test of the whole pipe
 
 | | What's in the package |
 |---|---|
-| Mechanics | 8 printed parts, two ball bearings and a toothed belt, with 27 written proofs of strength, stiffness and drive |
+| Mechanics | 8 printed parts, two ball bearings and a toothed belt, with 28 written proofs of strength, stiffness and drive |
 | Board | 90 × 50 mm, 4 layers, 66 parts: an ESP32-S3, a quiet motor driver, a 12 V supply, USB-C and an isolated camera output |
 | Firmware | Speed control, a photo mode and a self-test, updated over USB-C with the case closed |
 | Orders | 17 lines, about ₹15,600 before shipping. ₹12,200 of it is an estimate for the board |
