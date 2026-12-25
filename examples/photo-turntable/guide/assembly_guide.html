@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<!-- Generated from design/design_spec.json by `python -m generators.guide_docs`. Do not edit. -->
+<html lang="en"><head><meta charset="utf-8"><title>Assembly guide: photo-turntable</title><style>body{font-family:Helvetica,Arial,sans-serif;max-width:820px;margin:24px auto;color:#222;line-height:1.45}
+h1{font-size:26px}h2{margin-top:32px;border-bottom:2px solid #222;padding-bottom:4px}
+.step{page-break-inside:avoid;border:1px solid #ccc;border-radius:8px;padding:12px 16px;margin:16px 0}
+.step h3{margin:0 0 8px}img{max-width:100%;border-radius:6px;background:#f0f3f7}
+.warn{background:#fff3cd;border-left:5px solid #e0a800;padding:8px 12px;margin:8px 0;font-weight:bold}
+table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:4px 8px;text-align:left}
+@media print{body{margin:0}.step{break-inside:avoid}}</style></head><body>
+<h1>Assembly guide: photo-turntable</h1>
+<p>Turns up to 3 kg at 0.5 to 5 rpm, or stops at 12, 24 or 36 equal angles and fires a camera</p>
+<p>36 steps, about 240 minutes. Each step is one thing to do; the picture shows the build after it.</p>
+<h2>What you need</h2>
+<table><tr><th>Part</th><th>Qty</th><th>BOM ref</th></tr><tr><td>M3 x 8 mm socket cap screws, stainless</td><td>3 pack of 10</td><td>SCREWS</td></tr><tr><td>M3 heat-set inserts, 6 mm long, 4.2 mm wide</td><td>3 pack of 10</td><td>INSERTS</td></tr><tr><td>M3 flat washer, 8 mm wide</td><td>4</td><td>WASHERS</td></tr><tr><td>6005 ZZ ball bearing, 25 x 47 x 12 mm</td><td>2</td><td>BEARINGS</td></tr><tr><td>OLED display, 0.96 in, SSD1306, I2C, 4 pins</td><td>1</td><td>DISPLAY</td></tr><tr><td>PETG filament, 1.75 mm, 1 kg, white</td><td>1</td><td>PETG</td></tr><tr><td>PLA filament, 1.75 mm, 1 kg, white</td><td>1</td><td>PLA</td></tr><tr><td>NEMA 17 stepper motor, 17HS4401S, 40 mm, 1.7 A</td><td>1</td><td>MOTOR</td></tr><tr><td>GT2 belt, 6 mm wide, 200 mm closed loop</td><td>1</td><td>BELT</td></tr><tr><td>EC11 rotary encoder with push switch, 15 mm shaft</td><td>1</td><td>ENCODER</td></tr><tr><td>GT2 pulley, 20 teeth, 5 mm bore, for 6 mm belt</td><td>1</td><td>PULLEY</td></tr><tr><td>ERD PS-20 adapter, 12 V 2 A, 5.5 x 2.1 mm plug</td><td>1</td><td>ADAPTER</td></tr><tr><td>JST-XH cable, 4 pins, 30 cm</td><td>1</td><td>CABLE_MOTOR</td></tr><tr><td>JST-PH cable, 4 pins, 30 cm, one plug</td><td>1</td><td>CABLE_DISPLAY</td></tr><tr><td>JST-PH cable, 5 pins, 30 cm, one plug</td><td>1</td><td>CABLE_KNOB</td></tr><tr><td>Rubber feet, stick-on, 8 mm wide, 2.5 mm tall</td><td>1 pack of 10</td><td>FEET</td></tr><tr><td>Main board, factory-assembled: 5 made, 2 of them assembled</td><td>1 pack of 2</td><td>BOARD</td></tr></table>
+<p>Tools: 3D printer, craft knife, soldering iron, 2.5 mm hex key, 1.5 mm hex key, medium threadlocker, wire stripper, multimeter, heat-shrink tube, 10 mm spanner, USB-C data cable, computer with PlatformIO, camera and its wired remote cable, weights: 3 kg and 5 kg (a litre of water is 1 kg), stopwatch, tape for two marks, solder.</p>
+<h2>Safety</h2>
+<div class="warn">⚠ Disconnect the power before you touch the wiring.</div>
+<div class="warn">⚠ Hot: a soldering iron is around 300 °C. Hold the part, never the tip, and put the iron back in its stand.</div>
+<div class="warn">⚠ Pinch point: keep fingers clear when the parts close.</div>
+<div class="warn">⚠ Sharp: hold the part by its faces and cut away from your hand.</div>
+<h2>Steps</h2>
+<section class="step">
+<h3>Step 1: Print the eight parts</h3>
+<img src="renders/S1.png" alt="Step 1">
+<p>Print them solid, lying as they come, as mechanical/print_settings.md says; the pictures&#x27; colours only tell the parts apart. Trim off any brim, and clear the strings from the spindle&#x27;s belt teeth.</p>
+<p><b>Parts:</b></p><ul><li>1 × PETG filament, 1.75 mm, 1 kg, white (PETG)</li><li>1 × PLA filament, 1.75 mm, 1 kg, white (PLA)</li></ul>
+<p><b>Tools:</b></p><ul><li>3D printer</li><li>craft knife</li></ul>
+<div class="warn">⚠ Sharp: hold the part by its faces and cut away from your hand.</div>
+</section>
+<section class="step">
+<h3>Step 2: Scrape the bearing seat flat</h3>
+<img src="renders/S2.png" alt="Step 2">
+<p>In the top of the base, the step the bearing sits on was printed over air. Scrape it flat with the knife, until a bearing sits level on it.</p>
+<p><b>Tools:</b></p><ul><li>craft knife</li></ul>
+<div class="warn">⚠ Sharp: hold the part by its faces and cut away from your hand.</div>
+</section>
+<section class="step">
+<h3>Step 3: Press 11 inserts into the base</h3>
+<img src="renders/S3.png" alt="Step 3">
+<p>Rest an insert on each hole and press it in with the iron until it&#x27;s flush. Three go in the top, around the bearing seat, and eight in the underside, around the walls.</p>
+<p><b>Parts:</b></p><ul><li>11 × M3 heat-set inserts, 6 mm long, 4.2 mm wide (INSERTS)</li></ul>
+<p><b>Tools:</b></p><ul><li>soldering iron</li></ul>
+<div class="warn">⚠ Hot: a soldering iron is around 300 °C. Hold the part, never the tip, and put the iron back in its stand.</div>
+</section>
+<section class="step">
+<h3>Step 4: Press 7 inserts into the spindle</h3>
+<img src="renders/S4.png" alt="Step 4">
+<p>Four go in the wide end, for the platter, and three in the thin end. Let them cool for a minute before you touch them.</p>
+<p><b>Parts:</b></p><ul><li>7 × M3 heat-set inserts, 6 mm long, 4.2 mm wide (INSERTS)</li></ul>
+<p><b>Tools:</b></p><ul><li>soldering iron</li></ul>
+<div class="warn">⚠ Hot: a soldering iron is around 300 °C. Hold the part, never the tip, and put the iron back in its stand.</div>
+</section>
+<section class="step">
+<h3>Step 5: Press 4 inserts into the cover</h3>
+<img src="renders/S5.png" alt="Step 5">
+<p>They go in the tops of the four posts for the board. The posts are thin, so press gently and keep the iron upright.</p>
+<p><b>Parts:</b></p><ul><li>4 × M3 heat-set inserts, 6 mm long, 4.2 mm wide (INSERTS)</li></ul>
+<p><b>Tools:</b></p><ul><li>soldering iron</li></ul>
+<div class="warn">⚠ Hot: a soldering iron is around 300 °C. Hold the part, never the tip, and put the iron back in its stand.</div>
+</section>
+<section class="step">
+<h3>Step 6: Press in the top bearing</h3>
+<img src="renders/S6.png" alt="Step 6">
+<p>Push a bearing into its seat by hand, pressing only on its outer ring. It stops just above the surface.</p>
+<p><b>Parts:</b></p><ul><li>1 × 6005 ZZ ball bearing, 25 x 47 x 12 mm (BEARINGS)</li></ul>
+</section>
+<section class="step">
+<h3>Step 7: Clamp the bearing</h3>
+<img src="renders/S7.png" alt="Step 7">
+<p>Lay the retainer over the bearing and put in its three screws. Turn each until it&#x27;s snug, then an eighth of a turn more: never tighter in plastic.</p>
+<p><b>Parts:</b></p><ul><li>3 × M3 x 8 mm socket cap screws, stainless (SCREWS)</li></ul>
+<p><b>Tools:</b></p><ul><li>2.5 mm hex key</li></ul>
+</section>
+<section class="step">
+<h3>Step 8: Hang the motor</h3>
+<img src="renders/S8.png" alt="Step 8">
+<p>Hold the motor under the plate with its cable towards the back. Start four screws with washers from above, and leave them loose enough for the motor to slide.</p>
+<p><b>Parts:</b></p><ul><li>1 × NEMA 17 stepper motor, 17HS4401S, 40 mm, 1.7 A (MOTOR)</li><li>4 × M3 x 8 mm socket cap screws, stainless (SCREWS)</li><li>4 × M3 flat washer, 8 mm wide (WASHERS)</li></ul>
+<p><b>Tools:</b></p><ul><li>2.5 mm hex key</li></ul>
+</section>
+<section class="step">
+<h3>Step 9: Fit the spindle, belt and pulley together</h3>
+<img src="renders/S9.png" alt="Step 9">
+<p>Loop the belt around the spindle&#x27;s teeth and the pulley&#x27;s. Lower both at once: the spindle into its bearing, and the pulley onto the motor&#x27;s shaft, teeth on top.</p>
+<p><b>Parts:</b></p><ul><li>1 × GT2 belt, 6 mm wide, 200 mm closed loop (BELT)</li><li>1 × GT2 pulley, 20 teeth, 5 mm bore, for 6 mm belt (PULLEY)</li></ul>
+</section>
+<section class="step">
+<h3>Step 10: Fix the pulley</h3>
+<img src="renders/S10.png" alt="Step 10">
+<p>Set the pulley 1 mm above the plate, level with the belt. Tighten both of its small screws, one of them on the shaft&#x27;s flat side if it has one.</p>
+<p><b>Tools:</b></p><ul><li>1.5 mm hex key</li></ul>
+</section>
+<section class="step">
+<h3>Step 11: Slide on the spacer and the lower bearing</h3>
+<img src="renders/S11.png" alt="Step 11">
+<p>Turn the base over onto a soft cloth. Slide the spacer onto the spindle, then the second bearing, until they touch.</p>
+<p><b>Parts:</b></p><ul><li>1 × 6005 ZZ ball bearing, 25 x 47 x 12 mm (BEARINGS)</li></ul>
+</section>
+<section class="step">
+<h3>Step 12: Fit the end cap</h3>
+<img src="renders/S12.png" alt="Step 12">
+<p>Put in its three screws, a little at a time and in turn. The spindle should turn freely, with no play up or down.</p>
+<p><b>Parts:</b></p><ul><li>3 × M3 x 8 mm socket cap screws, stainless (SCREWS)</li></ul>
+<p><b>Tools:</b></p><ul><li>2.5 mm hex key</li></ul>
+</section>
+<section class="step">
+<h3>Step 13: Tighten the belt</h3>
+<img src="renders/S13.png" alt="Step 13">
+<p>Turn the base the right way up and slide the motor away from the spindle, until the belt gives about 2 mm under a light push. Tighten the four screws.</p>
+<p><b>Tools:</b></p><ul><li>2.5 mm hex key</li></ul>
+</section>
+<section class="step">
+<h3>Step 14: Lock the motor&#x27;s screws</h3>
+<img src="renders/S14.png" alt="Step 14">
+<p>One at a time, take each screw out, put a small drop of threadlocker on the tip of its thread and tighten it again. Keep threadlocker off the plastic: it can crack it.</p>
+<p><b>Tools:</b></p><ul><li>2.5 mm hex key</li><li>medium threadlocker</li></ul>
+</section>
+<section class="step">
+<h3>Step 15: Solder the display&#x27;s cable</h3>
+<img src="renders/S15.png" alt="Step 15">
+<p>Plug the 4-wire cable into J6 on the board to see which wire is which, then unplug it. Solder each wire to the same name on the display: 3V3 goes to VCC.</p>
+<p><b>Parts:</b></p><ul><li>1 × OLED display, 0.96 in, SSD1306, I2C, 4 pins (DISPLAY)</li><li>1 × JST-PH cable, 4 pins, 30 cm, one plug (CABLE_DISPLAY)</li></ul>
+<p><b>Tools:</b></p><ul><li>soldering iron</li><li>wire stripper</li></ul>
+<div class="warn">⚠ Hot: a soldering iron is around 300 °C. Hold the part, never the tip, and put the iron back in its stand.</div>
+</section>
+<section class="step">
+<h3>Step 16: Solder the knob&#x27;s cable</h3>
+<img src="renders/S16.png" alt="Step 16">
+<p>Find each wire&#x27;s name at J5. Solder A, GND and B to the row of three pins and SW to one of the pair; join the pair&#x27;s other pin to GND, and cut the 3V3 wire off at its plug.</p>
+<p><b>Parts:</b></p><ul><li>1 × EC11 rotary encoder with push switch, 15 mm shaft (ENCODER)</li><li>1 × JST-PH cable, 5 pins, 30 cm, one plug (CABLE_KNOB)</li></ul>
+<p><b>Tools:</b></p><ul><li>soldering iron</li><li>wire stripper</li></ul>
+<div class="warn">⚠ Hot: a soldering iron is around 300 °C. Hold the part, never the tip, and put the iron back in its stand.</div>
+</section>
+<section class="step">
+<h3>Step 17: Find the motor&#x27;s two coils</h3>
+<img src="renders/S17.png" alt="Step 17">
+<p>Measure between the motor&#x27;s wires in pairs. Two wires that read about 1.5 ohms are one coil, and the other two are the second.</p>
+<p><b>Tools:</b></p><ul><li>multimeter</li></ul>
+</section>
+<section class="step">
+<h3>Step 18: Solder the motor&#x27;s cable</h3>
+<img src="renders/S18.png" alt="Step 18">
+<p>Cut the motor&#x27;s wires to 15 cm and the 4-wire cable in half, and solder one half on, under heat-shrink tube. One coil goes to the pins named A1 and A2, the other to B1 and B2.</p>
+<p><b>Parts:</b></p><ul><li>1 × JST-XH cable, 4 pins, 30 cm (CABLE_MOTOR)</li></ul>
+<p><b>Tools:</b></p><ul><li>soldering iron</li><li>wire stripper</li><li>heat-shrink tube</li></ul>
+<div class="warn">⚠ Hot: a soldering iron is around 300 °C. Hold the part, never the tip, and put the iron back in its stand.</div>
+</section>
+<section class="step">
+<h3>Step 19: Slide in the display</h3>
+<img src="renders/S19.png" alt="Step 19">
+<p>Turn the base over again. Slide the display into the pocket behind the window, pins first and glass outwards, until it stops.</p>
+</section>
+<section class="step">
+<h3>Step 20: Fit the encoder</h3>
+<img src="renders/S20.png" alt="Step 20">
+<p>Push its threaded neck through the hole beside the window, from the inside. Put its washer and nut on from the outside and tighten them.</p>
+<p><b>Tools:</b></p><ul><li>10 mm spanner</li></ul>
+</section>
+<section class="step">
+<h3>Step 21: Push on the knob</h3>
+<img src="renders/S21.png" alt="Step 21">
+<p>Press it straight onto the shaft, and stop 1.5 mm from the case so that it can still be pushed in.</p>
+</section>
+<section class="step">
+<h3>Step 22: Screw the board to the cover</h3>
+<img src="renders/S22.png" alt="Step 22">
+<p>Lay the board on its four posts, sockets over the cover&#x27;s three tabs. Put a screw in each corner, just snug.</p>
+<p><b>Parts:</b></p><ul><li>1 × Main board, factory-assembled: 5 made, 2 of them assembled (BOARD)</li><li>4 × M3 x 8 mm socket cap screws, stainless (SCREWS)</li></ul>
+<p><b>Tools:</b></p><ul><li>2.5 mm hex key</li></ul>
+</section>
+<section class="step">
+<h3>Step 23: Check the board for shorts</h3>
+<img src="renders/S23.png" alt="Step 23">
+<p>Before any power, measure from the pad marked GND to the pads marked 12V and 3V3. Each should climb above 100 ohms: if one stays under 10, stop.</p>
+<p><b>Tools:</b></p><ul><li>multimeter</li></ul>
+</section>
+<section class="step">
+<h3>Step 24: Switch the board on for the first time</h3>
+<img src="renders/S24.png" alt="Step 24">
+<p>With nothing else plugged in, connect the 12 V adapter. The POWER light comes on, nothing gets hot, and the pad marked 3V3 reads 3.2 to 3.4 V.</p>
+<p><b>Parts:</b></p><ul><li>1 × ERD PS-20 adapter, 12 V 2 A, 5.5 x 2.1 mm plug (ADAPTER)</li></ul>
+<p><b>Tools:</b></p><ul><li>multimeter</li></ul>
+</section>
+<section class="step">
+<h3>Step 25: Load the firmware</h3>
+<img src="renders/S25.png" alt="Step 25">
+<p>Connect USB-C to your computer, hold BOOT, tap RESET and let go of BOOT. Then run pio run -t upload in the firmware folder, as FLASHING.md says.</p>
+<p><b>Tools:</b></p><ul><li>USB-C data cable</li><li>computer with PlatformIO</li></ul>
+</section>
+<section class="step">
+<h3>Step 26: Plug in the motor, the knob and the display</h3>
+<img src="renders/S26.png" alt="Step 26">
+<p>Unplug the adapter first: a motor plugged into a live board can kill its driver. The motor goes to J4, the knob to J5 and the display to J6.</p>
+<div class="warn">⚠ Disconnect the power before you touch the wiring.</div>
+</section>
+<section class="step">
+<h3>Step 27: Try it before you close it</h3>
+<img src="renders/S27.png" alt="Step 27">
+<p>Stand the base on its side, so the spindle is free, and connect the adapter. The display lists Display ok, Motor driver ok and Knob at rest ok, then VIDEO; press the knob, and the spindle turns.</p>
+<div class="warn">⚠ Pinch point: keep fingers clear when the parts close.</div>
+</section>
+<section class="step">
+<h3>Step 28: Lay the wires</h3>
+<img src="renders/S28.png" alt="Step 28">
+<p>Unplug both cables and turn the base over. Lay the wires around the bearing tube, whose end turns, and keep them off the motor.</p>
+<div class="warn">⚠ Disconnect the power before you touch the wiring.</div>
+</section>
+<section class="step">
+<h3>Step 29: Close the case</h3>
+<img src="renders/S29.png" alt="Step 29">
+<p>Lower the cover on, its ring around the bearing tube and its sockets in the three notches. Check that no wire is caught, and put in its eight screws.</p>
+<p><b>Parts:</b></p><ul><li>8 × M3 x 8 mm socket cap screws, stainless (SCREWS)</li></ul>
+<p><b>Tools:</b></p><ul><li>2.5 mm hex key</li></ul>
+<div class="warn">⚠ Pinch point: keep fingers clear when the parts close.</div>
+</section>
+<section class="step">
+<h3>Step 30: Stick on the feet</h3>
+<img src="renders/S30.png" alt="Step 30">
+<p>Wipe the cover clean and press one foot near each corner.</p>
+<p><b>Parts:</b></p><ul><li>4 × Rubber feet, stick-on, 8 mm wide, 2.5 mm tall (FEET)</li></ul>
+</section>
+<section class="step">
+<h3>Step 31: Fit the platter</h3>
+<img src="renders/S31.png" alt="Step 31">
+<p>Stand the turntable up, set the platter&#x27;s hub in the spindle and turn it until the holes line up. Tighten its four screws in a cross pattern, just snug.</p>
+<p><b>Parts:</b></p><ul><li>4 × M3 x 8 mm socket cap screws, stainless (SCREWS)</li></ul>
+<p><b>Tools:</b></p><ul><li>2.5 mm hex key</li></ul>
+</section>
+<section class="step">
+<h3>Step 32: Load firmware through the closed case</h3>
+<img src="renders/S32.png" alt="Step 32">
+<p>Connect the adapter and USB-C at the back, and run pio run -t upload again. It needs no buttons this time.</p>
+<p><b>Tools:</b></p><ul><li>USB-C data cable</li><li>computer with PlatformIO</li></ul>
+</section>
+<section class="step">
+<h3>Step 33: Run the full self-test</h3>
+<img src="renders/S33.png" alt="Step 33">
+<p>Hold the knob while you connect the adapter, until the list starts. It turns the platter 30 degrees and back, fires the camera once, and every line says ok.</p>
+<p><b>Tools:</b></p><ul><li>camera and its wired remote cable</li></ul>
+</section>
+<section class="step">
+<h3>Step 34: Lean on it</h3>
+<img src="renders/S34.png" alt="Step 34">
+<p>Put 3 kg in the middle and hang 5 kg from the rim for a minute. Nothing cracks, and afterwards the platter still turns freely.</p>
+<p><b>Tools:</b></p><ul><li>weights: 3 kg and 5 kg (a litre of water is 1 kg)</li></ul>
+</section>
+<section class="step">
+<h3>Step 35: Time ten turns</h3>
+<img src="renders/S35.png" alt="Step 35">
+<p>With 3 kg on it, set 5.0 rpm and start it. Ten turns take 120 seconds, give or take 2.</p>
+<p><b>Tools:</b></p><ul><li>stopwatch</li></ul>
+</section>
+<section class="step">
+<h3>Step 36: Take a turn of photos</h3>
+<img src="renders/S36.png" alt="Step 36">
+<p>Put a tape mark on the rim in line with one on the base. Hold the knob for PHOTO, choose 24 stops and start: it takes 24 photos, and the marks line up again within 1.6 mm.</p>
+<p><b>Tools:</b></p><ul><li>camera and its wired remote cable</li><li>tape for two marks</li></ul>
+</section>
+<h2>Troubleshooting</h2>
+<table><tr><th>Problem</th><th>What to do</th></tr><tr><td>Nothing lights up</td><td>Look at the POWER light on the board. If it&#x27;s off, check the adapter&#x27;s plug: 12 V, 5.5 x 2.1 mm, centre positive.</td></tr><tr><td>The display stays dark, but the POWER light is on</td><td>Check plug J6, and that its wires go to the same names on the display. Some displays have VCC and GND the other way round.</td></tr><tr><td>Motor driver FAIL</td><td>The driver answers only when it has 12 V. Measure the pad marked 12V: it should read 11.4 to 12.6 V.</td></tr><tr><td>The motor hums and doesn&#x27;t turn</td><td>The two coils are mixed up. Unplug the adapter, then find the pairs again with a multimeter: about 1.5 ohms means one coil.</td></tr><tr><td>The platter turns the wrong way</td><td>Unplug the adapter and swap the two wires of one coil.</td></tr><tr><td>The knob counts backwards</td><td>Swap the wires on the encoder&#x27;s two outer pins, A and B.</td></tr><tr><td>One step on the display takes two clicks of the knob</td><td>Your encoder gives two counts a click. Set COUNTS_PER_CLICK to 2 in firmware/src/main.cpp and load the firmware again.</td></tr><tr><td>The display goes dim</td><td>That&#x27;s normal: after a minute at rest it dims and the motor switches off. Turn or press the knob.</td></tr><tr><td>The photos are blurred</td><td>The platter waits 1.1 seconds from the shutter&#x27;s press. For longer exposures, raise SAVE_MS in firmware/include/turntable.h.</td></tr><tr><td>The computer finds no port</td><td>Use a USB-C cable that carries data, and plug in the 12 V adapter: USB doesn&#x27;t power the board. The very first time, use BOOT and RESET.</td></tr><tr><td>It jerks, or stops short of a full turn</td><td>The belt is loose, or a string of plastic sits in the spindle&#x27;s teeth. Clean the teeth and tighten the belt again.</td></tr><tr><td>The camera doesn&#x27;t fire</td><td>Check the cable suits your camera: the plug&#x27;s tip is the shutter, its ring the focus and its sleeve is common to both.</td></tr><tr><td>An insert went in crooked</td><td>Warm it again with the iron and straighten it before the plastic cools.</td></tr></table>
+</body></html>
