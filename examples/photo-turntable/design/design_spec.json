@@ -884,7 +884,7 @@
       },
       {
         "id": "P-MECH-10",
-        "claim": "The ribs stand 12.5 mm tall, and 25 mm is allowed",
+        "claim": "The ribs stand 9.1 mm tall, and 25 mm is allowed",
         "decision": "mechanical.parts#platter",
         "discipline": "mechanical",
         "method": "hand_calc",
@@ -898,18 +898,19 @@
           "width_mm": 60.0,
           "depth_mm": 5.0,
           "inner_mm": 0.0,
-          "ribs": 3,
+          "ribs": 2,
           "rib_thickness_mm": 3.5,
-          "rib_height_mm": 12.5
+          "rib_height_mm": 9.1,
+          "sag_mm": 1.0
         },
         "result": {
-          "rib_height_mm": 12.5
+          "rib_height_mm": 9.1
         },
         "limit": {
           "rib_height_max_mm": 25.0,
           "source": "STR-5"
         },
-        "margin": 2.0,
+        "margin": 2.747,
         "required_margin": 1.0,
         "test": "Hang 5 kg from the rim: it drops under 1 mm and comes back"
       },
@@ -929,9 +930,10 @@
           "width_mm": 60.0,
           "depth_mm": 5.0,
           "inner_mm": 0.0,
-          "ribs": 3,
+          "ribs": 2,
           "rib_thickness_mm": 3.5,
-          "rib_height_mm": 12.5
+          "rib_height_mm": 9.1,
+          "sag_mm": 1.0
         },
         "result": {
           "rib_thickness_mm": 3.5
@@ -946,7 +948,7 @@
       },
       {
         "id": "P-MECH-12",
-        "claim": "The ribs leave 16.5 mm between them, and 10 mm is needed",
+        "claim": "The ribs leave 26.5 mm between them, and 10 mm is needed",
         "decision": "mechanical.parts#platter",
         "discipline": "mechanical",
         "method": "hand_calc",
@@ -960,24 +962,25 @@
           "width_mm": 60.0,
           "depth_mm": 5.0,
           "inner_mm": 0.0,
-          "ribs": 3,
+          "ribs": 2,
           "rib_thickness_mm": 3.5,
-          "rib_height_mm": 12.5
+          "rib_height_mm": 9.1,
+          "sag_mm": 1.0
         },
         "result": {
-          "rib_gap_mm": 16.5
+          "rib_gap_mm": 26.5
         },
         "limit": {
           "rib_gap_min_mm": 10.0,
           "source": "STR-5"
         },
-        "margin": 1.65,
+        "margin": 2.65,
         "required_margin": 1.0,
         "test": "Hang 5 kg from the rim: it drops under 1 mm and comes back"
       },
       {
         "id": "P-MECH-13",
-        "claim": "It sags 0.35 mm under 65 N, and 0.35 mm is allowed",
+        "claim": "It sags 0.88 mm under 65 N, and 1 mm is allowed",
         "decision": "mechanical.parts#platter",
         "discipline": "mechanical",
         "method": "hand_calc",
@@ -991,24 +994,25 @@
           "width_mm": 60.0,
           "depth_mm": 5.0,
           "inner_mm": 0.0,
-          "ribs": 3,
+          "ribs": 2,
           "rib_thickness_mm": 3.5,
-          "rib_height_mm": 12.5
+          "rib_height_mm": 9.1,
+          "sag_mm": 1.0
         },
         "result": {
-          "sag_mm": 0.3465
+          "sag_mm": 0.879
         },
         "limit": {
-          "sag_max_mm": 0.35,
+          "sag_max_mm": 1.0,
           "source": "STR-3"
         },
-        "margin": 1.01,
+        "margin": 1.137,
         "required_margin": 1.0,
         "test": "Hang 5 kg from the rim: it drops under 1 mm and comes back"
       },
       {
         "id": "P-MECH-14",
-        "claim": "It holds 8.5 times 65 N before it bends or breaks for good",
+        "claim": "It holds 4.0 times 65 N before it bends or breaks for good",
         "decision": "mechanical.parts#platter",
         "discipline": "mechanical",
         "method": "hand_calc",
@@ -1022,18 +1026,19 @@
           "width_mm": 60.0,
           "depth_mm": 5.0,
           "inner_mm": 0.0,
-          "ribs": 3,
+          "ribs": 2,
           "rib_thickness_mm": 3.5,
-          "rib_height_mm": 12.5
+          "rib_height_mm": 9.1,
+          "sag_mm": 1.0
         },
         "result": {
           "holds_MPa": 51.0
         },
         "limit": {
-          "holds_min_MPa": 6.02,
+          "holds_min_MPa": 12.83,
           "source": "STR-2"
         },
-        "margin": 8.471,
+        "margin": 3.975,
         "required_margin": 3.0,
         "test": "Hang 5 kg from the rim: it drops under 1 mm and comes back"
       },
@@ -1360,30 +1365,30 @@
       },
       {
         "id": "P-MECH-26",
-        "claim": "The platter's rim can drop 2.2 mm at worst, and there's 3.2 mm under it",
+        "claim": "The platter's rim can drop 2.3 mm at worst, and there's 3.4 mm under it",
         "decision": "mechanical.parts#platter",
         "discipline": "mechanical",
         "method": "hand_calc",
         "kind": "clearance",
-        "basis": "Sum of the sags, the tilt and the bearings' play at the rim, by the beam and shaft formulas of P-MECH-8, 13 and 15 (TOL-8)",
+        "basis": "Sum of the sags, the tilt and the bearings' play, by the beam and shaft formulas of P-MECH-8, 13 and 15 (TOL-8)",
         "inputs": {
           "tolerances_mm": [
-            0.72,
+            0.36,
             0.55,
             0.42,
             0.12,
-            0.35
+            0.88
           ],
-          "gap_mm": 3.2
+          "gap_mm": 3.4
         },
         "result": {
-          "gap_mm": 3.2
+          "gap_mm": 3.4
         },
         "limit": {
-          "gap_min_mm": 2.16,
+          "gap_min_mm": 2.33,
           "source": "TOL-8"
         },
-        "margin": 1.481,
+        "margin": 1.459,
         "required_margin": 1.0,
         "test": "With 3 kg on it, press down hard on the rim: the skirt never touches the case"
       },
@@ -1414,6 +1419,34 @@
         "margin": 1.38,
         "required_margin": 1.25,
         "test": "After half an hour at 0.5 rpm the motor is barely warm, and it turned without a jerk"
+      },
+      {
+        "id": "P-MECH-28",
+        "claim": "The spindle can shift 1.5 mm at worst, and there's 2.6 mm around it",
+        "decision": "mechanical.parts#spindle",
+        "discipline": "mechanical",
+        "method": "hand_calc",
+        "kind": "clearance",
+        "basis": "Sum of the sags, the tilt and the bearings' play, by the beam and shaft formulas of P-MECH-8, 13 and 15 (TOL-8)",
+        "inputs": {
+          "tolerances_mm": [
+            0.36,
+            0.55,
+            0.42,
+            0.12
+          ],
+          "gap_mm": 2.6
+        },
+        "result": {
+          "gap_mm": 2.6
+        },
+        "limit": {
+          "gap_min_mm": 1.45,
+          "source": "TOL-8"
+        },
+        "margin": 1.793,
+        "required_margin": 1.0,
+        "test": "The same press: the spindle doesn't rub on the ring that holds the bearing"
       }
     ],
     "5": [
@@ -1831,6 +1864,110 @@
         "life_h": 3000,
         "hardware": "6005 ZZ ball bearing, 25x47x12"
       }
+    ],
+    "turning": [
+      {
+        "id": "platter",
+        "motion": "turns",
+        "axis": {
+          "dir": "z",
+          "at": [
+            0,
+            0
+          ]
+        },
+        "parts": [
+          "platter",
+          "screw_platter_*"
+        ],
+        "touches": [
+          "spindle"
+        ],
+        "shift_mm": 2.33,
+        "source": "P-MECH-26: the sags, the tilt and the bearings' play at its rim"
+      },
+      {
+        "id": "spindle",
+        "motion": "turns",
+        "axis": {
+          "dir": "z",
+          "at": [
+            0,
+            0
+          ]
+        },
+        "parts": [
+          "spindle",
+          "spacer",
+          "endcap",
+          "screw_endcap_*"
+        ],
+        "touches": [
+          "bearing_*",
+          "belt",
+          "platter",
+          "screw_platter_*"
+        ],
+        "shift_mm": 1.45,
+        "source": "P-MECH-28: the same, without the platter's own bending"
+      },
+      {
+        "id": "pulley",
+        "motion": "turns",
+        "axis": {
+          "dir": "z",
+          "at": [
+            -58.65,
+            0
+          ]
+        },
+        "parts": [
+          "pulley"
+        ],
+        "touches": [
+          "motor",
+          "belt"
+        ],
+        "shift_mm": 0.2,
+        "source": "the play of the motor's shaft and the pulley's runout, with room to spare"
+      },
+      {
+        "id": "belt",
+        "motion": "along_itself",
+        "parts": [
+          "belt"
+        ],
+        "touches": [
+          "pulley",
+          "spindle"
+        ],
+        "shift_mm": 1.0,
+        "source": "its slack side bows up to 1 mm when the motor starts"
+      },
+      {
+        "id": "knob",
+        "motion": "turns",
+        "axis": {
+          "dir": "y",
+          "at": [
+            48.0,
+            28.4
+          ]
+        },
+        "parts": [
+          "knob"
+        ],
+        "touches": [
+          "encoder"
+        ],
+        "shift_mm": 0.5,
+        "source": "the travel of the encoder's push switch"
+      }
+    ],
+    "cables": [
+      "cable_motor",
+      "cable_display",
+      "cable_knob"
     ]
   },
   "firmware": {
@@ -1972,7 +2109,7 @@
         "filament:PLA"
       ],
       "alt_url": "https://robocraze.com/products/premium-hs-pla-1-75mm-filament-for-3d-printer-snow-white",
-      "note": "The parts need 278 g, 320 g with 15% to spare"
+      "note": "The parts need 275 g, 317 g with 15% to spare"
     },
     {
       "ref": "MOTOR",

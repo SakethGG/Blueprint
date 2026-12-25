@@ -46,11 +46,12 @@ MOTOR_SQ, MOTOR_HOLES, MOTOR_H, SHAFT_L = 42.3, 31.0, 40.0, 24.0       # shafts 
 FLANGE_D = 52.0
 FLANGE_TOP = 82.0                # keeps the platter's ribs above the motor's shaft
 PLATE_Z = 82.5                   # the platter's plate; a 0.5 mm pad at its hub hides the screw heads
-PLATTER_D, PLATTER_T, PLATTER_RIB_H = 190.0, 5.0, 11.0
+PLATTER_D, PLATTER_T = 190.0, 5.0
+PLATTER_RIB_H, PLATTER_RIB_STEP, PLATTER_RIB_OUT = 12.5, 48.0, 9.1     # past that radius the ribs are lower: they pass over the motor's shaft (P-MECH-26)
 PLATTER_TOP = PLATE_Z + PLATTER_T
 PLATTER_GRIP = 2.2               # M3x8: the whole insert is used, and the head ends 0.3 mm below the top
 PLATTER_PCD = 42.0
-SKIRT_GAP = 3.2                  # with 3 kg on it and a 50 N lean the rim can drop 2.16 mm (P-MECH-26), plus 1 mm to spare. Fingers need 4 mm to get in
+SKIRT_GAP = 3.4                  # with 3 kg on it and a 50 N lean the rim can drop 2.33 mm (P-MECH-26), plus 1 mm to spare. Fingers need 4 mm to get in
 
 # the board: components up, on the cover, its top edge 1 mm from the back wall
 BOARD_X0, BOARD_Y0 = -14.0, Y / 2 - WALL - 1.0 - BOARD["h"]

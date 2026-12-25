@@ -18,7 +18,7 @@ Generated from design/design_spec.json (`python -m generators.bom_docs`). Do not
 
 - OLED display, 0.96 in, SSD1306, I2C, 4 pins: The order of its four pins varies: match the names printed on it, not the positions.
 - PETG filament, 1.75 mm, 1 kg, white: The parts need 742 g, 853 g with 15% to spare.
-- PLA filament, 1.75 mm, 1 kg, white: The parts need 278 g, 320 g with 15% to spare.
+- PLA filament, 1.75 mm, 1 kg, white: The parts need 275 g, 317 g with 15% to spare.
 
 Order subtotal: ₹2,147
 

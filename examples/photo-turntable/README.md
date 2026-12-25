@@ -28,14 +28,15 @@ The pictures' colours only tell the parts apart. Print yours in any colour.
 
 **The board.** 12 V comes in through a fuse, a transistor that blocks a reversed plug and a surge clamp. One converter makes 3.3 V. An ESP32-S3 runs the display and the knob, and steps the motor through a quiet TMC2209 driver. The camera's two contacts close through optocouplers, so nothing electrical joins the turntable to the camera. There's no power switch: after a minute at rest the motor switches off and the display dims.
 
-**What the checks changed.** Seven things are different because a sum, a rule, a live listing or the last review said so:
+**What the checks changed.** Eight things are different because a sum, a rule, a live listing, a gate or the last review said so:
 
 - **A thicker spindle.** A 3 kg object, a hand on the rim and the belt can all bend it the same way, 6.5 N·m together. At 20 mm it held 2.8 times that, and a printed part needs 3. At 25 mm it holds 5.5.
 - **Room for the lower bearing.** It first sat tight against its step. It now has 0.5 mm.
 - **A gentler motor.** It runs at 0.35 A of its rated 1.7 A. If the platter jams, the belt pulls the motor's shaft with half of what it can take.
 - **Another converter.** The first choice was sold out.
 - **A fence around the spindle's end.** The review asked where the wires lie. The display's cable crossed the only part that turns inside the case, so the cover got a ring around it. The cables are now drawn, and checked like every other part.
-- **More room under the platter.** With 3 kg on it and a hand leaning on the rim, the rim can drop 2.2 mm. The gap was 2 mm, and it's 3.2 mm now, which leaves 1 mm to spare.
+- **More room under the platter.** With 3 kg on it and a hand leaning on the rim, the rim can drop 2.3 mm. The gap was 2 mm, and it's 3.4 mm now, which leaves 1 mm to spare.
+- **Lower ribs over the motor.** As drawn, the platter's ribs were 11 mm from the motor's shaft. Turned, they passed 1.5 mm above it, less than the platter can drop. They're lower there now, and clear it by 3.4 mm. Blueprint's gate for this measures a full turn.
 - **One setting in the motor driver.** Every driver has a least current it can hold. At its usual switching speed this one's was above 0.35 A, so the motor would have got more than it was set to. One line of firmware fixed it, and the calculator that should have caught it does now.
 
 ## Build it
@@ -76,10 +77,10 @@ Every result is from Blueprint's own gates (`python3 -m gates.run`) and the real
 | 1 Intake, 2 Architect | **Pass.** Six requirements, each with a test. Both power rails have more than 3 times what they need |
 | 3 Concept approval | **Open.** It's the owner's decision |
 | 4a Electronics | **Pass.** No errors or warnings from KiCad's electrical check. All 36 kinds of part were in stock at JLCPCB, by a copy of its parts list downloaded on 25 December 2026 |
-| 4b Mechanical | **Pass.** 27 proofs of strength, stiffness and drive, six screwed joints and two bearings. Two warnings: the edge over the display window is a 25 mm bridge, and threadlocker mustn't touch the plastic |
+| 4b Mechanical | **Pass.** 28 proofs of strength, stiffness and drive, six screwed joints and two bearings. Two warnings: the edge over the display window is a 25 mm bridge, and threadlocker mustn't touch the plastic |
 | 4c Firmware | **Pass.** It builds with no warnings in its own code. Its logic also passes 8,741 checks on a computer |
 | 5 Board layout | **Pass.** No design-rule errors, nothing unconnected, and the outline, holes and sockets are where the case expects them. Four warnings: outline marks that end at the board's edge |
-| 6 Fit check | **Pass.** The finished board and its three cables clear the case, and nothing overlaps |
+| 6 Fit check | **Pass.** The finished board and its three cables clear the case, and nothing overlaps. Everything that turns keeps its room, at every angle |
 | 7 Sourcing | **NOT CHECKED** until the factory quotes the board. The other 16 lines have a price and stock, read on 25 December 2026 |
 | 8 Assembly guide | **Pass.** Every part and screw is used, in an order that can be built, with a picture for every step |
 | 9 Review | The design has been reviewed, and three of the changes above came from it. Its sign-off waits for stages 3 and 7 |

@@ -44,6 +44,11 @@ if os.environ.get("FAKE_CAD_SERVER_DOWN"):
     print("cad run: the cad server is not running: run `cad server start`"); sys.exit(1)
 if args[0] == "run":
     script = args[1]
+    if script.endswith("running_gaps_probe.py"):
+        with open(os.environ["FAKE_CAD_LOG"], "a") as f:
+            f.write(" ".join(args) + "\\n")
+        gaps = os.environ.get("FAKE_GAPS")
+        print("RUNNING_GAPS " + gaps if gaps else "Traceback: no model"); sys.exit(0 if gaps else 1)
     if os.environ.get("FAKE_CAD_BUILD_FAIL"):
         print("Traceback (the model's frames):\\nValueError: boom\\nfailed " + script); sys.exit(1)
     name = os.environ.get("FAKE_CAD_MODEL") or os.path.splitext(os.path.basename(script))[0]

@@ -23,6 +23,7 @@ This pack says what must be true of the design. The [design skills](../../skills
 - **MECH-9. One assembly direction.** Where possible, every part goes in from the same side, usually top-down into a base.
 - **MECH-10. Access.** Every external connector, button and LED lines up with its opening, and every screw has a straight path for a screwdriver.
 - **MECH-16. Joints and bearings are in the spec.** Every screwed joint is an entry in `mechanical.joints` and every bearing one in `mechanical.bearings`, so that the `joints` and `bearings` gates can do their sums again: thread engagement, hole depth, edge distance, spacing and locking; two bearings per shaft, life and load. The fasteners and bearings skills list the fields. A design with none of them says so with an empty list.
+- **MECH-17. What turns stays clear.** Everything that turns or runs is an entry in `mechanical.turning`, a knob, a fan and a belt too, with how far sag, tilt and play can shift it. At every angle it stays 1 mm further than that from everything fixed, and 5 mm from a cable unless a wall stands between. Every cable inside is drawn in the assembly along its route, with its own label, and listed in `mechanical.cables`. The `running_gaps` gate measures the finished model at stage 6. The layout skill lists the fields. A design where nothing turns, or nothing is wired, says so with an empty list.
 
 ## Checks
 

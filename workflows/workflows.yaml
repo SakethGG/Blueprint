@@ -64,6 +64,9 @@ mechanical_process:
         - id: fit_check
           script: gates/fit_check.py   # cad run fit_check.py, then cad model interference
           pass: no module collides with the case or another module, or sits within its clearance; every opening clear (MECH-15)
+        - id: running_gaps
+          script: gates/running_gaps.py   # measures the same model with cad
+          pass: what turns stays 1 mm further than it can shift from everything fixed, and 5 mm from a cable or behind a wall, at every angle (MECH-17)
     outputs: [mechanical/stl/, mechanical/3mf/, mechanical/step/, mechanical/print_settings.md]
     sourcing: [filament grams from slicer, heat-set inserts, screws]
     guide_hazards: [hot soldering iron for heat-set inserts]
@@ -105,6 +108,9 @@ mechanical_process:
         - id: fit_check
           script: gates/fit_check.py   # cad run fit_check.py, then cad model interference
           pass: no module collides with the case or another module, or sits within its clearance; every opening clear (MECH-15)
+        - id: running_gaps
+          script: gates/running_gaps.py   # measures the same model with cad
+          pass: what turns stays 1 mm further than it can shift from everything fixed, and 5 mm from a cable or behind a wall, at every angle (MECH-17)
     outputs: [mechanical/step/, mechanical/drawings/, mechanical/cnc_notes.md]
     sourcing: [machining quote per part (STEP + PDF), screws]
     guide_hazards: [sharp edges and burrs]

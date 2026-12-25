@@ -462,7 +462,7 @@ class TestRecordsInSkills(unittest.TestCase):
 
     # skill -> what each of its blocks holds, in order
     RECORDS = {"fasteners": ["joint"], "bearings": ["bearing"], "power": ["regulator", "regulator"],
-               "digital-interfaces": ["i2c_bus"], "wiring": ["module"]}
+               "digital-interfaces": ["i2c_bus"], "wiring": ["module"], "layout": ["turning"]}
 
     @staticmethod
     def blocks(skill):

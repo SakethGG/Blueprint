@@ -285,6 +285,12 @@ TASK (all processes)
          none
        - mechanical.bearings: one entry per bearing or bushing, [] when
          nothing turns or slides on one
+       - mechanical.turning: one entry per thing that turns or runs, a knob
+         and a belt too, with how far sag, tilt and play can shift it
+         (layout skill, MECH-17). [] when nothing does. Leave 1 mm more
+         than that around it, all the way round, and 5 mm to a cable
+       - mechanical.cables: the label of every cable inside. Draw each one
+         in the assembly along its route, as a solid. [] when there is none
        - mechanical.hardware: every screw, insert, nut, washer and bearing
          with its count. The gates and the BOM count against it (SRC-1)
      The CAD must have the numbers you write: a hole's depth and its
@@ -425,9 +431,14 @@ TASK
      snapshot of each one before deciding which side changes.
   4. Overlap isn't the only way to fail. Check how each part gets in, and
      the gaps at the limits, with passes 2 and 3 of the design-review skill
-     and the tolerances-and-fits skill.
+     and the tolerances-and-fits skill. Look at each end of anything that
+     slides or swings: the gates only judge a full turn.
+  5. Check that mechanical.turning lists everything that turns, and that
+     every cable is drawn where it will really lie (MECH-17). Anything
+     missing is a change request to stage 4b.
 GATE: the fit_check gate finds no overlap but each module's own access
-fits (MECH-15, MECH-10).
+fits (MECH-15, MECH-10), and the running_gaps gate finds room around
+everything that turns, at every angle (MECH-17).
 On failure, say which side should change (electronics or case) and file a
 change request; never fix both at once.
 ```

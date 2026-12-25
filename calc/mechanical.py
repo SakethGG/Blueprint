@@ -2,13 +2,21 @@
 
 Each table is the one its design skill prints (tests/test_skills.py compares
 them), and each formula is the one the skill teaches. Lengths are mm, forces N,
-stresses MPa, moments N·mm. The gates `joints` and `bearings` import this file.
+stresses MPa, moments N·mm. The gates `joints`, `bearings` and
+`running_gaps` import this file.
 """
 from __future__ import annotations
 
 import math
 import re
 from dataclasses import dataclass
+
+
+# --------------------------------------------------------------------------
+# Room around what moves (skills/layout)
+# --------------------------------------------------------------------------
+RUNNING_GAP = 1.0   # from a moving part to anything fixed, over what sag, tilt and play can shift it
+CABLE_GAP = 5.0     # from a moving part to a cable, unless a wall stands between
 
 
 # --------------------------------------------------------------------------
