@@ -63,7 +63,7 @@ Each finding is an `error`, `warning`, `unverified` or `info` and names the rule
 | `firmware_pins` | 4c | all | `firmware/include/pins.h` | The header matches the pin map (FW-1) |
 | `firmware_build` | 4c | all | PlatformIO | `pio run` (after a clean) exits 0 with no warning in the project's own code (FW-3) |
 | `wiring_docs` | 5 | modules | `electronics/` | `harness.csv`, `wiring_diagram.svg` and `modules.md` match the spec (MOD-11) |
-| `fit_check` | 6 | modules | `cad` | Each module's bodies sit clear of the case and each other, and its access boxes (plug path, display view) are free (MECH-15, MECH-10) |
+| `fit_check` | 6 | all | `cad` | Each module's bodies sit clear of the case and each other, and its access boxes (plug path, display view) are free (MECH-15, MECH-10). A custom board, imported as `board.pcb`, is one module; its plugs' paths aren't checked |
 | `bom_complete` | 7 | all | spec + the web | The BOM covers every module, hardware item, filament and the harness; every line is live, priced, in stock, with a second source; the total fits the budget (SRC-1 to SRC-5; `--offline` skips the links) |
 | `bom_docs` | 7 | all | `sourcing/` | `BOM.csv` and `shopping_list.md` match the spec (SRC-7) |
 | `guide_complete` | 8 | all | spec + `guide/` | Every part, BOM line, screw and wire used in an order that can be built; warnings on hot and sharp steps; a current render per step; ends with flashing and the self-test (GUIDE-1 to GUIDE-8) |

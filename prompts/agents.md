@@ -411,6 +411,10 @@ TASK
      under its headers) and its access boxes (each plug's path, each
      display's view, each button and LED) (MECH-15). Missing ones are a
      change request to stage 4a.
+     IF custom_pcb: import pcb/board.step into the assembly, in its place,
+     under the one label `board.pcb` (MECH-15). Nobody checks the plugs for
+     you: put a box the size of each real plug, handle included, in front of
+     its connector, and see that it goes in (MECH-10).
   2. Make the fit model with `python -m generators.fit_check_py --spec
      design/design_spec.json` (and interfaces_py after any spec change),
      then run `cad run mechanical/src/fit_check.py` and `cad model
