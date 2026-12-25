@@ -180,6 +180,19 @@ class TestBom(Project):
         self.assertIn("prices still to check", bom_gen.generate(self.spec())["sourcing/shopping_list.md"])
         self.assertEqual(run(bom_docs, self.spec(), self.project).status, PASS)  # the reference's files are current
 
+    def test_the_shopping_list_carries_the_notes(self):
+        """The buyer has only the list, so "an estimate, not a quote" has to be on it, under the order it belongs to."""
+        spec = self.priced()
+        for line in spec["bom"]:
+            line.pop("note", None)
+        self.assertNotIn("**Before you order**", bom_gen.generate(spec)["sourcing/shopping_list.md"])
+        inserts = next(ln for ln in spec["bom"] if ln["supplier"] == "Prusa Research")
+        inserts["note"] = "The page says it's in stock, without a count"
+        orders = bom_gen.generate(spec)["sourcing/shopping_list.md"].split("\n## ")
+        order = next(o for o in orders if o.startswith("Prusa Research"))
+        self.assertIn(f"**Before you order**\n\n- {inserts['item']}: The page says it's in stock, without a count.\n", order)
+        self.assertEqual(sum("Before you order" in o for o in orders), 1)
+
 
 @unittest.skipUnless(os.environ.get("BLUEPRINT_REAL_TOOLS"), "set BLUEPRINT_REAL_TOOLS=1 to run cad for real")
 class TestReferenceFitWithRealCad(unittest.TestCase):

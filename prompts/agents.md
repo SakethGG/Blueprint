@@ -449,7 +449,8 @@ TASK
   2. Open every listing: record unit_price_inr (per pack, with tax),
      stock and checked_at from the live page, never from a search result
      (SRC-3). Add an alt_url at another shop for each line (SRC-4). A shop
-     that blocks automated reads: say so; the user confirms it.
+     that blocks automated reads: say so; the user confirms it. What the
+     buyer must know goes in the line's note: the shopping list prints it.
   3. Group lines into as few orders as possible, preferring shops that ship
      to meta.region (SRC-6).
   4. Make sourcing/BOM.csv and sourcing/shopping_list.md with `python -m
