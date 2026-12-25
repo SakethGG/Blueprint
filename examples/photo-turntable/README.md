@@ -35,7 +35,7 @@ The pictures' colours only tell the parts apart. Print yours in any colour.
 - **A gentler motor.** It runs at 0.35 A of its rated 1.7 A. If the platter jams, the belt pulls the motor's shaft with half of what it can take.
 - **Another converter.** The first choice was sold out.
 - **A fence around the spindle's end.** The review asked where the wires lie. The display's cable crossed the only part that turns inside the case, so the cover got a ring around it. The cables are now drawn, and checked like every other part.
-- **More room under the platter.** With 3 kg on it and a hand leaning on the rim, the rim can drop 2.2 mm. The gap was 2 mm, and it's 3 mm now.
+- **More room under the platter.** With 3 kg on it and a hand leaning on the rim, the rim can drop 2.2 mm. The gap was 2 mm, and it's 3.2 mm now, which leaves 1 mm to spare.
 - **One setting in the motor driver.** Every driver has a least current it can hold. At its usual switching speed this one's was above 0.35 A, so the motor would have got more than it was set to. One line of firmware fixed it, and the calculator that should have caught it does now.
 
 ## Build it
