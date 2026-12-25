@@ -994,6 +994,20 @@
           "items": {
             "$ref": "#/$defs/bearing"
           }
+        },
+        "turning": {
+          "type": "array",
+          "description": "stage 4b: everything that turns or runs, a knob and a belt too (MECH-17); empty when nothing does",
+          "items": {
+            "$ref": "#/$defs/turning"
+          }
+        },
+        "cables": {
+          "type": "array",
+          "description": "stage 4b: labels of the cables drawn in the assembly, or patterns of them (MECH-17); empty when nothing inside is wired",
+          "items": {
+            "type": "string"
+          }
         }
       }
     },
@@ -2038,6 +2052,83 @@
         "hardware": {
           "type": "string",
           "description": "its item in mechanical.hardware"
+        }
+      }
+    },
+    "turning": {
+      "type": "object",
+      "description": "one thing that turns or runs (MECH-17). The running_gaps gate measures what comes near it; skills/layout says what goes in each field",
+      "required": [
+        "id",
+        "motion",
+        "parts",
+        "touches",
+        "shift_mm",
+        "source"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]+$"
+        },
+        "motion": {
+          "enum": [
+            "turns",
+            "along_itself"
+          ],
+          "description": "turns: all the way round its axis. along_itself: a belt or a chain, which stays in its own path"
+        },
+        "axis": {
+          "type": "object",
+          "description": "what it turns about, in the assembly's coordinates",
+          "required": [
+            "dir",
+            "at"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "dir": {
+              "enum": [
+                "x",
+                "y",
+                "z"
+              ]
+            },
+            "at": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2,
+              "description": "mm, the axis's place in the other two directions, in the order x, y, z: [x, y] for z, [x, z] for y"
+            }
+          }
+        },
+        "parts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "description": "labels in the assembly that turn together, or patterns of them: platter, screw_platter_*"
+        },
+        "touches": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "labels it's joined to or runs on, and so may touch: its bearings, its shaft, its belt"
+        },
+        "shift_mm": {
+          "type": "number",
+          "minimum": 0,
+          "description": "how far sag, tilt and play can move it from its place at worst"
+        },
+        "source": {
+          "type": "string",
+          "description": "where shift_mm comes from. For what runs in bearings, its clearance proof: 'P-MECH-9: the sags and the play'"
         }
       }
     },

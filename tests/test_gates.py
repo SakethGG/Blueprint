@@ -134,6 +134,17 @@ class TestSpecSchema(unittest.TestCase):
             ("sets", 0, "sets"),
             ("load_N", 40, "load_N")], missing="shaft")
 
+    def test_what_turns_and_its_faults(self):
+        self.check_records("mechanical", "turning", {
+            "id": "platter", "motion": "turns", "axis": {"dir": "z", "at": [0, 0]}, "parts": ["platter", "screw_platter_*"],
+            "touches": ["spindle"], "shift_mm": 2.16, "source": "P-MECH-26: the sags, the tilt and the play"}, [
+            ("motion", "slides", "motion"), ("axis", {"dir": "up", "at": [0, 0]}, "axis.dir"),
+            ("axis", {"dir": "z", "at": [0]}, "axis.at"), ("parts", [], "parts"), ("shift_mm", -1, "shift_mm"),
+            ("shift", 2, "shift")], missing="shift_mm")
+        spec = example_spec()
+        spec["mechanical"]["cables"] = [4]
+        self.assertEqual(self.faults(spec), ["mechanical.cables[0]"])
+
     def test_a_regulator_and_its_faults(self):
         self.check_records("electronics", "regulators", self.REGULATOR, [
             ("kind", "linear", "kind"), ("vin_max_V", "5", "vin_max_V"), ("efficiency", 90, "efficiency"),

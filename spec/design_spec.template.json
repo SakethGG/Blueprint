@@ -174,6 +174,11 @@
       { "id": "arm_far", "shaft": "arm", "kind": "ball", "designation": "608-2RS", "role": "floating", "radial_N": 100, "axial_N": 0,
         "rpm": 10, "life_h": 3000, "hardware": "608-2RS ball bearing" }
     ],
+    "turning": [
+      { "id": "arm", "motion": "turns", "axis": { "dir": "y", "at": [0, 45] }, "parts": ["arm"], "touches": ["arm_near", "arm_far"],
+        "shift_mm": 0.6, "source": "P-MECH-3: the bearings' play and the arm's sag, at its tip" }
+    ],
+    "cables": ["cable_lamp"],
     "studies": [], "status": "todo"
   },
   "firmware": { "platform": "espressif32", "framework": "arduino", "dir": "firmware", "env": "esp32-s3-devkitc-1",
@@ -223,7 +228,11 @@
         "discipline": "mechanical", "method": "hand_calc", "kind": "brittle", "basis": "Elastic beam theory (Roark's Formulas for Stress and Strain) (STR-2)",
         "inputs": { "case": "arm_tip", "load_N": 10, "length_mm": 150, "material": "PETG", "width_mm": 20, "depth_mm": 17, "inner_mm": 0, "sag_mm": 1 },
         "result": { "holds_MPa": 47 }, "limit": { "holds_min_MPa": 1.557, "source": "STR-2" }, "margin": 30.184, "required_margin": 3.0,
-        "test": "Hang 1.5 kg on it for ten minutes: it springs back to within 0.2 mm" }
+        "test": "Hang 1.5 kg on it for ten minutes: it springs back to within 0.2 mm" },
+      { "id": "P-MECH-3", "claim": "The arm's tip can shift 0.6 mm at worst, and there's 2 mm around it", "decision": "mechanical.parts#arm",
+        "discipline": "mechanical", "method": "hand_calc", "kind": "clearance", "basis": "Sum of the bearings' play and the arm's sag at its tip (TOL-8)",
+        "inputs": { "tolerances_mm": [0.2, 0.4], "gap_mm": 2.0 }, "result": { "gap_mm": 2.0 }, "limit": { "gap_min_mm": 0.6, "source": "TOL-8" },
+        "margin": 3.333, "required_margin": 1.0, "test": "Hang the lamp and turn the arm all the way round by hand: nothing scrapes" }
     ],
     "5": [
       { "id": "P-ELEC-5", "claim": "The wires lose 0.14% of the supply, and 2% is allowed", "decision": "wiring.harness",
