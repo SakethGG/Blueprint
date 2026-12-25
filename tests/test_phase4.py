@@ -229,6 +229,17 @@ class TestReview(Project):
         self.assertEqual(pictures, ["esp32-sensor-node/images/hero.png", "esp32-sensor-node/images/inside view.png"])
         shutil.rmtree(self.project / "package")
 
+    def test_the_kit_leaves_out_board_backups(self):
+        """KiCAD-MCP-Server and KiCad each keep old copies of the board next to it."""
+        spec = self.spec()
+        spec["meta"]["workflow"]["electronics_mode"] = "custom_pcb"
+        board = self.project / "pcb" / "kicad"
+        for name in ("node.kicad_pcb", ".mcp-backups/node.kicad_pcb.20261225", "node-backups/node-2026-12-25.zip"):
+            (board / name).parent.mkdir(parents=True, exist_ok=True)
+            (board / name).write_text("a board")
+        packed = [p.relative_to(board).as_posix() for p in kit_zip.files(spec, self.project) if p.is_relative_to(board)]
+        self.assertEqual(packed, ["node.kicad_pcb"])
+
     def test_kit_zip(self):
         (self.project / "logs").mkdir(exist_ok=True)
         (self.project / "logs" / "x.txt").write_text("tool output")

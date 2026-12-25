@@ -2,7 +2,8 @@
 
 Holds what package_complete checks for, what the README links to or shows, and
 the gate log as evidence. Leaves out build output and the orchestrator's
-working files (logs/, .pio/, briefs, handover files).
+working files (logs/, .pio/, briefs, handover files), and the board tools'
+backups.
 
     python -m generators.kit_zip --spec design/design_spec.json
 """
@@ -36,7 +37,7 @@ def files(spec: dict, project: Path) -> list[Path]:
     seen, kept = set(), []
     for p in out:
         rel = p.relative_to(project)
-        if rel in seen or SKIP_PARTS & set(rel.parts):
+        if rel in seen or SKIP_PARTS & set(rel.parts) or any(part.endswith("-backups") for part in rel.parts):
             continue
         seen.add(rel)
         kept.append(p)
