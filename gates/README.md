@@ -51,7 +51,7 @@ Each finding is an `error`, `warning`, `unverified` or `info` and names the rule
 | `wiring_pins` | 4a | modules | spec | Pins exist, none carries two signals, strapping pins have a reason, logic levels and supply voltages match, every module is grounded |
 | `electronics_values` | 4a | all | spec | The MCU's pins suit their signals (ELEC-6). Each regulator the design adds regulates at its lowest input, survives its highest and stays cool (PSU-3, PSU-13, PROOF-2), and the rail it draws from keeps its margin (ELEC-2). Each battery charger suits its cell (PSU-14). Each I²C bus's pull-ups and addresses work (BUS-4, BUS-5) |
 | `wiring_complete` | 5 | modules | spec | The harness makes every connection and nothing else. Every wire's current is within its gauge and its connector (MOD-6, WIRE-3), under 2% of the voltage is lost there and back (WIRE-2), and no pin gets two plugs (WIRE-13). A power wire, or one to a motor or another load, that doesn't give its current is NOT CHECKED |
-| `pin_map_match` | 4a | custom PCB | KiCad netlist | Every pin map signal's net reaches the MCU pin the spec names |
+| `pin_map_match` | 4a | custom PCB | KiCad netlist (`export_netlist`) | Every pin map signal's net reaches the MCU pin the spec names, by number or by the names the chip gives it (`USB_D-`, `TXD0/IO1`) |
 | `board_interfaces` | 5 | custom PCB | `.kicad_pcb` | Outline, mounting holes and connectors within 0.1 mm of `spec.interfaces` (`--tol`) |
 | `mech_interfaces` | 4b | all | `mechanical/src/interfaces.py` | The file matches what `generators.interfaces_py` makes from the spec (MECH-3) |
 | `fdm_dfm` | 4b | FDM parts | `cad` | Each printed part builds and text-to-cad's printability check says OK (R8) |
