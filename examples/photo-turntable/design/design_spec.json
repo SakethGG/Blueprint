@@ -1360,7 +1360,7 @@
       },
       {
         "id": "P-MECH-26",
-        "claim": "The platter's rim can drop 2.2 mm at worst, and there's 3 mm under it",
+        "claim": "The platter's rim can drop 2.2 mm at worst, and there's 3.2 mm under it",
         "decision": "mechanical.parts#platter",
         "discipline": "mechanical",
         "method": "hand_calc",
@@ -1374,16 +1374,16 @@
             0.12,
             0.35
           ],
-          "gap_mm": 3.0
+          "gap_mm": 3.2
         },
         "result": {
-          "gap_mm": 3.0
+          "gap_mm": 3.2
         },
         "limit": {
           "gap_min_mm": 2.16,
           "source": "TOL-8"
         },
-        "margin": 1.388,
+        "margin": 1.481,
         "required_margin": 1.0,
         "test": "With 3 kg on it, press down hard on the rim: the skirt never touches the case"
       },
