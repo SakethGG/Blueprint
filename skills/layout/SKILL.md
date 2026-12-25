@@ -80,8 +80,8 @@ Every component wants something from its place: the display wants the user's eye
 | Board edge to wall | 0.5 mm | Board outline tolerance and print tolerance |
 | Under a board with through-hole parts | 3 mm | Solder tails are up to 2 mm long |
 | Above the tallest part | 2 mm, 5 mm if it's warm | Lid sag, air |
-| Moving part to anything fixed | 1 mm, plus its deflection and bearing play | It must never touch |
-| Moving part to a wire | 5 mm, or a wall between | Wires move |
+| Moving part to anything fixed | 1 mm, plus its deflection and bearing play, all the way round (MECH-17) | It must never touch |
+| Moving part to a wire | 5 mm, or a wall between (MECH-17) | Wires move |
 | Fan inlet or outlet to the nearest obstruction | Half the fan's diameter | Flow and noise |
 | USB-C plug body | 12.4 × 6.5 mm for the largest overmould the USB-C standard allows, plus 1 mm all round | Fat cables don't seat in a tight recess |
 | JST-PH or XH latch side | 5 mm beside, 15 mm above | To pull it by the housing, not the wires |
@@ -119,6 +119,29 @@ Items: a dev board with a USB plug and a radio, a 1.3 inch display, a particle s
 7. **Wires** run along the floor's edge. The display's cable is long enough to lay the front face flat on the bench.
 8. **Tip check.** The centre of gravity is 28 mm up and the nearest edge is 24 mm away: atan(24 ÷ 28) = 41°, against the 15° limit.
 
+## Record it
+
+- **Everything that turns or runs is one entry in `mechanical.turning`** (MECH-17), written at stage 4b: a platter, a wheel, a fan, a pulley, a knob, a belt. What's screwed to it goes in the same entry. If nothing does, write `"turning": []`.
+- **Every cable is drawn in the assembly** along its route (LAY-18), under its own label, and listed in `mechanical.cables`: `["cable_motor", "cable_display"]`. Write `[]` when nothing inside is wired.
+
+```json
+[{"id": "platter", "motion": "turns", "axis": {"dir": "z", "at": [0, 0]}, "parts": ["platter", "screw_platter_*"],
+  "touches": ["spindle"], "shift_mm": 2.33, "source": "P-MECH-9: the sags, the tilt and the bearings' play at its rim"},
+ {"id": "belt", "motion": "along_itself", "parts": ["belt"], "touches": ["pulley", "spindle"],
+  "shift_mm": 1.0, "source": "its slack side bows up to 1 mm when the motor starts"}]
+```
+
+| Field | What goes in it |
+|---|---|
+| `motion` | `turns`, or `along_itself` for a belt, which stays in its own path |
+| `axis` | For what turns: the direction it lies along, and where, in the assembly's millimetres. `at` is the two other coordinates, in x, y, z order |
+| `parts` | The labels that turn together, or patterns of them |
+| `touches` | What it's meant to touch or run in: its bearings, its shaft, its belt. Nothing else. The gate doesn't measure these |
+| `shift_mm` | How far the worst load, tilt and play can move it, at the place that moves most |
+| `source` | Where that number comes from. In bearings it's a proof that adds up each sag, tilt and play against the gap: `python3 -m calc stack --tolerances 0.36 0.55 0.42 0.12 0.88 --gap 3.4` |
+
+The `running_gaps` gate measures all of it at stage 6, at every angle. Leave the room at stage 4b, because a wall is cheap to move then. Look at a full turn, not at the drawing: a rib can clear a motor by 11 mm where it's drawn, and by 1.5 mm when it passes over it.
+
 ## Common mistakes
 
 | Mistake | What happens |
@@ -128,11 +151,13 @@ Items: a dev board with a USB plug and a radio, a 1.3 inch display, a particle s
 | Battery under the board | The whole device comes apart to change it |
 | Antenna against the battery | Range drops, and nobody knows why |
 | Wires crossing the lid's lip | Pinched insulation on the third opening |
+| A gap under a turning part measured at rest | It rubs when someone leans on it |
+| A cable that nobody drew | It lies against the one part that turns |
 | A symmetric layout for its own sake | The lid goes on backwards |
 
 ## Checks
 
-- `gates/feasibility.py` (stage 2) checks sizes and fill (ARCH-1, ARCH-2). `gates/fit_check.py` (stage 6) checks bodies and access boxes. Neither judges heat, tipping, antennas or reach: state those in your stage report with their numbers.
+- `gates/feasibility.py` (stage 2) checks sizes and fill (ARCH-1, ARCH-2). `gates/fit_check.py` (stage 6) checks bodies and access boxes. `gates/running_gaps.py` (stage 6) measures the room around what turns. None of them judges heat, tipping, antennas or reach: state those in your stage report with their numbers.
 
 ## Sources
 

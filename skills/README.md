@@ -75,6 +75,7 @@ A skill's **Record it** section says what to write in the spec. A gate checks th
 | [structure](structure/SKILL.md#record-it) | `load` in `mechanical.parts` | `proofs`, stage 4b |
 | [fasteners](fasteners/SKILL.md#record-it) | `mechanical.joints` | `joints`, stage 4b |
 | [bearings](bearings/SKILL.md#record-it) | `mechanical.bearings` | `bearings`, stage 4b |
+| [layout](layout/SKILL.md#record-it) | `mechanical.turning`, `mechanical.cables` | `running_gaps`, stage 6 |
 | [power](power/SKILL.md#record-it) | `electronics.regulators`, battery chargers too | `electronics_values` and `proofs`, stage 4a |
 | [digital-interfaces](digital-interfaces/SKILL.md#record-it) | `electronics.i2c_buses` | `electronics_values`, stage 4a |
 | [wiring](wiring/SKILL.md#record-it) | `wiring.modules`, `wiring.harness` | `pins_and_levels`, stage 4a; `wiring_complete`, stage 5 |
