@@ -5,7 +5,7 @@
   <br><em>Concept illustration based on the ESP32 reference CAD.</em>
 </p>
 
-<p align="center"><a href="https://sakethgg.github.io/Blueprint/"><b>Visit the website</b></a> · <a href="examples/esp32-sensor-node/README.md">See the reference build</a> · <a href="examples/esp32-sensor-node/guide/assembly_guide.md">Read a generated build guide</a></p>
+<p align="center"><a href="https://sakethgg.github.io/Blueprint/"><b>Visit the website</b></a> · <a href="examples/photo-turntable/README.md">Open a full design</a> · <a href="examples/esp32-sensor-node/README.md">See the reference build</a> · <a href="examples/esp32-sensor-node/guide/assembly_guide.md">Read a generated build guide</a></p>
 
 **Blueprint is a roadmap your own AI coding agent follows to turn a plain-language idea into a kit someone can order and build.** You describe a device to the agent you already use: Claude Code, Codex, Gemini CLI, Cursor or another. Blueprint tells it what to do, stage by stage, and checks each stage with real tools. The agent produces the mechanical CAD, the electronics (a custom PCB or off-the-shelf modules), firmware, a sourced bill of materials and an IKEA-style assembly guide.
 
@@ -64,6 +64,28 @@ Three steps from the [18-step sensor assembly guide](examples/esp32-sensor-node/
 | Step 1: print the two case parts | Step 15: lay the dev board on its supports | Step 16: close the lid |
 |:---:|:---:|:---:|
 | ![Exploded view of the printed case and its lid](examples/esp32-sensor-node/guide/renders/S1.png) | ![The ESP32 dev board and sensor sitting inside the open case](examples/esp32-sensor-node/guide/renders/S14.png) | ![The closed case with the display showing through the lid](examples/esp32-sensor-node/guide/renders/S15.png) |
+
+---
+
+## A full design: the photo turntable
+
+![On the left, the finished turntable: a white platter on a dark square base, with a display and a knob on the front. On the right, the same model taken apart along its axis, from the platter's screws down to the feet.](examples/photo-turntable/images/turntable.webp)
+
+A coding agent designed this by following Blueprint, as a test of the whole pipeline. It turns a product of up to 3 kg slowly for video, or stops at equal angles and fires a camera at each one. The mechanics **and** the circuit board were designed from nothing, then fitted together and checked as one model.
+
+| Inside, with the top left out | Cut through the middle | Its own board |
+|:---:|:---:|:---:|
+| ![The cover with the circuit board, the motor, the display and the knob on it. Three cables join them, and go around a ring that fences off the spindle's orange end](examples/photo-turntable/images/inside.webp) | ![A section: the orange spindle on two bearings, the motor beside it, and the belt under the platter](examples/photo-turntable/images/section.webp) | ![The assembled circuit board, with the ESP32-S3 module on the right and the sockets along the top](examples/photo-turntable/images/board.webp) |
+
+| | What's in the package |
+|---|---|
+| Mechanics | 8 printed parts, two ball bearings and a toothed belt, with 27 written proofs of strength, stiffness and drive |
+| Board | 90 × 50 mm, 4 layers, 66 parts: an ESP32-S3, a quiet motor driver, a 12 V supply, USB-C and an isolated camera output |
+| Firmware | Speed control, a photo mode and a self-test, updated over USB-C with the case closed |
+| Orders | 17 lines, about ₹15,600 before shipping. ₹12,200 of it is an estimate for the board |
+| Guide | 36 steps, each with a picture |
+
+The checks changed the design on the way. It got a thicker spindle, a gentler motor and another voltage converter, and the last review added a ring that keeps the wires off the one part that turns inside the case. **Nobody has built one yet.** Open [the design](examples/photo-turntable/README.md), [its guide](examples/photo-turntable/guide/assembly_guide.md) or [its schematic](examples/photo-turntable/pcb/schematic.pdf), and see [what's proven and what isn't](examples/photo-turntable/README.md#where-it-stands).
 
 ---
 
@@ -327,6 +349,8 @@ Start with one narrow device class (an **ESP32 sensor node in a printed case**) 
   - [ ] Agent run from the preset reaches the reference build's gates
   - [ ] A real build: printed, wired, flashed, and its self-test passes
 - [ ] **Phase 2b: Other workflows.** The same device as custom PCB, then with CNC parts
+  - [x] A design with its own board, checked by KiCad's electrical and design rules ([`examples/photo-turntable`](examples/photo-turntable/README.md))
+  - [ ] That board ordered, assembled and switched on
 - [ ] **Phase 3: Integration.** Fit check (6), sourcing and BOM (7)
   - [x] Fit check: module bodies and access boxes in the spec, a generated fit model, and `cad model interference` judged pair by pair ([`gates/fit_check.py`](gates/fit_check.py)); it found and fixed three collisions in the reference case
   - [x] BOM gate and generated shopping list: coverage of every module, screw and filament, live links, prices, stock, second sources, budget ([`rules/sourcing`](rules/sourcing/common.md))
@@ -374,6 +398,7 @@ generators/                        files made from the spec: interfaces.py, pins
 presets/                           fixed architectures (stages 1-2 done)
 examples/
   esp32-sensor-node/               reference build (FDM + modules): spec, case, firmware, wiring, guide
+  photo-turntable/                 a full design with its own board (FDM + custom PCB): mechanics, KiCad project, firmware, orders, guide
   desk-timer/                      an open idea through intake, architecture and the concept (stages 1-3)
 tests/                             tests for the gates, orchestrator, generators, calculators and skills: passing designs and planted faults
 scripts/
