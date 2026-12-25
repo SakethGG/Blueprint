@@ -106,7 +106,7 @@ The runner then counts that gate as passed, logged as `CONFIRMED BY USER` with y
 
 ## External gates
 
-Some gates are tools the stage agent runs: `cad model dfm` and `cad model interference` from text-to-cad, and `run_erc`, `run_drc` and `get_ratsnest` from KiCAD-MCP-Server. The agent hands each result to the runner with its exit code and the tool's own output, which goes into the log as evidence:
+Some gates are tools the stage agent runs: `cad model dfm` and `cad model interference` from text-to-cad, and `run_erc` and `run_drc` from KiCAD-MCP-Server. The agent hands each result to the runner with its exit code and the tool's own output, which goes into the log as evidence:
 
 ```bash
 python -m gates.run --spec design/design_spec.json --stage 4b \

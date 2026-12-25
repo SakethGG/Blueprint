@@ -64,7 +64,7 @@ The `gui-driver` toolbox is never opened: Blueprint works headless (R6).
 | Schematic to board | `create_board_from_schematic`, `sync_schematic_to_board` |
 | Autorouting | `autoroute` |
 | DRC | `run_drc`, `get_drc_violations` |
-| Unrouted nets | `get_ratsnest` |
+| Unrouted nets | `run_drc`: its report counts the unconnected pads. Not `get_ratsnest`, which joins pads by position and never reads the copper, so a finished board and an empty one look the same to it |
 | Fab files | `export_gerbers`, `export_drill`, `export_position_file`, `export_bom`, `export_schematic_pdf` |
 | Board STEP for the fit check | `export_3d` |
 

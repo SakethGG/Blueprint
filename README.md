@@ -214,7 +214,7 @@ Every gate is a script that returns pass or fail with a log. **The LLM never gra
 | 4a, 4b, 5 PCB | Proofs | Script over the spec | Each added regulator's heat, each part that carries something and each power rail's copper is proved, with the margin its kind needs |
 | 4b Mechanical | Strength | text-to-cad fea skill (CalculiX) | Safety factor ≥ 2 by default (load-bearing parts only) |
 | 4c Firmware | Builds and runs | `pio run`, Wokwi | Zero errors and warnings; self-test passes |
-| 5 PCB | Design rules | KiCAD-MCP `run_drc`, `get_ratsnest` | Zero DRC errors, zero unrouted nets |
+| 5 PCB | Design rules | KiCAD-MCP `run_drc` | Zero DRC errors, zero unconnected pads |
 | 5 PCB | Interface match | Script: outline, holes, connectors vs spec | Within 0.1 mm |
 | 5 Wiring (modules) | Wiring complete | Gate script over the harness | Every signal wired once; current within the wire and its connector; under 2% of the voltage lost; one plug per pin |
 | 6 Fit check | Interference | `cad model interference` | No interfering pairs; clearances ≥ the process minimum |

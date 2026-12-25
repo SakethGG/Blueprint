@@ -32,7 +32,7 @@ A custom board replaces modules and wires with one part the factory makes. It's 
 | 4a | Values | Gate script over `spec.electronics` | Regulators and chargers run cool and in rating, and a charger suits its cell; I²C pull-ups and addresses work; no MCU pin breaks the boot (ELEC-8) |
 | 4a | Parts real | `get_jlcpcb_part` / `search_jlcpcb_parts` (or DigiKey tools) | Every part found, stock ≥ order quantity, footprint and 3D model present |
 | 5 | Design rules | `run_drc`, `get_drc_violations` | Zero DRC errors against the fab rules |
-| 5 | Fully routed | `get_ratsnest` | Zero unrouted connections |
+| 5 | Fully routed | `run_drc` | The report says 0 unconnected pads |
 | 5 | Interface match | Gate script over the board vs `spec.interfaces` | Outline, holes and connectors within 0.1 mm |
 | 5 | Power copper | Gate script over `proofs.5` | Each rail that peaks at 0.5 A or more has a proof that its copper stays cool at that peak (PROOF-1) |
 

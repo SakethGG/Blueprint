@@ -475,6 +475,14 @@ class Briefs(unittest.TestCase):
             "5 Wiring diagram (modules)": modes["modules"]["stages"][5]["kicad_mcp"]["toolboxes"],
         })
 
+    def test_the_routed_gate_reads_the_copper(self):
+        """get_ratsnest joins pads by position and never looks at a track: an empty board and a finished one read the same."""
+        gates = {g["id"]: g for g in self.wf["electronics_mode"]["custom_pcb"]["stages"][5]["gates"]}
+        self.assertEqual(gates["routed"]["tool"], "run_drc")
+        self.assertIn("0 unconnected pads", gates["routed"]["pass"])
+        for doc in ("README.md", "gates/README.md", "prompts/agents.md", "rules/electronics/custom_pcb.md"):
+            self.assertNotIn("get_ratsnest", (REPO / doc).read_text(), f"{doc} still sends the agent to an estimate")
+
 
 class Pipeline(unittest.TestCase):
     def test_graph(self):

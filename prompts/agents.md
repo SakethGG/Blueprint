@@ -376,9 +376,9 @@ and with the decision "architecture.power_budget#<rail>".
      before you narrow tracks.
   6. Export Gerbers, drill, position file, fab BOM, schematic PDF and a
      board STEP with components (export_3d).
-  GATE: run_drc zero errors against fab rules, get_ratsnest zero unrouted,
-  outline and connector positions match spec.interfaces within 0.1 mm, and
-  the copper of each rail that peaks at 0.5 A or more is proved (proofs).
+  GATE: run_drc zero errors against fab rules and 0 unconnected pads, outline
+  and connector positions match spec.interfaces within 0.1 mm, and the copper
+  of each rail that peaks at 0.5 A or more is proved (proofs).
 
 IF electronics_mode = modules  (rules/electronics/modules.md)
 ROLE: Wiring and harness engineer.

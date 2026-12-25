@@ -154,8 +154,8 @@ electronics_mode:
             tool: run_drc
             pass: zero DRC errors against fab rules
           - id: routed
-            tool: get_ratsnest
-            pass: zero unrouted connections
+            tool: run_drc            # get_ratsnest joins pads by position and never reads the copper
+            pass: the DRC report says 0 unconnected pads
           - id: interfaces
             script: gates/board_interfaces.py
             pass: outline, holes, connectors within 0.1 mm of spec.interfaces
