@@ -210,7 +210,7 @@ def do_check(project: Path, st: RunState, sid: str, external: list[str] | None =
         st.unproven(sid, output, verdict="NOT CHECKED")
         print(f"stage {sid}: NOT CHECKED: hand in the pending results, or resolve what could not be judged")
     else:
-        st.failed(sid, output, verdict="FAILED" if code == FAIL else "USAGE ERROR", exit=code)
+        st.failed(sid, output, spec, verdict="FAILED" if code == FAIL else "USAGE ERROR", exit=code)
         left = MAX_ATTEMPTS - st.record(sid)["attempts"]
         print(f"stage {sid}: FAILED ({left} attempt(s) left)" if left > 0
               else f"stage {sid}: FAILED {MAX_ATTEMPTS} times: a person needs to decide")
@@ -382,7 +382,7 @@ def cmd_change(args: argparse.Namespace) -> int:
     require_status(st, spec, "3", ("awaiting_approval",), "ask for changes at")
     if args.to not in ("1", "2"):
         raise UsageError("--to is 1 (requirements) or 2 (architecture)")
-    st.reopen(args.to, f"The user reviewed the concept and asked for changes:\n{args.note}", by="user")
+    st.reopen(args.to, f"The user reviewed the concept and asked for changes:\n{args.note}", by="user", spec=spec)
     spec.setdefault("gates", []).append({"stage": "3", "check": "concept_approval", "passed": False, "log": args.note})
     write_spec(project, spec)
     st.save()
@@ -440,7 +440,7 @@ def cmd_cr(args: argparse.Namespace) -> int:
             raise UsageError(f"no stage owns {c.get('field')!r}; reject it or fix the field path")
         c.update(status="accepted", resolution=args.note)
         st.reopen(owner, f"Accepted change request #{args.number}: set {c.get('field')} to "
-                         f"{json.dumps(c.get('proposed'))} ({c.get('reason', '')}). {args.note}", by="orchestrator")
+                         f"{json.dumps(c.get('proposed'))} ({c.get('reason', '')}). {args.note}", by="orchestrator", spec=spec)
         print(f"stage {owner} reopened to make the change; stages after it re-run if what they depend on changes")
     write_spec(project, spec)
     st.save()
@@ -468,7 +468,7 @@ def cmd_reset(args: argparse.Namespace) -> int:
     project = Path(args.project).resolve()
     st, spec = RunState(project), read_spec(project)
     require_status(st, spec, args.stage, ("needs_user", "repair", "unproven", "running"), "reset")
-    st.reset(args.stage)
+    st.reset(args.stage, spec)
     st.save()
     print_next(st, spec)
     return PASS

@@ -12,6 +12,7 @@ every "status" key, assumptions, gates and change_requests.
 """
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 from dataclasses import dataclass, field
@@ -115,6 +116,21 @@ def get_path(spec: dict, dotted: str) -> Any:
             return None
         node = node[part]
     return node
+
+
+def copy_path(source: dict, target: dict, dotted: str) -> None:
+    """Give `target` what `source` holds at a path, or nothing there when `source` has nothing. A section that isn't an
+    object holds no fields, so nothing is copied into or out of it."""
+    *parents, last = dotted.split(".")
+    for part in parents:
+        source, target = source.get(part), target.setdefault(part, {})
+        if not isinstance(target, dict):
+            return
+        source = source if isinstance(source, dict) else {}
+    if last in source:
+        target[last] = copy.deepcopy(source[last])
+    else:
+        target.pop(last, None)
 
 
 def _strip(value: Any) -> Any:

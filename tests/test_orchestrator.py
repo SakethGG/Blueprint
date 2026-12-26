@@ -186,6 +186,106 @@ class Walkthrough(unittest.TestCase):
         self.p("check", "--stage", "4a", "--offline")
         self.assertNotIn("contract", RunState(self.project).record("4a").get("feedback", ""))
 
+    def contract(self, sid: str) -> str:
+        """What the contract check held against the stage, or nothing."""
+        feedback = RunState(self.project).record(sid).get("feedback", "")
+        return feedback.split("gates:")[0] if feedback.startswith("contract") else ""
+
+    def side_by_side(self) -> None:
+        """4a, 4b and 4c briefed together, and every one has written its fields."""
+        self.through_approval()
+        for sid in ("4a", "4b", "4c"):
+            self.assertEqual(self.p("brief", "--stage", sid), PASS)
+        self.put("wiring.modules", "wiring.connections", "electronics", "mechanical", "firmware")
+        self.edit(lambda s: s["proofs"].update({"4a": [{"id": "P-ELEC-3"}], "4b": [{"id": "P-MECH-1"}]}))
+
+    def judge(self, sid: str, state: str) -> None:
+        """A stage beside the others is judged: its gates need tools this test doesn't have."""
+        st, spec = RunState(self.project), self.spec()
+        st.passed(sid, spec) if state == "passed" else st.failed(sid, "a gate failed", spec)
+        st.save()
+
+    def test_parallel_stages_finish_in_any_order(self):
+        for state in ("passed", "failed"):
+            for first, second, last in (("4a", "4b", "4c"), ("4c", "4b", "4a"), ("4b", "4a", "4c")):
+                with self.subTest(state=state, first=first):
+                    self.tearDown()
+                    self.setUp()
+                    self.side_by_side()
+                    self.judge(first, state)
+                    self.p("check", "--stage", second, "--offline")
+                    self.assertEqual(self.contract(second), "")
+                    self.judge(second, state)
+                    self.p("check", "--stage", last, "--offline")
+                    self.assertEqual(self.contract(last), "")
+
+    def test_a_judged_stages_fields_are_closed_again(self):
+        """4b may not touch 4a's fields once 4a has passed, or failed and waits for its next brief."""
+        for state in ("passed", "failed"):
+            with self.subTest(state=state):
+                self.tearDown()
+                self.setUp()
+                self.side_by_side()
+                self.judge("4a", state)
+                self.edit(lambda s: s["wiring"].update(modules=[]))
+                self.assertEqual(self.p("check", "--stage", "4b", "--offline"), FAIL)
+                self.assertIn("wiring.modules", self.contract("4b"))
+
+    def test_a_stage_beside_others_answers_only_for_its_own_fields(self):
+        """4a passes on to the others what it may write, never what it broke."""
+        self.side_by_side()
+        self.edit(lambda s: s["interfaces"]["pin_map"].update(LED={"pin": "GPIO4", "dir": "out"}))
+        self.assertEqual(self.p("check", "--stage", "4a", "--offline"), FAIL)
+        self.assertEqual(self.p("check", "--stage", "4b", "--offline"), FAIL)
+        self.assertIn("interfaces.pin_map.LED", self.contract("4b"))
+        self.assertNotIn("electronics", self.contract("4b"))
+
+    def test_a_section_of_the_wrong_shape_fails_and_never_crashes(self):
+        self.side_by_side()
+        self.edit(lambda s: s.update(wiring=None, proofs="4a is in the notes"))
+        self.assertEqual(self.p("check", "--stage", "4a", "--offline"), FAIL)
+        self.assertEqual(self.status()["4a"], "repair")
+        self.assertEqual(self.p("check", "--stage", "4b", "--offline"), FAIL)
+        self.assertEqual(self.status()["4b"], "repair")
+
+    def test_a_reopened_or_reset_stage_leaves_the_others_their_work(self):
+        for how in ("reopened", "reset"):
+            with self.subTest(how=how):
+                self.tearDown()
+                self.setUp()
+                self.side_by_side()
+                if how == "reset":
+                    self.assertEqual(self.p("reset", "--stage", "4a"), PASS)
+                else:
+                    self.edit(lambda s: s.setdefault("change_requests", []).append(
+                        {"from": "4b", "field": "wiring.modules", "proposed": [], "reason": "r", "status": "open"}))
+                    self.assertEqual(self.p("cr", "accept", "0", "--note", "yes"), PASS)
+                self.p("check", "--stage", "4b", "--offline")
+                self.assertEqual(self.contract("4b"), "")
+
+    def test_reopening_a_stage_that_passed_hides_no_change_to_its_fields(self):
+        self.side_by_side()
+        self.judge("4a", "passed")
+        self.edit(lambda s: s["wiring"].update(modules=[]))          # 4b's agent, after 4a passed
+        st = RunState(self.project)
+        st.reopen("4a", "again", by="test", spec=self.spec())
+        st.save()
+        self.assertEqual(self.p("check", "--stage", "4b", "--offline"), FAIL)
+        self.assertIn("wiring.modules", self.contract("4b"))
+
+    def test_a_brief_from_before_its_input_changed_is_not_good_enough(self):
+        """2 runs again while 4b is briefed: 4b was told the old interfaces, so it needs a new brief."""
+        self.through_approval()
+        self.assertEqual(self.p("brief", "--stage", "4b"), PASS)
+        self.edit(lambda s: s["requirements"]["functional"][0].update(text="Measure every 30 s"))
+        self.assertEqual(self.p("brief", "--stage", "2"), PASS)
+        self.edit(lambda s: s["interfaces"].update(enclosure_mm={**s["interfaces"]["enclosure_mm"], "z": 41}))
+        self.write_concept()
+        self.judge("2", "passed")
+        self.assertEqual(self.p("approve", "--note", "go"), PASS)
+        self.assertEqual(self.p("check", "--stage", "4b", "--offline"), FAIL)
+        self.assertIn("interfaces.enclosure_mm.z", self.contract("4b"))
+
     def test_three_failures_need_a_person(self):
         def no_verify(spec):
             del spec["requirements"]["functional"][0]["verify_by"]
