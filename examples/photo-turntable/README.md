@@ -75,15 +75,15 @@ Every result is from Blueprint's own gates (`python3 -m gates.run`) and the real
 | Stage | Result |
 |---|---|
 | 1 Intake, 2 Architect | **Pass.** Six requirements, each with a test. Both power rails have more than 3 times what they need |
-| 3 Concept approval | **Open.** It's the owner's decision |
+| 3 Concept approval | **Approved** by the owner on 26 December 2026 |
 | 4a Electronics | **Pass.** No errors or warnings from KiCad's electrical check. All 36 kinds of part were in stock at JLCPCB, by a copy of its parts list downloaded on 25 December 2026 |
 | 4b Mechanical | **Pass.** 28 proofs of strength, stiffness and drive, six screwed joints and two bearings. Two warnings: the edge over the display window is a 25 mm bridge, and threadlocker mustn't touch the plastic |
 | 4c Firmware | **Pass.** It builds with no warnings in its own code. Its logic also passes 8,741 checks on a computer |
 | 5 Board layout | **Pass.** No design-rule errors, nothing unconnected, and the outline, holes and sockets are where the case expects them. Four warnings: outline marks that end at the board's edge |
 | 6 Fit check | **Pass.** The finished board and its three cables clear the case, and nothing overlaps. Everything that turns keeps its room, at every angle |
-| 7 Sourcing | **NOT CHECKED** until the factory quotes the board. The other 16 lines have a price and stock, read on 25 December 2026 |
+| 7 Sourcing | **NOT CHECKED** until the factory quotes the board, and a person opens the pages of the shops that block scripts. The other 16 lines have a price and stock, read on 25 December 2026 |
 | 8 Assembly guide | **Pass.** Every part and screw is used, in an order that can be built, with a picture for every step |
-| 9 Review | The design has been reviewed, and three of the changes above came from it. Its sign-off waits for stages 3 and 7 |
+| 9 Review | The design has been reviewed, and three of the changes above came from it. Its sign-off waits for stage 7 |
 
 ## Known limitations
 
@@ -150,4 +150,5 @@ The board changes only through KiCad: edit it, run its electrical and design-rul
 - **Motor:** [17HS4401S data](https://www.datasheetcafe.com/17hs4401s-datasheet/). The sideways limit on its shaft is from similar motors: [QSH4218](https://wcm-cce.cldnet.analog.com/media/en/technical-documentation/data-sheets/QSH4218_datasheet_rev1.10.pdf), [LDO 42STH](https://datasheet.sic-components.com/ldo-42sth-info-sheet-1-14325.pdf) and [PBC Linear NEMA 17](https://sharvielectronics.com/wp-content/uploads/2020/06/NEMA17-4.2-kg-cm-Single-Shaft-Stepper-Motor.pdf).
 - **Camera output:** [ICPL-356 optocoupler](https://www.lcsc.com/product-detail/C42432283.html) and [H5VNT2B protection](https://www.lcsc.com/product-detail/C20617925.html).
 - **Board price:** [JLCPCB's assembly fees](https://jlcpcb.com/help/article/pcb-assembly-price) and [the real quotes it published](https://jlcpcb.com/blog/reduce-pcb-assembly-cost-prototype).
+- **Circuit-board footprints:** three are changed copies from the KiCad libraries, under CC BY-SA 4.0 ([credits](../../THIRD_PARTY_NOTICES.md)).
 - **Everything you buy:** each line of the [shopping list](sourcing/shopping_list.md) links to its shop page. The other chips are in `pcb/bom_fab.csv`, by LCSC part number.
