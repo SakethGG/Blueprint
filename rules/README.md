@@ -52,4 +52,4 @@ Every pack ends with a `## Your rules` section. Add rules there, one per bullet,
 
 ## Where the defaults come from
 
-The mechanical defaults are condensed from text-to-cad's manufacturing references (MIT licence, © Thompson Labs Inc.), which cite the Protolabs Network (Hubs), Protolabs and Xometry design guides. The full text is in `thirdparty/text-to-cad/skills/cad/references/` after you run [`scripts/setup_thirdparty.sh`](../scripts/setup_thirdparty.sh). Rules marked *Blueprint default* are this project's own starting values: tune them in **Your rules**.
+The mechanical defaults are condensed from text-to-cad's manufacturing references (MIT licence, © Thompson Labs Inc.: [full notice](../THIRD_PARTY_NOTICES.md)), which cite the Protolabs Network (Hubs), Protolabs and Xometry design guides. The full text is in `thirdparty/text-to-cad/skills/cad/references/` after you run [`scripts/setup_thirdparty.sh`](../scripts/setup_thirdparty.sh). Rules marked *Blueprint default* are this project's own starting values: tune them in **Your rules**.

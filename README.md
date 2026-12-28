@@ -378,6 +378,8 @@ Start with one narrow device class (an **ESP32 sensor node in a printed case**) 
 README.md                          this file
 AGENTS.md                          operating manual for your coding agent (Codex, Cursor, ...): using Blueprint, and changing it
 CLAUDE.md                          points Claude Code at AGENTS.md
+LICENSE                            MIT
+THIRD_PARTY_NOTICES.md             credits, and the few files under other licences
 plans/                             a written plan for each big change, made before coding (TEMPLATE.md)
 workflows/
   workflows.yaml                   workflow options -> rule packs, tools, gates per stage
@@ -426,3 +428,11 @@ spec/
 The **master prompt** is the project description plus the hard rules. Your agent gets, for every stage, the master prompt, its own stage prompt from `prompts/agents.md`, the rule packs and design skills `workflows/workflows.yaml` selects for its stage, and the current `design_spec.json`. The [orchestrator](orchestrator/README.md) assembles all of that into one brief per stage (`python -m orchestrator brief --print`), so neither you nor your agent pastes prompts by hand.
 
 The prompts set roles and rules; the verification gates make the output trustworthy. **Build the checks before tuning the prompts.**
+
+---
+
+## Licence
+
+Blueprint is under the [MIT licence](LICENSE): use it, change it and sell what you make with it. That covers the code, the rules, the skills and the example designs. A few files come from other projects and keep their own licences: see [credits and third-party licences](THIRD_PARTY_NOTICES.md).
+
+It comes with no warranty. The gates catch many mistakes, but a design that passes them still hasn't been built and tested. Check it yourself before you spend money on it, power it or rely on it.
