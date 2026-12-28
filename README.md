@@ -5,53 +5,56 @@
   <br><em>Concept illustration based on the ESP32 reference CAD.</em>
 </p>
 
-<p align="center"><a href="https://sakethgg.github.io/Blueprint/"><b>Visit the website</b></a> · <a href="examples/photo-turntable/README.md">Open a full design</a> · <a href="examples/esp32-sensor-node/README.md">See the reference build</a> · <a href="examples/esp32-sensor-node/guide/assembly_guide.md">Read a generated build guide</a></p>
+<p align="center"><a href="https://sakethgg.github.io/Blueprint/"><b>Visit the website</b></a> · <a href="examples/photo-turntable/README.md">Open a full design</a> · <a href="examples/esp32-sensor-node/guide/assembly_guide.md">Read a build guide</a> · <a href="#technical-details">Technical details</a></p>
 
-**Blueprint is a roadmap your own AI coding agent follows to turn a plain-language idea into a kit someone can order and build.** You describe a device to the agent you already use: Claude Code, Codex, Gemini CLI, Cursor or another. Blueprint tells it what to do, stage by stage, and checks each stage with real tools. The agent produces the mechanical CAD, the electronics (a custom PCB or off-the-shelf modules), firmware, a sourced bill of materials and an IKEA-style assembly guide.
+**Describe a gadget in plain words, and get everything you need to build it.**
 
-**Blueprint is not a hosted service.** It doesn't run a model, store your designs or need an account. It is a repository of stage prompts, design rule packs, a shared spec and gate scripts, with a small command line (`python -m orchestrator`) that hands your agent one stage at a time. Your agent does each stage the way a senior mechatronics engineer would. Every design is written as code, and tools check every stage (ERC, DRC, printability, compiling, interference), so a pass is never just the model's own opinion.
+Blueprint guides the AI agent you already use, such as Claude Code, through designing a real device. You end up with files for the 3D printed parts, the electronics, the code that runs on them, a shopping list with links, and picture-by-picture instructions like the ones that come with flat-pack furniture.
 
-> **Definition of done:** a first-time builder orders everything on the BOM, assembles it with the guide, flashes the firmware, and the device works at first power-on.
+An AI can sound sure and still be wrong. So real engineering tools check its work at every stage, and anything that fails goes back to be fixed. The big decisions stay with you.
 
----
+Blueprint is for makers, students and small teams. You don't need to know CAD, circuit design or programming. It's free and runs on your own computer. You pay for the parts, and your AI provider bills you for the agent's work.
 
-## Run it with your own agent
+## How it works
+
+1. **You describe your idea.** Say what it should do, how big it can be and what you want to spend.
+2. **You approve a concept.** The agent asks one round of questions, then shows you its plan, with the likely cost. Detailed design starts only after you say yes.
+3. **The agent designs it, and tools check it.** Can the parts be printed? Do they fit together? Does the code build? Can everything be ordered?
+4. **You order the parts and build it.** The shopping list and the picture guide take you to the first switch-on.
+
+## See an example
+
+![On the left, the finished turntable: a white platter on a dark square base, with a display and a knob on the front. On the right, the same model taken apart along its axis, from the platter's screws down to the feet.](examples/photo-turntable/images/turntable.webp)
+
+An AI agent designed this photo turntable by following Blueprint. It turns a product slowly for video, or stops at equal angles and fires a camera at each one. The mechanics and the circuit board were both designed from nothing, and the package includes a shopping list and a 36-step picture guide.
+
+**Blueprint is still young, and nobody has built a device from it yet**, this one included. Open [the design](examples/photo-turntable/README.md) or [its guide](examples/photo-turntable/guide/assembly_guide.md), and see [what's proven and what isn't](examples/photo-turntable/README.md#where-it-stands).
+
+## What you need
+
+- **An AI coding agent on your computer.** Sign in to your agent as you normally would. Blueprint never asks for an API key. Only Claude Code has been tried so far. Nothing in Blueprint depends on it, but expect rough edges with Codex, Gemini CLI, Cursor or another agent, and please [open an issue](https://github.com/SakethGG/Blueprint/issues) to say how it went.
+- **Git and Python 3.10 or newer.**
+- **Basic tools for the build.** Blueprint assumes a home 3D printer, a simple soldering iron, screwdrivers and a USB cable. If you have more or less than that, tell your agent.
+
+## Try it
 
 ```bash
 git clone https://github.com/SakethGG/Blueprint.git && cd Blueprint
 python3 -m pip install pyyaml
-scripts/setup_thirdparty.sh        # pinned CAD and PCB engines, into thirdparty/
+scripts/setup_thirdparty.sh        # fetches the CAD and circuit board engines
 ```
 
-Open your coding agent in the `Blueprint` folder and tell it your idea:
+Open your agent in the `Blueprint` folder and tell it your idea:
 
 > Design a little weather station for my desk that shows temperature and humidity. Follow AGENTS.md.
 
-[`AGENTS.md`](AGENTS.md) is the agent's operating manual. Codex, Cursor and most other agents read it automatically, and Claude Code reads it through [`CLAUDE.md`](CLAUDE.md). For any other agent, paste "Follow AGENTS.md" into the first message.
-
-**Only Claude Code has been tried so far.** It designed every example here. Nothing in Blueprint depends on it, but expect rough edges with another agent, and please [open an issue](https://github.com/SakethGG/Blueprint/issues) to say how it went.
-
-The manual makes the agent work in a loop:
-
-```bash
-python3 -m orchestrator init   projects/desk-weather --idea "..."
-python3 -m orchestrator status --project projects/desk-weather              # what can move next
-python3 -m orchestrator brief  --project projects/desk-weather --stage 1 --print   # the agent's instructions for this stage
-#   ... the agent does the work ...
-python3 -m orchestrator check  --project projects/desk-weather --stage 1    # real tools decide pass or fail
-```
-
-The agent stops and asks you at each of your decisions: intake's questions, approving the concept, change requests, and anything a tool can't check, such as whether a shop listing is real. Your project stays in `projects/` on your machine (gitignored). Your agent's provider bills you for its usage. Blueprint itself is free. Its only network calls are the gates that open shop links to check they are live (`check --offline` skips them).
-
-If you'd rather not use a chat agent, run the same loop by hand, or let the optional built-in runner drive Claude through the Claude Agent SDK (`python -m orchestrator run`). See [`orchestrator/`](orchestrator/README.md).
-
----
+The agent takes it from there. It tells you if another tool has to be installed, and it stops to ask you whenever a decision is yours.
 
 ## Get the most out of Blueprint
 
-Think of yourself as the client of a good engineer. You describe the need, make the decisions and check the things only a person can check. Your agent does the design work, and the tools check it.
+Think of yourself as the client of a good engineer. You describe the need, make the decisions and check the things only a person can check.
 
-**Start small.** Look through [the photo turntable](examples/photo-turntable/README.md) to see what a full design holds. For your first project, choose a printed case with off-the-shelf modules, or ask your agent to start from the [`esp32-sensor-node` preset](presets/README.md), whose first two stages are already done. Try a custom PCB after that.
+**Start small.** For your first project, choose a 3D printed case with ready-made electronic modules, or ask your agent to start from the [`esp32-sensor-node` preset](presets/README.md), whose first two stages are already done. Try a circuit board of your own after that.
 
 **Put the details in your first message.** The agent asks only one round of questions, and it writes down an assumption for whatever is still missing.
 
@@ -59,28 +62,31 @@ Think of yourself as the client of a good engineer. You describe the need, make 
 |---|---|
 | "Make me a weather station." | "Design a desk weather station that shows temperature and humidity. Under 10 cm wide, USB powered, budget ₹2,000, parts bought in India. I have a 3D printer and can solder basic joints. I need one. Follow AGENTS.md." |
 
+**While the agent works:**
+
 | Do | Don't |
 |---|---|
 | Be honest about your tools and skills. The design is matched to them. | Accept every recommended answer without reading it. |
-| Read the concept at stage 3 properly. Changes are cheapest before any CAD or board work. | Approve it just to keep things moving. |
-| Open the shop links, and get the real board quote, when the agent asks. | Confirm something you haven't checked. |
+| Read the concept properly. Changes are cheapest before the detailed design starts. | Approve it just to keep things moving. |
+| Open the shop links, and get the real circuit board quote, when the agent asks. | Confirm something you haven't checked. |
 | Read NOT CHECKED as "not proven yet". | Let the agent skip a failed check, or change a check so that it passes. |
-| Ask the agent for a change, then have that stage checked again. | Edit CAD or board files by hand without telling it. [Blueprint may not notice](orchestrator/README.md#limits). |
+| Ask the agent for a change, then have that stage checked again. | Edit design files by hand without telling it. [Blueprint may not notice](orchestrator/README.md#limits). |
 | Start a fresh chat for each stage of a long project. The progress is saved in the project folder. | Push a long project through one endless chat. |
-| Add your own standards, such as your printer's clearances, under **Your rules** in [`rules/`](rules/README.md). | Edit anything in `thirdparty/`. |
 | Build one and test it before you order more. | Take "passed" to mean "sure to work". Have an expert review anything that could hurt someone. |
 
 Blueprint doesn't design mains-voltage devices, weapons or anything that makes a medical diagnosis.
 
 ---
 
-## Who it is for
+# Technical details
 
-Makers, students and small teams with no CAD, PCB or firmware experience. They should only have to order the parts, follow the guide and flash the firmware.
+The rest of this page is for engineers and developers: [what the agent produces](#what-the-agent-produces) · [how it runs](#how-it-runs) · [the turntable in detail](#the-photo-turntable-in-detail) · [workflows](#workflows-choose-how-it-gets-built) · [pipeline](#pipeline) · [verification gates](#verification-gates) · [hard rules](#hard-rules-summary) · [output package](#output-package) · [tech stack](#tech-stack) · [roadmap](#roadmap) · [repository layout](#repository-layout) · [licence](#licence)
 
-By default Blueprint assumes the builder has a home FDM 3D printer, a basic soldering iron, a screwdriver set and a USB cable, unless the user says otherwise.
+**Blueprint is not a hosted service.** It doesn't run a model, store your designs or need an account. It is a repository of stage prompts, design rule packs, a shared spec and gate scripts, with a small command line (`python -m orchestrator`) that hands your agent one stage at a time. Your agent does each stage the way a senior mechatronics engineer would. Every design is written as code, and tools check every stage (ERC, DRC, printability, compiling, interference), so a pass is never just the model's own opinion.
 
-## What you get
+> **Definition of done:** a first-time builder orders everything on the BOM, assembles it with the guide, flashes the firmware, and the device works at first power-on.
+
+## What the agent produces
 
 | Output | Contents |
 |---|---|
@@ -98,11 +104,29 @@ Three steps from the [18-step sensor assembly guide](examples/esp32-sensor-node/
 
 ---
 
-## A full design: the photo turntable
+## How it runs
 
-![On the left, the finished turntable: a white platter on a dark square base, with a display and a knob on the front. On the right, the same model taken apart along its axis, from the platter's screws down to the feet.](examples/photo-turntable/images/turntable.webp)
+[`AGENTS.md`](AGENTS.md) is the agent's operating manual. Codex, Cursor and most other agents read it automatically, and Claude Code reads it through [`CLAUDE.md`](CLAUDE.md). For any other agent, paste "Follow AGENTS.md" into the first message.
 
-A coding agent designed this by following Blueprint, as a test of the whole pipeline. It turns a product of up to 3 kg slowly for video, or stops at equal angles and fires a camera at each one. The mechanics **and** the circuit board were designed from nothing, then fitted together and checked as one model.
+The manual makes the agent work in a loop:
+
+```bash
+python3 -m orchestrator init   projects/desk-weather --idea "..."
+python3 -m orchestrator status --project projects/desk-weather              # what can move next
+python3 -m orchestrator brief  --project projects/desk-weather --stage 1 --print   # the agent's instructions for this stage
+#   ... the agent does the work ...
+python3 -m orchestrator check  --project projects/desk-weather --stage 1    # real tools decide pass or fail
+```
+
+The agent stops and asks you at each of your decisions: intake's questions, approving the concept, change requests, and anything a tool can't check, such as whether a shop listing is real. Your project stays in `projects/` on your machine (gitignored). Your agent's provider bills you for its usage. Blueprint itself is free. Its only network calls are the gates that open shop links to check they are live (`check --offline` skips them).
+
+If you'd rather not use a chat agent, run the same loop by hand, or let the optional built-in runner drive Claude through the Claude Agent SDK (`python -m orchestrator run`). See [`orchestrator/`](orchestrator/README.md).
+
+---
+
+## The photo turntable in detail
+
+This is the design [shown above](#see-an-example), made as a test of the whole pipeline. It carries a product of up to 3 kg. The mechanics and the circuit board were fitted together and checked as one model.
 
 | Inside, with the top left out | Cut through the middle | Its own board |
 |:---:|:---:|:---:|
@@ -118,13 +142,11 @@ A coding agent designed this by following Blueprint, as a test of the whole pipe
 
 The checks changed the design on the way. It got a thicker spindle, a gentler motor and another voltage converter, and the last review added a ring that keeps the wires off the one part that turns inside the case. **Nobody has built one yet.** Open [the design](examples/photo-turntable/README.md), [its guide](examples/photo-turntable/guide/assembly_guide.md) or [its schematic](examples/photo-turntable/pcb/schematic.pdf), and see [what's proven and what isn't](examples/photo-turntable/README.md#where-it-stands).
 
----
-
 ### Inside the Vector handheld
 
 ![Two renders from the Vector STEP assembly. The closed handheld sits beside an exploded view showing the controls, display, Raspberry Pi and vented rear housing.](docs/images/vector-assembly.webp)
 
-Both views come from the same ChatGPT-generated model, `Vector_Assembly.step`, contributed as an independent CAD example. Lifting the front housing reveals how the display, Raspberry Pi 4B and battery share the space between the two grips.
+Blueprint's author designed this handheld separately from Blueprint. Both views come from the same CAD model, `Vector_Assembly.step`. Lifting the front housing shows how the display, Raspberry Pi 4B and battery share the space between the two grips.
 
 ---
 
