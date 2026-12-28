@@ -9,7 +9,7 @@
 
 **Blueprint is a roadmap your own AI coding agent follows to turn a plain-language idea into a kit someone can order and build.** You describe a device to the agent you already use: Claude Code, Codex, Gemini CLI, Cursor or another. Blueprint tells it what to do, stage by stage, and checks each stage with real tools. The agent produces the mechanical CAD, the electronics (a custom PCB or off-the-shelf modules), firmware, a sourced bill of materials and an IKEA-style assembly guide.
 
-**Blueprint is not a hosted service.** It doesn't run a model, store your designs or need an account. It is a repository of stage prompts, design rule packs, a shared spec and gate scripts, with a small command line (`python -m orchestrator`) that hands your agent one stage at a time. Your agent does each stage the way a senior mechatronics engineer would. Every design is written as code, and a tool proves every stage (ERC, DRC, slicing, compiling, interference checks), never the model's own opinion.
+**Blueprint is not a hosted service.** It doesn't run a model, store your designs or need an account. It is a repository of stage prompts, design rule packs, a shared spec and gate scripts, with a small command line (`python -m orchestrator`) that hands your agent one stage at a time. Your agent does each stage the way a senior mechatronics engineer would. Every design is written as code, and tools check every stage (ERC, DRC, printability, compiling, interference), so a pass is never just the model's own opinion.
 
 > **Definition of done:** a first-time builder orders everything on the BOM, assembles it with the guide, flashes the firmware, and the device works at first power-on.
 
@@ -27,7 +27,11 @@ Open your coding agent in the `Blueprint` folder and tell it your idea:
 
 > Design a little weather station for my desk that shows temperature and humidity. Follow AGENTS.md.
 
-[`AGENTS.md`](AGENTS.md) is the agent's operating manual. Codex, Cursor and most other agents read it automatically, and Claude Code reads it through [`CLAUDE.md`](CLAUDE.md). For any other agent, paste "Follow AGENTS.md" into the first message. The manual makes the agent work in a loop:
+[`AGENTS.md`](AGENTS.md) is the agent's operating manual. Codex, Cursor and most other agents read it automatically, and Claude Code reads it through [`CLAUDE.md`](CLAUDE.md). For any other agent, paste "Follow AGENTS.md" into the first message.
+
+**Only Claude Code has been tried so far.** It designed every example here. Nothing in Blueprint depends on it, but expect rough edges with another agent, and please [open an issue](https://github.com/SakethGG/Blueprint/issues) to say how it went.
+
+The manual makes the agent work in a loop:
 
 ```bash
 python3 -m orchestrator init   projects/desk-weather --idea "..."
@@ -112,7 +116,7 @@ Every project makes two choices at intake. Each option has its own rule pack, ga
 | **Electronics mode** | **Custom PCB** | Datasheet reference designs, JLCPCB parts, factory assembly | Ten or more units, small products, kits |
 | | **Off-the-shelf modules** | Fewest modules and wires, keyed connectors, mount by module holes | One-offs, beginners, lowest cost |
 
-All four combinations work, and a project can mix processes per part (a CNC base with a printed lid). The details are in [`workflows/`](workflows/README.md). Your own design rules go in each pack's **Your rules** section in [`rules/`](rules/README.md).
+All four combinations have their own rules and gates, and a project can mix processes per part (a CNC base with a printed lid). **The examples so far are all 3D printed**, with modules or with a custom board. No CNC design has been through every stage yet. The details are in [`workflows/`](workflows/README.md). Your own design rules go in each pack's **Your rules** section in [`rules/`](rules/README.md).
 
 ### Engines
 
@@ -226,22 +230,22 @@ Every gate is a script that returns pass or fail with a log. **The LLM never gra
 | 1 Intake | Requirements testable | Schema validation + reviewer agent | Every requirement has `verify_by` |
 | 2 Architect | Coverage, power and proofs | Script over spec | Every requirement maps to a block; every rail has ≥ 30% margin and a proof |
 | 3 Approval | User decision | Chat | Explicit approve recorded |
-| 4a Electronics (PCB) | Electrical rules | KiCAD-MCP `run_erc`, ngspice | Zero ERC errors; sims meet targets |
-| 4a Electronics (PCB) | Parts real | KiCAD-MCP `get_jlcpcb_part` / distributor APIs | MPN found, stock > qty, footprint + 3D model exist |
+| 4a Electronics (PCB) | Electrical rules | KiCAD-MCP `run_erc` | Zero ERC errors |
+| 4a Electronics (PCB) | Parts real | KiCAD-MCP `get_jlcpcb_part` | MPN found, stock > qty, footprint + 3D model exist |
 | 4a Electronics (modules) | Modules, pins, levels, power | Gate scripts over the spec | Live listings; no pin used twice; levels compatible; 30% power margin |
 | 4a Electronics | Regulators, chargers, I²C buses, MCU pins | Script over the spec | Regulators run cool and in range; a charger suits its cell; pull-ups and addresses fit; no signal on a pin the chip needs for itself |
-| 4b Mechanical (FDM) | Printability | `cad model dfm --process printing`, OrcaSlicer CLI | `OK`; slices with no unplanned supports |
+| 4b Mechanical (FDM) | Printability | `cad model dfm --process printing`; OrcaSlicer CLI (optional) | `OK`; if it's sliced, no unplanned supports |
 | 4b Mechanical (CNC) | Machinability | `cad model dfm --process cnc`, drawing check | `OK`; a drawing per part |
 | 4b Mechanical | Screws and bearings | Scripts over the spec | Every joint has enough thread, depth, edge distance and screws; every shaft has two bearings that last |
 | 4a, 4b, 5 PCB | Proofs | Script over the spec | Each added regulator's heat, each part that carries something and each power rail's copper is proved, with the margin its kind needs |
 | 4b Mechanical | Strength | text-to-cad fea skill (CalculiX) | Safety factor ≥ 2 by default (load-bearing parts only) |
-| 4c Firmware | Builds and runs | `pio run`, Wokwi | Zero errors and warnings; self-test passes |
+| 4c Firmware | Builds and runs | `pio run`; Wokwi (optional) | Zero errors and warnings; if it's simulated, the self-test passes |
 | 5 PCB | Design rules | KiCAD-MCP `run_drc` | Zero DRC errors, zero unconnected pads |
 | 5 PCB | Interface match | Script: outline, holes, connectors vs spec | Within 0.1 mm |
 | 5 Wiring (modules) | Wiring complete | Gate script over the harness | Every signal wired once; current within the wire and its connector; under 2% of the voltage lost; one plug per pin |
 | 6 Fit check | Interference | `cad model interference` | No interfering pairs; clearances ≥ the process minimum |
 | 6 Fit check | Room around what turns | Script that measures the model with `cad` | At every angle, 1 mm more than it can sag, tilt or play, and 5 mm to a cable or a wall between |
-| 7 BOM | Orderable | Distributor APIs + link check | Every line in stock, link returns 200, total within budget |
+| 7 BOM | Orderable | Script over the BOM, which also opens every link | Every line has a price and enough stock on record; every link opens; total within budget. A person opens the pages of shops that block scripts |
 | 8 Guide | Completeness | Script: BOM refs vs step parts | Every BOM line used; every step has a render |
 | 9 Review | Traceability | Reviewer agent + gate log | Every requirement traced to passed evidence |
 
@@ -318,13 +322,13 @@ Every tool runs from a command line or MCP, so any coding agent can drive it as 
 | Models | Your choice. A strong model pays off most for the architect and the final review | Spend goes to the decisions that matter |
 | Mechanical CAD | text-to-cad `cad` + build123d (OpenCASCADE) | Parametric Python, DFM checks for printing and CNC, interference, STEP/STL export |
 | Schematic and PCB | KiCAD-MCP-Server on KiCad 9/10 + Freerouting | ~260 tools: schematic, layout, autorouting, ERC, DRC, JLCPCB parts, fab exports |
-| Simulation | ngspice, CalculiX (text-to-cad fea skill) | Circuit values and part strength |
-| Printability | OrcaSlicer CLI (text-to-cad print3d skill) | Real slicing, not guesses |
+| Simulation | CalculiX (text-to-cad fea skill) | Strength of the parts that carry load. A gate for circuit simulation (ngspice) is planned |
+| Printability | `cad model dfm`; OrcaSlicer CLI (text-to-cad print3d skill) when the builder's presets are known | Checks the model itself; slicing is optional |
 | Drawings | text-to-cad engineering-drawing skill | Dimensioned PDFs for CNC parts |
-| Firmware | PlatformIO, Wokwi | One build command; simulation for common MCUs |
-| Sourcing | LCSC/JLCPCB, DigiKey, Mouser, Nexar (Octopart) APIs | Live stock and price; a curated local catalogue for Indian shops without an API |
-| Assembly renders | Blender (bpy) driven from the STEP tree | Exploded views with the part highlighted per step |
-| Guide PDF | HTML templates to PDF | IKEA-style layout, easy to restyle |
+| Firmware | PlatformIO; Wokwi (optional) | One build command; simulation for common MCUs |
+| Sourcing | JLCPCB's parts library through KiCAD-MCP-Server; shop pages for everything else | The agent reads each price and its stock from the listing, with the date, and a gate opens every link |
+| Assembly renders | text-to-cad `cad`, from the same model as the fit check | One picture per step, showing what's built so far |
+| Guide | Markdown and printable HTML, generated from the spec | IKEA-style layout; print the HTML for paper or a PDF |
 | Domain knowledge | Rule packs, [design skills](skills/README.md) and calculators, plus datasheets looked up live | Works on day one; fine-tune later on logged runs |
 
 **On tuning:** expertise goes into the rule packs' **Your rules** sections, gate scripts and a library of reviewed reference designs first. Fine-tuning becomes worth it once there are a few hundred logged runs with gate results to train on.
