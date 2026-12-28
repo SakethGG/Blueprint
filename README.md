@@ -47,6 +47,33 @@ If you'd rather not use a chat agent, run the same loop by hand, or let the opti
 
 ---
 
+## Get the most out of Blueprint
+
+Think of yourself as the client of a good engineer. You describe the need, make the decisions and check the things only a person can check. Your agent does the design work, and the tools check it.
+
+**Start small.** Look through [the photo turntable](examples/photo-turntable/README.md) to see what a full design holds. For your first project, choose a printed case with off-the-shelf modules, or ask your agent to start from the [`esp32-sensor-node` preset](presets/README.md), whose first two stages are already done. Try a custom PCB after that.
+
+**Put the details in your first message.** The agent asks only one round of questions, and it writes down an assumption for whatever is still missing.
+
+| Weak | Strong |
+|---|---|
+| "Make me a weather station." | "Design a desk weather station that shows temperature and humidity. Under 10 cm wide, USB powered, budget ₹2,000, parts bought in India. I have a 3D printer and can solder basic joints. I need one. Follow AGENTS.md." |
+
+| Do | Don't |
+|---|---|
+| Be honest about your tools and skills. The design is matched to them. | Accept every recommended answer without reading it. |
+| Read the concept at stage 3 properly. Changes are cheapest before any CAD or board work. | Approve it just to keep things moving. |
+| Open the shop links, and get the real board quote, when the agent asks. | Confirm something you haven't checked. |
+| Read NOT CHECKED as "not proven yet". | Let the agent skip a failed check, or change a check so that it passes. |
+| Ask the agent for a change, then have that stage checked again. | Edit CAD or board files by hand without telling it. [Blueprint may not notice](orchestrator/README.md#limits). |
+| Start a fresh chat for each stage of a long project. The progress is saved in the project folder. | Push a long project through one endless chat. |
+| Add your own standards, such as your printer's clearances, under **Your rules** in [`rules/`](rules/README.md). | Edit anything in `thirdparty/`. |
+| Build one and test it before you order more. | Take "passed" to mean "sure to work". Have an expert review anything that could hurt someone. |
+
+Blueprint doesn't design mains-voltage devices, weapons or anything that makes a medical diagnosis.
+
+---
+
 ## Who it is for
 
 Makers, students and small teams with no CAD, PCB or firmware experience. They should only have to order the parts, follow the guide and flash the firmware.
